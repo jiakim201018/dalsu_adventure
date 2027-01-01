@@ -253,6 +253,44 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.stroke();
         drawStar(ctx, -34, -16, 4, 5.5, 2.2, '#fde047');
         drawStar(ctx, -24, 14, 4, 4.5, 1.8, '#ffffff');
+      } else if (wingType === 'cloud_wings') {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-16, -8, 15, 0, Math.PI * 2);
+        ctx.arc(-32, -2, 16, 0, Math.PI * 2);
+        ctx.arc(-26, 14, 14, 0, Math.PI * 2);
+        ctx.arc(-12, 14, 12, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath(); ctx.arc(-24, 4, 10, 0, Math.PI * 2); ctx.fill();
+      } else if (wingType === 'bee_wings') {
+        ctx.globalAlpha = 0.82;
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath(); ctx.ellipse(-24, -8, 19, 11, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(-18, 11, 14, 9, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(-34, -10); ctx.stroke();
+      } else if (wingType === 'bat_ribbon_wings') {
+        ctx.fillStyle = '#7c3aed';
+        ctx.beginPath();
+        ctx.moveTo(0, -2); ctx.lineTo(-38, -24); ctx.lineTo(-42, 4);
+        ctx.quadraticCurveTo(-28, 4, -26, 18); ctx.quadraticCurveTo(-14, 12, -10, 22);
+        ctx.lineTo(2, 12); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Cute pink ribbon tied on bat wing!
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath(); ctx.ellipse(-20, -6, 6, 4, -0.3, 0, Math.PI * 2); ctx.ellipse(-12, -3, 6, 4, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (wingType === 'aurora_wings') {
+        const g = ctx.createLinearGradient(-48, -28, 0, 28);
+        g.addColorStop(0, '#34d399'); g.addColorStop(0.5, '#38bdf8'); g.addColorStop(1, '#c084fc');
+        ctx.fillStyle = g; ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(0, -3); ctx.bezierCurveTo(-22, -36, -52, -20, -46, 2);
+        ctx.bezierCurveTo(-48, 22, -20, 32, 2, 14); ctx.closePath();
+        ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
+        drawStar(ctx, -30, -8, 4, 5.5, 2.2, '#fef08a');
+        drawStar(ctx, -22, 12, 4, 4, 1.8, '#ffffff');
       }
 
       ctx.restore();
@@ -543,6 +581,48 @@ window.DalsuGame = window.DalsuGame || {};
       // Sparkles
       drawStar(ctx, -14, 24, 4, 5, 2, '#fef08a');
       drawStar(ctx, 14, 24, 4, 5, 2, '#ffffff');
+    } else if (outfitId === 'bunny_hoodie') {
+      ctx.fillStyle = '#fbcfe8';
+      drawRoundedRect(ctx, -19, -3, 38, 32, 11); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      drawRoundedRect(ctx, -11, 13, 22, 12, 5); ctx.fill(); ctx.stroke();
+      // White hoodie pom-pom drawstrings!
+      ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-6, -1); ctx.lineTo(-6, 9); ctx.moveTo(6, -1); ctx.lineTo(6, 9); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(-6, 10, 3.5, 0, Math.PI * 2); ctx.arc(6, 10, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (outfitId === 'sailor_dress') {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(-15, -2); ctx.lineTo(15, -2); ctx.lineTo(24, 32); ctx.lineTo(-24, 32); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Navy sailor collar & pleated hem!
+      ctx.fillStyle = '#1d4ed8';
+      ctx.beginPath(); ctx.moveTo(-16, -2); ctx.lineTo(16, -2); ctx.lineTo(12, 10); ctx.lineTo(0, 6); ctx.lineTo(-12, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillRect(-23, 22, 46, 10); ctx.strokeRect(-23, 22, 46, 10);
+      // Red sailor bow!
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.ellipse(-5, 9, 5, 3.2, -0.2, 0, Math.PI * 2); ctx.ellipse(5, 9, 5, 3.2, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (outfitId === 'hanbok_pink') {
+      // Pastel Pink Chima (skirt) + Sunny Yellow Jeogori (top) + Pink Goreum ribbon!
+      ctx.fillStyle = '#f9a8d4';
+      ctx.beginPath(); ctx.moveTo(-15, 7); ctx.lineTo(15, 7); ctx.lineTo(28, 34); ctx.quadraticCurveTo(0, 40, -28, 34); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      drawRoundedRect(ctx, -17, -3, 34, 14, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(-7, -3); ctx.lineTo(0, 5); ctx.lineTo(7, -3); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Flowing ribbon goreum!
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.moveTo(4, 6); ctx.lineTo(12, 24); ctx.lineTo(6, 26); ctx.lineTo(0, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (outfitId === 'fairy_ballet') {
+      ctx.fillStyle = '#f472b6';
+      drawRoundedRect(ctx, -14, -2, 28, 16, 6); ctx.fill(); ctx.stroke();
+      // Multi-layered sparkling ballet tutu!
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath(); ctx.ellipse(0, 18, 28, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff1f2';
+      ctx.beginPath(); ctx.ellipse(0, 15, 22, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      drawStar(ctx, 0, 6, 5, 5.5, 2.4, '#fde047');
     }
 
     ctx.restore();
@@ -931,6 +1011,38 @@ window.DalsuGame = window.DalsuGame || {};
         drawStar(ctx, -10, -30, 4, 4.5, 1.8, '#fde047');
         drawStar(ctx, 11, -27, 4, 4, 1.6, '#f472b6');
       }
+    } else if (accId === 'flower_crown') {
+      ctx.translate(0, -47);
+      const fls = [[-18, 2, '#fb7185'], [-9, -2, '#fde047'], [0, -4, '#f472b6'], [9, -2, '#38bdf8'], [18, 2, '#4ade80']];
+      fls.forEach(([fx, fy, col]) => {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(fx, fy, 6.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(fx, fy, 2.2, 0, Math.PI * 2); ctx.fill();
+      });
+    } else if (accId === 'star_sunglasses') {
+      ctx.translate(0, -25);
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(4, 0); ctx.stroke();
+      drawStar(ctx, -10, 0, 5, 9.5, 5, '#fef08a', '#b45309');
+      drawStar(ctx, 10, 0, 5, 9.5, 5, '#fef08a', '#b45309');
+    } else if (accId === 'plush_backpack') {
+      // Cute teddy bear straps & peeking bear face beside right shoulder!
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(-14, 20); ctx.moveTo(12, -2); ctx.lineTo(14, 20); ctx.stroke();
+      ctx.save(); ctx.translate(-22, 6);
+      ctx.fillStyle = '#d97706'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(-6, -9, 4.5, 0, Math.PI * 2); ctx.arc(6, -9, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.ellipse(0, 2, 5, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(-3.5, -2, 1.5, 0, Math.PI * 2); ctx.arc(3.5, -2, 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (accId === 'angel_halo_gold') {
+      const floatY = -62 + Math.sin(time * 4.5) * 2.5;
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(0, floatY, 22, 7, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(0, floatY - 5, 16, 5, 0, 0, Math.PI * 2); ctx.stroke();
+      drawStar(ctx, Math.cos(time * 4) * 22, floatY, 4, 5.5, 2.2, '#ffffff');
     }
 
     ctx.restore();

@@ -198,14 +198,32 @@ window.DalsuGame = window.DalsuGame || {};
         this.spawnSparkles(640, 390, 8, 'mix');
         G.Input.vibrate(45, 0.2, 0.3);
       } else if (this.phase === 'done') {
-        if (cx > 660 && cy > 560) {
-          G.Audio.sfx.uiBack();
-          G.switchScene('home', { fromCooking: true });
-        } else {
-          this.phase = 'select';
-          this.renderRecipeBar();
+        if (cy >= 565 && cy <= 645) {
+          if (cx >= 185 && cx <= 475) {
+            this.inviteFriendsParty();
+            return;
+          }
+          if (cx >= 495 && cx <= 775) {
+            G.Audio.sfx.uiOk();
+            this.phase = 'select';
+            this.renderRecipeBar();
+            return;
+          }
+          if (cx >= 795 && cx <= 1075) {
+            G.Audio.sfx.uiBack();
+            G.switchScene('home', { fromCooking: true });
+            return;
+          }
         }
       }
+    },
+
+    inviteFriendsParty() {
+      if (!this.activeRecipe) return;
+      G.Audio.sfx.craftDone();
+      const targetRoom = (G.state.house && Array.isArray(G.state.house.unlockedRooms) && G.state.house.unlockedRooms.includes('kitchen'))
+        ? 'kitchen' : 'living';
+      G.switchScene('home', { roomId: targetRoom, cookingPartyDish: this.activeRecipe });
     },
 
     update(dt) {
@@ -279,12 +297,15 @@ window.DalsuGame = window.DalsuGame || {};
           this.phase = 'done';
           this.phaseTimer = 0;
           G.UI.setHints([
+            { badge: '□', cls: 'ds-sq', label: '🎉 친구들 초대 요리파티! (X)' },
             { badge: '✕', cls: 'ds-x', label: '또 요리하기 (Enter)' },
-            { badge: '○', cls: 'ds-o', label: '달수의 집으로 돌아가기 (Esc)' }
+            { badge: '○', cls: 'ds-o', label: '달수의 집으로 (Esc)' }
           ]);
         }
       } else if (this.phase === 'done') {
-        if (G.Input.justPressed.confirm) {
+        if (G.Input.justPressed.action) {
+          this.inviteFriendsParty();
+        } else if (G.Input.justPressed.confirm) {
           G.Audio.sfx.uiOk();
           this.phase = 'select';
           this.renderRecipeBar();
@@ -501,26 +522,34 @@ window.DalsuGame = window.DalsuGame || {};
           bg: '#fff1f2', border: '#ec4899', color: '#be185d', fontSize: 21
         });
 
-        // Done action buttons
+        // Done action buttons (3 big joyful choices incl. Free Cooking Party with All 5 Friends!)
         if (this.phase === 'done') {
           ctx.save();
-          // Cook Again button
-          ctx.fillStyle = '#fb7185';
           ctx.strokeStyle = '#334155';
           ctx.lineWidth = 4;
-          G.Art.drawRoundedRect(ctx, 375, 580, 240, 56, 28);
+          ctx.textAlign = 'center';
+
+          // Invite All 5 Friends to Cooking Party!
+          ctx.fillStyle = '#10b981';
+          G.Art.drawRoundedRect(ctx, 190, 576, 285, 58, 29);
           ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#ffffff';
-          ctx.font = '900 20px "Malgun Gothic", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('🍳 또 요리하기 (✕)', 495, 615);
+          ctx.font = '900 18.5px "Malgun Gothic", sans-serif';
+          ctx.fillText('🎉 친구 초대 파티! (□)', 332, 612);
+
+          // Cook Again button
+          ctx.fillStyle = '#fb7185';
+          G.Art.drawRoundedRect(ctx, 495, 576, 280, 58, 29);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('🍳 또 요리하기 (✕)', 635, 612);
 
           // Back to House button
           ctx.fillStyle = '#ffffff';
-          G.Art.drawRoundedRect(ctx, 665, 580, 250, 56, 28);
+          G.Art.drawRoundedRect(ctx, 795, 576, 280, 58, 29);
           ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#1e293b';
-          ctx.fillText('🏡 달수 집으로 (○)', 790, 615);
+          ctx.fillText('🏡 달수 집으로 (○)', 935, 612);
           ctx.restore();
         }
       }

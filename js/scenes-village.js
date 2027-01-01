@@ -518,12 +518,13 @@ window.DalsuGame = window.DalsuGame || {};
         '👋 다음에 또 봐!'
       ];
       const html = `
-        <div class="ui-card compact-bottom neighbor-chat-card">
+        <div class="ui-card neighbor-chat-right">
           <div class="ui-header">
-            <div class="ui-title">${nb.emoji} ${nb.name} <span class="shop-count-pill">${nb.role} · 친밀도 ${heartsStr}</span></div>
+            <div class="ui-title">${nb.emoji} ${nb.name} <span class="shop-count-pill">${heartsStr}</span></div>
             <button class="ui-close-btn" id="nb-close" type="button">○ 닫기</button>
           </div>
           <div class="neighbor-chat-body">
+            <div style="font-size:12px;font-weight:800;color:#64748b;">✨ ${nb.role}</div>
             <div class="neighbor-bubble">${this.chatText}</div>
             <div class="neighbor-actions">
               ${opts.map((label, i) => `
@@ -601,11 +602,16 @@ window.DalsuGame = window.DalsuGame || {};
       }
 
       if (this.chatNeighbor) {
-        if (G.Input.menuDir.left) {
+        // Gently frame Dalsu & Neighbor in the LEFT half of screen so Right-Side Chat Dock NEVER covers them!
+        const midX = (this.x + this.chatNeighbor.x) * 0.5;
+        const chatCam = Math.max(0, Math.min(VILLAGE_W - W, midX - W * 0.28));
+        this.camX += (chatCam - this.camX) * Math.min(1, dt * 8);
+
+        if (G.Input.menuDir.up || G.Input.menuDir.left) {
           this.chatSel = (this.chatSel + 3) % 4;
           G.Audio.sfx.uiMove();
           this.renderNeighborChat();
-        } else if (G.Input.menuDir.right) {
+        } else if (G.Input.menuDir.down || G.Input.menuDir.right) {
           this.chatSel = (this.chatSel + 1) % 4;
           G.Audio.sfx.uiMove();
           this.renderNeighborChat();
@@ -2241,7 +2247,6 @@ window.DalsuGame = window.DalsuGame || {};
           } else if (tabId === 'gold_gacha') {
             const gctx = cv.getContext('2d');
             gctx.clearRect(0, 0, cv.width, cv.height);
-            gctx.fillStyle = '#fef3c7'; gctx.fillRect(0, 0, cv.width, cv.height);
             gctx.fillStyle = '#facc15'; gctx.strokeStyle = '#334155'; gctx.lineWidth = 4;
             gctx.beginPath(); gctx.arc(80, 62, 34, 0, Math.PI * 2); gctx.fill(); gctx.stroke();
             gctx.fillStyle = '#ffffff'; gctx.beginPath(); gctx.arc(80, 62, 34, Math.PI, 0); gctx.fill(); gctx.stroke();

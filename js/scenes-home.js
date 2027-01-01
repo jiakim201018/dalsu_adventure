@@ -10,7 +10,9 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'bed', ownedKey: 'ownedBeds', label: '🛏️ 침대' },
     { id: 'window', ownedKey: 'ownedWindows', label: '🪟 창문' },
     { id: 'furniture', ownedKey: 'ownedFurniture', label: '🪑 가구' },
-    { id: 'decor', ownedKey: 'ownedDecor', label: '🧸 소품' }
+    { id: 'decor', ownedKey: 'ownedDecor', label: '🧸 소품' },
+    { id: 'light', ownedKey: 'ownedLights', label: '💡 조명' },
+    { id: 'wallart', ownedKey: 'ownedWallarts', label: '🖼️ 벽장식' }
   ];
 
   const SHOP_INT_TABS = [
@@ -80,9 +82,10 @@ window.DalsuGame = window.DalsuGame || {};
     decorSelIdx: 0,
     rankModalOpen: false,
     expandModalRoom: null,
-    visitors: [], // supports 1 random neighbor OR all 5 during a Home Party!
+    visitors: [], // supports 1 random neighbor OR all 5 during a Home / Cooking Party!
     partyActive: false,
     partyTimer: 0,
+    partyDish: null,
     photoFlash: 0,
     photoCardTimer: 0,
     roomParticles: [],
@@ -106,9 +109,12 @@ window.DalsuGame = window.DalsuGame || {};
 
       if (opts.fromWardrobe) { this.x = 1040; this.y = 400; }
       else if (opts.fromCooking) { this.x = this.roomId === 'kitchen' ? 370 : 640; this.y = 400; }
-      else if (opts.spawnSide === 'left') { this.x = 195; this.y = 502; }
-      else if (opts.spawnSide === 'right') { this.x = 1085; this.y = 502; }
-      else { this.x = 240; this.y = 410; }
+      else if (opts.cookingPartyDish) { this.x = 490; this.y = 510; }
+      else if (opts.spawnSide === 'west' || opts.spawnSide === 'left') { this.x = 200; this.y = 502; }
+      else if (opts.spawnSide === 'east' || opts.spawnSide === 'right') { this.x = 1080; this.y = 502; }
+      else if (opts.spawnSide === 'south') { this.x = 640; this.y = 582; }
+      else if (opts.spawnSide === 'north') { this.x = 640; this.y = 365; }
+      else { this.x = 250; this.y = 415; }
 
       this.jumpZ = 0;
       this.jumpVz = 0;
@@ -128,6 +134,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.visitors = [];
       this.partyActive = false;
       this.partyTimer = 0;
+      this.partyDish = null;
 
       // Seed cozy floating ambiance particles!
       this.roomParticles = Array.from({ length: 18 }, () => ({
@@ -140,10 +147,15 @@ window.DalsuGame = window.DalsuGame || {};
 
       this.checkAndCelebrateMilestones();
 
-      // At House Lv.2+, a friendly Village Neighbor drops by for a cozy visit!
-      const rep = G.Data.getHouseReport(G.state.house, G.state);
-      if (rep.rank.lv >= 2 && G.Neighbors && Math.random() < 0.65) {
-        this.spawnSingleVisitor();
+      // Freshly Cooked Dish Party! (Free celebration with all 5 friends!)
+      if (opts.cookingPartyDish) {
+        this.startCookingParty(opts.cookingPartyDish);
+      } else {
+        // At House Lv.2+, a friendly Village Neighbor drops by for a cozy visit!
+        const rep = G.Data.getHouseReport(G.state.house, G.state);
+        if (rep.rank.lv >= 2 && G.Neighbors && Math.random() < 0.65) {
+          this.spawnSingleVisitor();
+        }
       }
 
       if (G.Input && G.Input.set360Mode) G.Input.set360Mode(true);
@@ -163,8 +175,10 @@ window.DalsuGame = window.DalsuGame || {};
       G.state.house.activeRoom = nextRoomId;
       this.walkTarget = null;
       this.targetAction = null;
-      if (spawnSide === 'left') { this.x = 200; this.y = 502; this.facing = 1; }
-      else if (spawnSide === 'right') { this.x = 1080; this.y = 502; this.facing = -1; }
+      if (spawnSide === 'west' || spawnSide === 'left') { this.x = 205; this.y = 502; this.facing = 1; }
+      else if (spawnSide === 'east' || spawnSide === 'right') { this.x = 1075; this.y = 502; this.facing = -1; }
+      else if (spawnSide === 'south') { this.x = 640; this.y = 582; this.facing = 1; }
+      else if (spawnSide === 'north') { this.x = 640; this.y = 365; this.facing = 1; }
       else { this.x = 460; this.y = 470; }
       this.petX = Math.max(FLOOR_MIN_X + 20, this.x - this.facing * 52);
       this.petY = this.y + 18;
@@ -295,6 +309,52 @@ window.DalsuGame = window.DalsuGame || {};
       G.Input.vibrate(240, 0.5, 0.6);
       this.checkAndCelebrateMilestones();
       G.UI.toast(`🎉 주민 5명 전원 홈파티 시작! 친밀도 ♥ UP · 에너지 풀회복 · 선물 ${gifts.join(', ')}!`, 4500);
+    },
+
+    startCookingParty(recipe) {
+      if (!recipe || !G.Neighbors || !G.Neighbors.LIST.length) return;
+      this.partyDish = recipe;
+      G.state.partiesHosted = (G.state.partiesHosted || 0) + 1;
+      G.state.energy = G.state.maxEnergy;
+
+      const spots = [[300, 445], [470, 580], [640, 395], [815, 575], [970, 455]];
+      const lines = [
+        `와아!! 달수가 만든 '${recipe.name}' 너무 맛있어!! ${recipe.emoji}💖`,
+        `세상에서 제일 달콤한 요리 파티야!! 🍰✨`,
+        `달수 셰프 최고!! 또 초대해 줘!! 🥳👩‍🍳`,
+        `냠냠~ 한 입 먹으니 행복이 팡팡 터져!! 💕🎉`,
+        `우리 마을 최고의 요리사 달수 만세!! 🌟🎈`
+      ];
+      this.visitors = G.Neighbors.LIST.map((nb, i) => {
+        G.Neighbors.addHeart(G.state, nb.id);
+        return {
+          id: nb.id,
+          nb,
+          x: spots[i][0],
+          y: spots[i][1],
+          facing: spots[i][0] < 640 ? 1 : -1,
+          targetX: spots[i][0],
+          targetY: spots[i][1],
+          waitTimer: 0.9 + Math.random() * 1.5,
+          walking: false,
+          line: lines[i % lines.length],
+          lineTimer: 5.0 + i * 0.4,
+          gifted: false,
+          partyHat: true
+        };
+      });
+      this.partyActive = true;
+      this.partyTimer = 20;
+      this.reactTimer = 3.6;
+      this.reactExpr = 'cheer';
+      this.reactBubble = `친구들아~ 내가 만든 '${recipe.name}' 같이 먹자!! ${recipe.emoji}🎉`;
+      this.spawnCelebration(640, 440, 50);
+      G.Data.saveState(G.state, { manual: true });
+      G.UI.updateHUD();
+      G.Audio.sfx.craftDone();
+      G.Input.vibrate(240, 0.5, 0.6);
+      this.checkAndCelebrateMilestones();
+      G.UI.toast(`🎉 「${recipe.emoji} ${recipe.name}」 요리 파티!! 이웃 5명 전원 참석 · 친밀도 ♥ UP · 에너지 만피!! ✨`, 4800);
     },
 
     interactVisitor(v) {
@@ -537,10 +597,8 @@ window.DalsuGame = window.DalsuGame || {};
         G.Audio.sfx.uiOk();
       } else if (hs.id === 'pet_bed') {
         this.interactPet();
-      } else if (hs.id === 'arch_left') {
-        this.switchRoom(hs.targetRoom, 'right');
-      } else if (hs.id === 'arch_right') {
-        this.switchRoom(hs.targetRoom, 'left');
+      } else if (hs.id === 'arch_west' || hs.id === 'arch_east' || hs.id === 'arch_south' || hs.id === 'arch_north' || hs.id === 'arch_left' || hs.id === 'arch_right') {
+        this.switchRoom(hs.targetRoom, hs.spawnSide || null);
       } else if (hs.id === 'tent') {
         this.reactTimer = 2.8; this.reactExpr = 'cheer';
         this.reactBubble = '별빛 텐트 안은 나만의 비밀 아지트야! ⛺✨';
@@ -625,6 +683,10 @@ window.DalsuGame = window.DalsuGame || {};
         G.state.energy = G.state.maxEnergy; G.Data.saveState(G.state); G.UI.updateHUD();
         this.reactExpr = 'cheer'; this.reactBubble = '보글보글 무지개 버블 스파! 에너지 풀 회복!! 🛁✨';
         this.spawnCelebration(this.x, this.y - 50, 24); G.Audio.sfx.peach();
+      } else if (id === 'cozy_beanbag') {
+        this.reactExpr = 'happy'; this.reactBubble = '곰돌이 소파에 폭~ 파묻히니까 천국이야! 🐻♡'; G.Audio.sfx.peach();
+      } else if (id === 'aroma_table') {
+        this.reactExpr = 'happy'; this.reactBubble = '꽃향기 캔들 냄새가 솔솔~ 마음이 편안해져! 🕯️✨'; G.Audio.sfx.uiOk();
       } else if (id === 'mini_bookshelf') {
         this.reactExpr = 'aha'; this.reactBubble = '재밌는 동화책이 가득 꽂혀 있어! 📚💡'; G.Audio.sfx.bookAha();
       } else {
@@ -643,6 +705,8 @@ window.DalsuGame = window.DalsuGame || {};
         cat_tower: '쉿! 아기 고양이가 낮잠 자고 있어! 🐱',
         balloons: '와아 파티 풍선이 둥실둥실! 🎈✨',
         trophy_shelf: '내가 모험에서 모은 황금 보물들이야! 🏆✨',
+        music_box: '띠링띠링~ 반짝이는 오르골 멜로디 너무 예뻐! 🎵💖',
+        lemon_tree: '상큼한 황금 레몬 향기가 방 안 가득해! 🍋✨',
         star_fountain: '반짝반짝 소원 분수 물소리가 시원해! ⛲✨',
         carousel_horse: '이랴~ 집 안에 회전목마가 있다니 꿈만 같아! 🎠💖',
         giant_aquarium: '우와~ 알록달록 물고기들이 인사해! 🐠🫧',
@@ -1043,6 +1107,16 @@ window.DalsuGame = window.DalsuGame || {};
             }
           });
         }
+      }
+
+      // 2.5 Freshly Cooked Party Dish placed proudly on the center table during Cooking Party!
+      if (this.partyDish && G.HomeArt.drawDish) {
+        actors.push({
+          y: 492,
+          render: () => {
+            G.HomeArt.drawDish(ctx, this.partyDish.id, 640, 444, 0.92, t, 0);
+          }
+        });
       }
 
       // 3. Dalsu in 2D!

@@ -3041,94 +3041,205 @@ window.DalsuGame = window.DalsuGame || {};
         this.drawCapsule(ctx, cx, cy, 42, this.reward.color, '❓', wiggle);
       }
 
-      // Revealed Prize Celebration Banner!
+      // Revealed Prize Celebration Banner — Ultra-Visual Kid-Friendly Grade Ribbon + Big Icon Cards!
       if (this.phase === 'revealed' && this.reward) {
         const r = this.reward;
         const cb = this.cookingBonus;
         const cr = this.craftRecipeBonus;
-        const popScale = Math.min(1, this.phaseTimer * 4.5);
+        const rawP = Math.min(1, this.phaseTimer * 4.2);
+        const popScale = rawP < 1 ? 0.55 + Math.sin(rawP * Math.PI * 0.68) * 0.52 : 1;
+
+        // Soft backdrop veil so the visual reward cards shine clearly
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+        ctx.fillRect(0, 0, W, H);
+
+        // Determine celebration grade ribbon
+        let gradeText = '🎉 럭키 획득!!';
+        let ribTop = '#38bdf8', ribBot = '#0284c7', ribStroke = '#075985', panelBorder = '#38bdf8';
+        if (r.id === 'gold_bar') {
+          gradeText = '👑 초특급 대박!!';
+          ribTop = '#fde047'; ribBot = '#f59e0b'; ribStroke = '#92400e'; panelBorder = '#f59e0b';
+        } else if (r.id === 'coins_big' || cr) {
+          gradeText = '🌟 대박 당첨!!';
+          ribTop = '#fb7185'; ribBot = '#ec4899'; ribStroke = '#831843'; panelBorder = '#f472b6';
+        }
+
+        // Build 1~3 clean visual icon cards (big emoji + short huge label + cute badge)
+        const cards = [];
+        let mainBig = `+${r.money}원`;
+        let mainSub = r.title;
+        let mainTag = '💰 반짝 코인!';
+        if (r.id === 'gold_bar') {
+          mainBig = `+${r.money}원`;
+          mainSub = '반짝 황금괴!';
+          mainTag = '👑 전설의 황금!';
+        } else if (r.arrows > 0) {
+          mainBig = `화살 +${r.arrows}`;
+          mainSub = r.money > 0 ? `+${r.money}원 보너스` : '반짝 화살!';
+          mainTag = '🏹 모험 준비!';
+        } else if (r.medkits > 0) {
+          mainBig = `구급 +${r.medkits}`;
+          mainSub = r.money > 0 ? `+${r.money}원 보너스` : '응급 구급상자!';
+          mainTag = '🧰 든든해요!';
+        } else if (r.fullHeal) {
+          mainBig = '체력 MAX!';
+          mainSub = r.money > 0 ? `+${r.money}원 보너스` : '신비의 복숭아!';
+          mainTag = '💖 100% 회복!';
+        }
+        cards.push({
+          emoji: r.emoji,
+          big: mainBig,
+          sub: mainSub,
+          tag: mainTag,
+          bg: r.id === 'gold_bar' ? '#fefce8' : '#fff7ed',
+          border: r.id === 'gold_bar' ? '#f59e0b' : '#fb923c',
+          titleCol: '#b45309',
+          tagBg: '#fef3c7',
+          tagCol: '#92400e'
+        });
+
+        if (cb) {
+          const ingEmojis = (cb.ingredients || []).map((i) => i.emoji).join(' ');
+          const ingNames = (cb.ingredients || []).map((i) => i.name).join(' · ');
+          if (cb.newRecipe) {
+            cards.push({
+              emoji: cb.newRecipe.emoji,
+              big: '새 요리!',
+              sub: cb.newRecipe.name,
+              tag: `재료 ${ingEmojis}`,
+              bg: '#fff1f2',
+              border: '#f472b6',
+              titleCol: '#be185d',
+              tagBg: '#fce7f3',
+              tagCol: '#9d174d'
+            });
+          } else if (cb.ingredients && cb.ingredients.length > 0) {
+            cards.push({
+              emoji: ingEmojis,
+              smallEmoji: cb.ingredients.length > 1,
+              big: `재료 ×${cb.ingredients.length}`,
+              sub: ingNames,
+              tag: '🍳 주방 요리!',
+              bg: '#fff1f2',
+              border: '#fb7185',
+              titleCol: '#be185d',
+              tagBg: '#ffe4e6',
+              tagCol: '#9f1239'
+            });
+          }
+        }
+
+        if (cr) {
+          const gem = G.Data.WORLD_GEMS.find((g) => g.id === cr.gemId);
+          cards.push({
+            emoji: cr.emoji,
+            big: '공방 레시피!',
+            sub: cr.name,
+            tag: gem ? `${gem.emoji} 무료 제작!` : '🔨 상점 공방',
+            bg: '#f0f9ff',
+            border: '#38bdf8',
+            titleCol: '#0369a1',
+            tagBg: '#e0f2fe',
+            tagCol: '#075985'
+          });
+        }
+
         ctx.save();
-        ctx.translate(640, 326);
+        ctx.translate(640, 336);
         ctx.scale(popScale, popScale);
-        ctx.fillStyle = 'rgba(255, 253, 245, 0.97)';
-        ctx.strokeStyle = '#f59e0b';
+
+        // Main outer celebration frame
+        const panelW = cards.length >= 3 ? 720 : 620;
+        ctx.fillStyle = 'rgba(255, 253, 246, 0.98)';
+        ctx.strokeStyle = panelBorder;
         ctx.lineWidth = 6;
-        G.Art.drawRoundedRect(ctx, -320, -196, 640, 392, 32);
+        G.Art.drawRoundedRect(ctx, -panelW / 2, -172, panelW, 366, 34);
+        ctx.fill();
+        ctx.stroke();
+
+        // Floating Glowing Grade Ribbon on top!
+        const ribGrad = ctx.createLinearGradient(0, -210, 0, -148);
+        ribGrad.addColorStop(0, ribTop);
+        ribGrad.addColorStop(1, ribBot);
+        ctx.fillStyle = ribGrad;
+        ctx.strokeStyle = ribStroke;
+        ctx.lineWidth = 4.5;
+        G.Art.drawRoundedRect(ctx, -195, -208, 390, 62, 31);
         ctx.fill();
         ctx.stroke();
 
         ctx.textAlign = 'center';
-        ctx.font = '60px sans-serif';
-        ctx.fillText(r.emoji, 0, -112);
+        ctx.fillStyle = r.id === 'gold_bar' ? '#78350f' : '#ffffff';
+        ctx.font = '900 30px "Malgun Gothic", sans-serif';
+        ctx.fillText(gradeText, 0, -166);
 
-        ctx.fillStyle = '#be185d';
-        ctx.font = '900 28px "Malgun Gothic", sans-serif';
-        ctx.fillText(`🎉 ${r.title}`, 0, -62);
+        // Draw visual reward cards side-by-side!
+        const gap = 18;
+        const cardW = cards.length === 1 ? 340 : cards.length === 2 ? 268 : 212;
+        const totalW = cards.length * cardW + (cards.length - 1) * gap;
+        const startX = -totalW / 2;
 
-        ctx.fillStyle = '#1e293b';
-        ctx.font = '800 18px "Malgun Gothic", sans-serif';
-        ctx.fillText(r.desc, 0, -30);
+        cards.forEach((card, idx) => {
+          const cx = startX + idx * (cardW + gap);
+          const midX = cx + cardW / 2;
+          const bob = Math.sin(t * 5 + idx * 1.4) * 5;
 
-        // Special Cooking Ingredients & Cooking Recipe Pill
-        if (cb) {
-          ctx.fillStyle = '#fff1f2';
-          ctx.strokeStyle = '#f472b6';
-          ctx.lineWidth = 2.5;
-          G.Art.drawRoundedRect(ctx, -286, -12, 572, 58, 14);
-          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = card.bg;
+          ctx.strokeStyle = card.border;
+          ctx.lineWidth = 4;
+          G.Art.drawRoundedRect(ctx, cx, -124, cardW, 224, 24);
+          ctx.fill();
+          ctx.stroke();
 
-          const ingText = cb.ingredients.map((i) => `${i.emoji} ${i.name}`).join(' · ');
-          ctx.fillStyle = '#9d174d';
-          ctx.font = '900 15px "Malgun Gothic", sans-serif';
-          ctx.fillText(`🍳 요리 재료 획득!  ${ingText}`, 0, 12);
+          // Soft white halo behind giant emoji
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.beginPath();
+          ctx.arc(midX, -58 + bob, 44, 0, Math.PI * 2);
+          ctx.fill();
 
-          ctx.fillStyle = cb.newRecipe ? '#0284c7' : '#475569';
-          ctx.font = '900 14px "Malgun Gothic", sans-serif';
-          ctx.fillText(
-            cb.newRecipe ? `📜 요리 레시피 해금! 「${cb.newRecipe.emoji} ${cb.newRecipe.name}」` : '✨ 집 주방에서 맛있는 요리를 만들어 먹어보세요!',
-            0, 35
-          );
-        }
+          // Big visual emoji!
+          ctx.font = `${card.smallEmoji ? 44 : 62}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(card.emoji, midX, -56 + bob);
+          ctx.textBaseline = 'alphabetic';
 
-        // NEW: Treasure Workshop Craft Recipe Drop Pill!
-        ctx.fillStyle = cr ? '#fefce8' : '#f1f5f9';
-        ctx.strokeStyle = cr ? '#f59e0b' : '#94a3b8';
-        ctx.lineWidth = 2.5;
-        G.Art.drawRoundedRect(ctx, -286, 56, 572, 58, 14);
-        ctx.fill(); ctx.stroke();
-        if (cr) {
-          const gem = G.Data.WORLD_GEMS.find((g) => g.id === cr.gemId);
-          ctx.fillStyle = '#b45309';
-          ctx.font = '900 16px "Malgun Gothic", sans-serif';
-          ctx.fillText(`🔨 보물 공방 레시피 획득!! 「${cr.emoji} ${cr.name}」`, 0, 81);
-          ctx.fillStyle = '#78350f';
-          ctx.font = '800 13.5px "Malgun Gothic", sans-serif';
-          ctx.fillText(
-            `필요 보물: ${gem ? `${gem.emoji} ${gem.name}` : '보물 재료'} (안 사라짐!) → 상점 [🔨 보물공방]에서 무료 제작!`,
-            0, 103
-          );
-        } else {
-          ctx.fillStyle = '#475569';
-          ctx.font = '900 15px "Malgun Gothic", sans-serif';
-          ctx.fillText('🏆 모든 보물 공방 레시피(12종)를 다 모았어요! 상점 [🔨 보물공방]을 확인해 보세요!', 0, 91);
-        }
+          // Huge short reward badge
+          ctx.fillStyle = card.titleCol;
+          ctx.font = '900 24px "Malgun Gothic", sans-serif';
+          ctx.fillText(card.big, midX, 24);
 
-        // Two clean buttons: World Map (advance next stage!) OR Village!
+          // Short 1-line subtitle (trimmed safely if long)
+          ctx.fillStyle = '#334155';
+          ctx.font = '800 14.5px "Malgun Gothic", sans-serif';
+          const subTxt = card.sub.length > 13 ? `${card.sub.slice(0, 12)}…` : card.sub;
+          ctx.fillText(subTxt, midX, 49);
+
+          // Bottom mini pill tag
+          ctx.fillStyle = card.tagBg;
+          G.Art.drawRoundedRect(ctx, cx + 14, 62, cardW - 28, 28, 14);
+          ctx.fill();
+          ctx.fillStyle = card.tagCol;
+          ctx.font = '900 13px "Malgun Gothic", sans-serif';
+          ctx.fillText(card.tag, midX, 81);
+        });
+
+        // Two clean, chunky action buttons at bottom!
         ctx.fillStyle = '#fb7185';
         ctx.strokeStyle = '#9f1239';
         ctx.lineWidth = 3.5;
-        G.Art.drawRoundedRect(ctx, -262, 130, 250, 46, 23);
+        G.Art.drawRoundedRect(ctx, -264, 122, 250, 50, 25);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#ffffff';
-        ctx.font = '900 17px "Malgun Gothic", sans-serif';
-        ctx.fillText('🗺️ 보물찾기 맵 (✕)', -137, 159);
+        ctx.font = '900 18px "Malgun Gothic", sans-serif';
+        ctx.fillText('🗺️ 다음 모험! (✕)', -139, 154);
 
         ctx.fillStyle = '#10b981';
         ctx.strokeStyle = '#065f46';
-        G.Art.drawRoundedRect(ctx, 12, 130, 250, 46, 23);
+        G.Art.drawRoundedRect(ctx, 14, 122, 250, 50, 25);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#ffffff';
-        ctx.fillText('🏡 마을로 가기 (○)', 137, 159);
+        ctx.fillText('🏡 마을로 가기 (○)', 139, 154);
         ctx.restore();
       } else if (this.phase === 'ready') {
         G.Art.drawSpeechBubble(ctx, 515, 455, '우와 커다란 뽑기!! 눌러볼래! ✨', {
