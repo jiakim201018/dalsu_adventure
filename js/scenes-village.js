@@ -1169,7 +1169,7 @@ window.DalsuGame = window.DalsuGame || {};
       const html = `
         <div class="ui-card compact-bottom hospital-dock">
           <div class="ui-header">
-            <div class="ui-title">🏥 달수 병원 — 어떤 치료를 받을까요? <span class="shop-count-pill">구급차·곰돌이 터치해 봐요!</span></div>
+            <div class="ui-title">🏥 달수 병원 — 어떤 치료를 받을까요?</div>
             <button class="ui-close-btn" id="hosp-close" type="button">○ 마을로 나가기</button>
           </div>
           <div class="hospital-bar">
@@ -1241,24 +1241,19 @@ window.DalsuGame = window.DalsuGame || {};
       G.UI.hideOverlay();
     },
     onCanvasClick(cx, cy) {
-      // Tap Ambulance Bay -> Funny siren honk & bounce!
-      if (cx >= 770 && cx <= 1220 && cy >= 72 && cy <= 232) {
+      if (this.anim) return;
+      // Tap Nurse's Room (right half) -> Friendly Nurse wave & kitchen sizzle!
+      if (cx >= 650 && cx <= 1226 && cy >= 74 && cy <= 534) {
+        this.teddyCheer = 2.2;
+        G.Audio.sfx.uiOk();
+        this.spawnSparkles(930, 320, 12);
+        return;
+      }
+      // Tap Sunny Hospital Window (top-left of Dalsu's Room) -> Friendly Ambulance cheer outside!
+      if (cx >= 90 && cx <= 310 && cy >= 120 && cy <= 265) {
         this.ambulanceHonk = 2.2;
         G.Audio.sfx.ambulance();
-        this.spawnSparkles(990, 150, 10);
-        return;
-      }
-      // Tap Teddy Friend on Bed #2 -> Teddy waves & cheers!
-      if (Math.hypot(cx - 900, cy - 395) < 95) {
-        this.teddyCheer = 2.2;
-        G.Audio.sfx.jump();
-        this.spawnSparkles(900, 360, 10);
-        return;
-      }
-      // Tap Nurse Kitchen -> Sizzle fun!
-      if (cx >= 65 && cx <= 525 && cy >= 72 && cy <= 232) {
-        G.Audio.sfx.sizzle();
-        this.spawnSparkles(285, 155, 8);
+        this.spawnSparkles(200, 195, 10);
       }
     },
     spawnSparkles(x, y, count = 14) {
@@ -1336,329 +1331,346 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, 515, 12, 250, 50, 18);
+      G.Art.drawRoundedRect(ctx, 515, 12, 250, 48, 20);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#1e293b';
-      ctx.font = '900 28px "Malgun Gothic", sans-serif';
+      ctx.font = '900 26px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('병  원', 615, 47);
+      ctx.fillText('병  원', 616, 45);
       ctx.fillStyle = '#ef4444';
-      ctx.fillRect(686, 22, 10, 28);
-      ctx.fillRect(677, 31, 28, 10);
+      ctx.fillRect(686, 22, 9, 26);
+      ctx.fillRect(677.5, 30.5, 26, 9);
 
-      // ---- TOP-LEFT ZONE: 🍳 간호방 오픈 키친 & 스낵·소독 코너 (Clean & Spacious!) ----
+      // =====================================================================
+      // CLEAN 2-ROOM HOSPITAL STAGE: LEFT = 달수 침대 | RIGHT = 간호사방
+      // =====================================================================
+
+      // ---- LEFT ROOM (x: 54..634, y: 74..534): 🛏️ 달수 침대 (진료실) ----
       ctx.save();
-      ctx.fillStyle = '#fffbeb';
+      ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 3.5;
-      G.Art.drawRoundedRect(ctx, 64, 74, 460, 148, 20);
+      ctx.lineWidth = 4;
+      G.Art.drawRoundedRect(ctx, 54, 74, 580, 460, 26);
       ctx.fill(); ctx.stroke();
-      // Header strip
-      ctx.fillStyle = '#fed7aa';
-      G.Art.drawRoundedRect(ctx, 76, 84, 240, 28, 10);
-      ctx.fill();
-      ctx.fillStyle = '#9a3412';
-      ctx.font = '900 14px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('🍳 간호방 주방 · 스낵 · 소독 처치', 196, 103);
 
-      // Kitchen stove counter with bubbling pot & sizzling frying pan!
-      ctx.fillStyle = '#fde68a';
-      ctx.strokeStyle = '#92400e';
-      ctx.lineWidth = 2.5;
-      G.Art.drawRoundedRect(ctx, 84, 166, 215, 44, 10);
-      ctx.fill(); ctx.stroke();
-      const cookingNow = this.anim && this.anim.treat.id === 'meal' && this.anim.timer < 1.1;
-      const rattle = cookingNow ? Math.sin(t * 28) * 3 : 0;
-      ctx.font = '32px sans-serif';
-      ctx.fillText('🍲', 140, 160 + rattle);
-      ctx.fillText('🍳', 225, 160 - rattle);
-      if (cookingNow) {
-        ctx.fillStyle = '#f97316';
-        ctx.font = '18px sans-serif';
-        ctx.fillText('🔥🔥', 182, 185);
-        ctx.fillStyle = 'rgba(255,255,255,0.9)';
-        ctx.beginPath();
-        ctx.arc(140, 126 - ((t * 36) % 18), 9, 0, Math.PI * 2);
-        ctx.arc(225, 124 - ((t * 42) % 18), 10, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // Snack/Juice & Disinfectant shelf
-      ctx.font = '24px sans-serif';
-      ctx.fillText('🧴🩹  🍪🧃💧', 392, 134);
-      ctx.fillStyle = '#64748b';
-      ctx.font = '800 12px "Malgun Gothic", sans-serif';
-      ctx.fillText('소독·거즈 · 스낵·주스', 392, 158);
-      // Nurse waiting in station when idle!
-      if (!this.anim) {
-        G.Art.drawNurse(ctx, 466, 198, t, { scale: 0.72 });
-      } else {
-        ctx.fillStyle = '#059669';
-        ctx.font = '900 14px "Malgun Gothic", sans-serif';
-        ctx.fillText('간호사 출동! 💨', 420, 198);
-      }
+      // Clip interior wall + floor band
+      ctx.save();
+      G.Art.drawRoundedRect(ctx, 58, 78, 572, 452, 22);
+      ctx.clip();
+      const lWall = ctx.createLinearGradient(0, 78, 0, 410);
+      lWall.addColorStop(0, '#f0f9ff');
+      lWall.addColorStop(1, '#ffffff');
+      ctx.fillStyle = lWall;
+      ctx.fillRect(58, 78, 572, 340);
+      ctx.fillStyle = '#dbeafe';
+      ctx.fillRect(58, 412, 572, 120);
+      ctx.fillStyle = '#93c5fd';
+      ctx.fillRect(58, 408, 572, 6);
       ctx.restore();
 
-      // ---- TOP-RIGHT ZONE: 🚑 구급차 주차장 & ⚡ 레이저 장치 (Interactive!) ----
+      // Left Room Header Pill
+      ctx.fillStyle = '#dbeafe';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 2.8;
+      G.Art.drawRoundedRect(ctx, 76, 90, 174, 38, 19);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0369a1';
+      ctx.font = '900 17px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🛏️ 달수 침대', 163, 115);
+
+      // Clean Sunny Window on left wall (with cheerful ambulance peeking outside when honked!)
       ctx.save();
-      ctx.fillStyle = '#fff1f2';
+      ctx.fillStyle = '#bae6fd';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 3.5;
-      G.Art.drawRoundedRect(ctx, 756, 74, 460, 148, 20);
+      G.Art.drawRoundedRect(ctx, 88, 146, 176, 118, 18);
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fecdd3';
-      G.Art.drawRoundedRect(ctx, 770, 84, 240, 28, 10);
-      ctx.fill();
-      ctx.fillStyle = '#9f1239';
-      ctx.font = '900 14px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('🚑 구급차 주차장 · ⚡ 힐링 레이저', 890, 103);
-
-      // Garage driveway floor
-      ctx.fillStyle = '#e2e8f0';
-      G.Art.drawRoundedRect(ctx, 776, 178, 265, 32, 8);
-      ctx.fill();
-      const ambSiren = this.ambulanceHonk > 0 || G.Data.getInjuryLevel(G.state) >= 3;
-      const ambHop = this.ambulanceHonk > 0 ? Math.abs(Math.sin(t * 14)) * -10 : 0;
-      G.Art.drawAmbulance(ctx, 908, 196 + ambHop, t, 0.96, ambSiren);
+      ctx.save();
+      G.Art.drawRoundedRect(ctx, 91, 149, 170, 112, 15);
+      ctx.clip();
+      // Sky + clouds + meadow outside window
+      ctx.fillStyle = '#7dd3fc'; ctx.fillRect(91, 149, 170, 82);
+      ctx.fillStyle = '#86efac'; ctx.fillRect(91, 224, 170, 38);
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath(); ctx.arc(135, 178, 15, 0, Math.PI * 2); ctx.arc(152, 174, 18, 0, Math.PI * 2); ctx.arc(169, 178, 14, 0, Math.PI * 2); ctx.fill();
       if (this.ambulanceHonk > 0) {
-        G.Art.drawSpeechBubble(ctx, 908, 118, '삐뽀삐뽀~ 달수 힘내!! 🚑✨', {
-          bg: '#fef08a', border: '#ef4444', color: '#991b1b', fontSize: 14
+        const ambHop = Math.abs(Math.sin(t * 14)) * -8;
+        G.Art.drawAmbulance(ctx, 178, 242 + ambHop, t, 0.56, true);
+      }
+      ctx.restore();
+      // Window frame crossbars
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(176, 148); ctx.lineTo(176, 262); ctx.moveTo(90, 206); ctx.lineTo(262, 206); ctx.stroke();
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 3.5;
+      G.Art.drawRoundedRect(ctx, 88, 146, 176, 118, 18); ctx.stroke();
+      if (this.ambulanceHonk > 0) {
+        G.Art.drawSpeechBubble(ctx, 184, 134, '삐뽀삐뽀~ 달수 힘내! 🚑', {
+          bg: '#fef08a', border: '#ef4444', color: '#991b1b', fontSize: 13.5
         });
       }
-
-      // Laser Power Console on far right
-      ctx.fillStyle = '#ecfeff';
-      ctx.strokeStyle = '#0284c7';
-      ctx.lineWidth = 2.5;
-      G.Art.drawRoundedRect(ctx, 1062, 108, 136, 98, 14);
-      ctx.fill(); ctx.stroke();
-      ctx.font = '34px sans-serif';
-      ctx.fillText(this.anim && this.anim.treat.id === 'laser' ? '🌈⚡' : '⚡✨', 1130, 158);
-      ctx.fillStyle = '#0369a1';
-      ctx.font = '900 13px "Malgun Gothic", sans-serif';
-      ctx.fillText('무지개 레이저', 1130, 190);
       ctx.restore();
 
-      // ---- MAIN SPACIOUS WARD STAGE (병상 침대 2개 — y = 236..525, NEVER covered!) ----
+      // Overhead Sleek Rainbow Laser Pod mounted cleanly above Dalsu's Bed!
+      ctx.save();
+      ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3.2;
+      G.Art.drawRoundedRect(ctx, 304, 78, 108, 30, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = (this.anim && this.anim.treat.id === 'laser') ? '#fde047' : '#e0f2fe';
+      ctx.beginPath(); ctx.arc(358, 108, 15, 0, Math.PI); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // ONE BIG, COZY DALSU HOSPITAL BED (Centered cleanly in Left Room!)
+      ctx.save();
+      ctx.translate(358, 424);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      // Soft floor shadow
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';
+      ctx.beginPath(); ctx.ellipse(0, 56, 198, 22, 0, 0, Math.PI * 2); ctx.fill();
+      // Bed legs
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(-176, 22, 16, 36); ctx.strokeRect(-176, 22, 16, 36);
+      ctx.fillRect(156, 22, 16, 36); ctx.strokeRect(156, 22, 16, 36);
+      // Sky-blue headboard
+      ctx.fillStyle = '#7dd3fc';
+      G.Art.drawRoundedRect(ctx, -190, -96, 32, 122, 12); ctx.fill(); ctx.stroke();
+      // Fluffy mattress
+      ctx.fillStyle = '#ffffff';
+      G.Art.drawRoundedRect(ctx, -162, -34, 336, 62, 16); ctx.fill(); ctx.stroke();
+      // Cozy pastel pink blanket
+      ctx.fillStyle = '#fbcfe8';
+      G.Art.drawRoundedRect(ctx, -56, -38, 232, 66, 16); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f472b6';
+      ctx.fillRect(-56, -38, 24, 66); ctx.strokeRect(-56, -38, 24, 66);
+      // Soft cream pillow
+      ctx.fillStyle = '#fef3c7';
+      G.Art.drawRoundedRect(ctx, -152, -56, 86, 32, 14); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      ctx.restore(); // end Left Room
+
+      // ---- RIGHT ROOM (x: 646..1226, y: 74..534): 👩‍⚕️ 간호사방 ----
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      G.Art.drawRoundedRect(ctx, 646, 74, 580, 460, 26);
+      ctx.fill(); ctx.stroke();
+
+      // Clip interior warm cream wall + floor
+      ctx.save();
+      G.Art.drawRoundedRect(ctx, 650, 78, 572, 452, 22);
+      ctx.clip();
+      const rWall = ctx.createLinearGradient(0, 78, 0, 410);
+      rWall.addColorStop(0, '#fffbeb');
+      rWall.addColorStop(1, '#fff7ed');
+      ctx.fillStyle = rWall;
+      ctx.fillRect(650, 78, 572, 340);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(650, 412, 572, 120);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(650, 408, 572, 6);
+      ctx.restore();
+
+      // Right Room Header Pill
+      ctx.fillStyle = '#fed7aa';
+      ctx.strokeStyle = '#ea580c';
+      ctx.lineWidth = 2.8;
+      G.Art.drawRoundedRect(ctx, 668, 90, 174, 38, 19);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#9a3412';
+      ctx.font = '900 17px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('👩‍⚕️ 간호사방', 755, 115);
+
+      // Clean Wall Medicine Cabinet with Big Red Cross (Top-right of Nurse's Room)
+      ctx.save();
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 3.5;
-      G.Art.drawRoundedRect(ctx, 64, 236, 1152, 286, 24);
+      G.Art.drawRoundedRect(ctx, 976, 126, 204, 114, 18);
       ctx.fill(); ctx.stroke();
-      // Cozy soft pastel floor band
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(68, 434, 1144, 84);
-      // Soft divider curtain between the 2 beds
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 3;
-      ctx.setLineDash([8, 6]);
-      ctx.beginPath(); ctx.moveTo(665, 244); ctx.lineTo(665, 514); ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Overhead Rainbow Laser Pod mounted above Bed #1!
-      ctx.save();
-      ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3;
-      G.Art.drawRoundedRect(ctx, 355, 236, 90, 26, 10); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = (this.anim && this.anim.treat.id === 'laser') ? '#fde047' : '#bae6fd';
-      ctx.beginPath(); ctx.arc(400, 262, 12, 0, Math.PI); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fee2e2';
+      ctx.beginPath(); ctx.arc(1078, 183, 36, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(1070, 159, 16, 48);
+      ctx.fillRect(1054, 175, 48, 16);
       ctx.restore();
 
-      // Draw 2 Spacious Hospital Beds!
-      [
-        { bx: 400, label: '1번 달수 침대' },
-        { bx: 925, label: '2번 곰돌이 침대' }
-      ].forEach(({ bx, label }) => {
-        ctx.save();
-        ctx.translate(bx, 434);
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 3.5;
-        ctx.fillStyle = '#bae6fd';
-        G.Art.drawRoundedRect(ctx, -148, -72, 24, 90, 7); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        G.Art.drawRoundedRect(ctx, -126, -26, 252, 46, 12); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fbcfe8';
-        G.Art.drawRoundedRect(ctx, -40, -28, 166, 48, 12); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fef3c7';
-        G.Art.drawRoundedRect(ctx, -118, -42, 64, 24, 10); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(-138, 20, 12, 26);
-        ctx.fillRect(114, 20, 12, 26);
-        ctx.fillStyle = '#475569';
-        ctx.font = '900 15px "Malgun Gothic", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(label, 0, 66);
-        ctx.restore();
-      });
-
-      // ---- EXPRESSIVE TEDDY FRIEND ON BED #2 (Reacts Comically to Every Treatment!) ----
-      const activeId = this.anim ? this.anim.treat.id : null;
-      const animT = this.anim ? this.anim.timer : 0;
+      // Big, Clean Nurse Cooking & Treatment Counter (Bottom-right of Nurse's Room)
+      const cookingNow = this.anim && this.anim.treat.id === 'meal' && this.anim.timer < 1.1;
+      const rattle = cookingNow ? Math.sin(t * 28) * 3.5 : 0;
       ctx.save();
-      const teddyHop = (this.teddyCheer > 0 || (this.anim && animT > 1.55)) ? Math.abs(Math.sin(t * 10)) * -14 : 0;
-      const teddyShiver = (activeId === 'iv' && animT < 1.5) ? Math.sin(t * 36) * 4 : 0;
-      ctx.translate(888 + teddyShiver, 404 + teddyHop);
-      ctx.font = '56px sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3.8;
+      G.Art.drawRoundedRect(ctx, 926, 336, 268, 122, 18);
+      ctx.fill(); ctx.stroke();
+      // Countertop wood slab
+      ctx.fillStyle = '#fbbf24';
+      G.Art.drawRoundedRect(ctx, 916, 322, 288, 28, 12);
+      ctx.fill(); ctx.stroke();
+      // Neat cabinet doors
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
+      G.Art.drawRoundedRect(ctx, 944, 364, 108, 76, 10); ctx.stroke();
+      G.Art.drawRoundedRect(ctx, 1068, 364, 108, 76, 10); ctx.stroke();
+      // Big clear Pot & Frying Pan sitting on counter!
       ctx.textAlign = 'center';
-      ctx.fillText('🧸', 0, 0);
-      if (activeId === 'laser') {
-        // Cool sunglasses watching the rainbow laser show!
-        ctx.font = '26px sans-serif';
-        ctx.fillText('😎', 2, -22);
-        G.Art.drawSpeechBubble(ctx, 25, -62, '우와 무지개 레이저 쇼!! 😎✨', {
-          bg: '#ecfeff', border: '#0284c7', color: '#0369a1', fontSize: 15
-        });
-      } else if (activeId === 'iv' && animT < 1.5) {
-        G.Art.drawSpeechBubble(ctx, 25, -62, '으악 왕주사기다!! 난 눈 가릴래 🫣', {
-          bg: '#fff1f2', border: '#e11d48', color: '#9f1239', fontSize: 15
-        });
-      } else if (activeId === 'meal') {
-        G.Art.drawSpeechBubble(ctx, 25, -62, '우와 요리 냄새 최고!! 나도 한 입! 😋', {
-          bg: '#fef3c7', border: '#d97706', color: '#92400e', fontSize: 15
-        });
-      } else if (this.teddyCheer > 0 || (this.anim && animT >= 1.55)) {
-        G.Art.drawSpeechBubble(ctx, 25, -62, '달수야 최고!! 완전 씩씩해!! 💖', {
-          bg: '#fff1f2', border: '#ec4899', color: '#be185d', fontSize: 15
-        });
-      } else {
-        ctx.fillStyle = '#64748b';
-        ctx.font = '800 15px "Malgun Gothic", sans-serif';
-        ctx.fillText('zzZ', 38, -28 + Math.sin(t * 3) * 4);
+      ctx.font = '50px sans-serif';
+      ctx.fillText('🍲', 1002, 314 + rattle);
+      ctx.fillText('🍳', 1118, 314 - rattle);
+      if (cookingNow) {
+        ctx.font = '24px sans-serif';
+        ctx.fillText('🔥🔥', 1060, 344);
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.beginPath();
+        ctx.arc(1002, 260 - ((t * 40) % 24), 11, 0, Math.PI * 2);
+        ctx.arc(1118, 256 - ((t * 46) % 24), 12, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
+      ctx.restore(); // end Right Room
 
-      // ---- DALSU & NURSE COMIC TREATMENT PERFORMANCE! ----
+      // ---- DALSU & NURSE EXPRESSIVE TREATMENT SHOW (Crosses smoothly from Right Nurse's Room to Left Bed!) ----
       let dalsuExpr = G.Data.getInjuryLevel(G.state) > 0 ? 'bed' : 'happy';
       let dalsuFloatY = 0;
       let dalsuShakeX = 0;
       let dalsuRot = 0;
-      let nurseX = 575;
-      let nurseY = 412;
+      let nurseX = 800; // Stands proudly inside Right Nurse's Room when idle!
+      let nurseY = 442;
+      let nurseScale = 1.44;
       let nurseProp = null;
 
       if (this.anim) {
         const at = this.anim.timer;
         const tid = this.anim.treat.id;
+        // Smooth dash from Right Nurse's Room (800) to beside Left Dalsu's Bed (562)!
+        const dashP = Math.min(1, at / 0.55);
+        const ease = 1 - Math.pow(1 - dashP, 3);
+        nurseX = 800 + (562 - 800) * ease;
+        nurseY = 442;
+
         if (tid === 'disinfect') {
           dalsuExpr = at < 1.35 ? 'hurt' : 'cheer';
-          if (at < 1.35) {
-            dalsuFloatY = -Math.abs(Math.sin(at * 14)) * 18;
+          if (at < 1.35 && at > 0.45) {
+            dalsuFloatY = -Math.abs(Math.sin(at * 14)) * 20;
             dalsuShakeX = Math.sin(at * 34) * 5;
           }
         } else if (tid === 'snack' || tid === 'free_water') {
           dalsuExpr = at < 1.9 ? 'eating' : 'cheer';
           nurseProp = 'snack';
         } else if (tid === 'meal') {
-          dalsuExpr = at < 0.95 ? 'excited' : at < 2.1 ? 'eating' : 'cheer';
+          dalsuExpr = at < 1.05 ? 'excited' : at < 2.15 ? 'eating' : 'cheer';
           nurseProp = 'pan';
-          if (at < 0.95) {
-            // Nurse sprints from kitchen carrying steaming frying pan!
-            const p = at / 0.95;
-            nurseX = 280 + (575 - 280) * p;
-            nurseY = 215 + (412 - 215) * p;
+          if (at < 1.05) {
+            // Nurse cooks briefly at counter then sprints over carrying sizzling pan!
+            const p = Math.max(0, (at - 0.35) / 0.7);
+            nurseX = 940 + (562 - 940) * p;
           }
         } else if (tid === 'iv') {
           nurseProp = 'syringe';
           if (at < 1.45) {
-            // Hilarious panic jump seeing giant cartoon syringe!
             dalsuExpr = 'scared';
-            dalsuFloatY = -36 - Math.abs(Math.sin(at * 16)) * 22;
+            dalsuFloatY = -36 - Math.abs(Math.sin(at * 16)) * 24;
             dalsuShakeX = Math.sin(at * 40) * 6;
           } else {
             dalsuExpr = 'cheer';
-            dalsuFloatY = -Math.abs(Math.sin((at - 1.45) * 10)) * 14;
+            dalsuFloatY = -Math.abs(Math.sin((at - 1.45) * 10)) * 16;
           }
         } else if (tid === 'laser') {
-          // Weightless spinning rainbow disco heal!
           dalsuExpr = at < 1.6 ? 'excited' : 'cheer';
-          dalsuFloatY = -34 + Math.sin(at * 6) * -16;
-          if (at < 2.0) dalsuRot = Math.sin(at * 5) * 0.28;
+          dalsuFloatY = -36 + Math.sin(at * 6) * -18;
+          if (at < 2.0) dalsuRot = Math.sin(at * 5) * 0.26;
         }
       }
 
       // Rainbow Laser Beam shining down from overhead Laser Pod onto Dalsu!
       if (this.anim && this.anim.treat.id === 'laser' && this.anim.timer < 2.2) {
         ctx.save();
-        const grad = ctx.createLinearGradient(400, 260, 400, 445);
+        const grad = ctx.createLinearGradient(358, 108, 358, 430);
         grad.addColorStop(0, 'rgba(56, 189, 248, 0.78)');
         grad.addColorStop(0.45, 'rgba(244, 114, 182, 0.65)');
         grad.addColorStop(1, 'rgba(250, 204, 21, 0.78)');
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.moveTo(372, 262); ctx.lineTo(428, 262);
-        ctx.lineTo(495, 445); ctx.lineTo(305, 445);
+        ctx.moveTo(324, 108); ctx.lineTo(392, 108);
+        ctx.lineTo(476, 430); ctx.lineTo(240, 430);
         ctx.closePath(); ctx.fill();
         ctx.restore();
       }
 
-      // IV Drip Stand next to Bed #1
+      // Clean IV Drip Stand beside Dalsu's Bed during IV treatment
       if (this.anim && this.anim.treat.id === 'iv') {
         ctx.save();
-        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(230, 465); ctx.lineTo(230, 300); ctx.lineTo(266, 300); ctx.stroke();
-        ctx.fillStyle = '#bae6fd'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2.5;
-        G.Art.drawRoundedRect(ctx, 250, 306, 32, 46, 8); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.moveTo(148, 470); ctx.lineTo(148, 252); ctx.lineTo(188, 252); ctx.stroke();
+        ctx.fillStyle = '#bae6fd'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3;
+        G.Art.drawRoundedRect(ctx, 170, 260, 38, 56, 10); ctx.fill(); ctx.stroke();
         ctx.restore();
       }
 
-      // Draw Dalsu on Bed #1!
+      // Draw BIG Expressive Dalsu on Left Bed!
       ctx.save();
-      ctx.translate(400 + dalsuShakeX, 418 + dalsuFloatY);
+      ctx.translate(358 + dalsuShakeX, 404 + dalsuFloatY);
       ctx.rotate(dalsuRot);
       G.Art.drawDalsu(ctx, 0, 0, {
-        time: t, scale: 1.42, facing: 1, expression: dalsuExpr, noShadow: true
+        time: t, scale: 1.66, facing: 1, expression: dalsuExpr, noShadow: true
       });
       ctx.restore();
 
-      // Treatment visual effects & Expressive Nurse!
+      // Draw BIG Friendly Nurse (in Right Nurse's Room when idle, dashing to Dalsu during treatment!)
+      const nurseBounce = this.teddyCheer > 0 ? Math.abs(Math.sin(t * 10)) * -12 : 0;
+      G.Art.drawNurse(ctx, nurseX, nurseY + nurseBounce, t, { scale: nurseScale, prop: nurseProp });
+
       if (this.anim) {
         const at = this.anim.timer;
         const tr = this.anim.treat;
-        G.Art.drawNurse(ctx, nurseX, nurseY, t, { scale: 1.15, prop: nurseProp });
-
-        // Giant comical cartoon syringe / disinfectant spray puff!
         if (tr.id === 'iv' && at < 1.55) {
           ctx.save();
-          ctx.font = '46px sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('💉', nurseX - 42, nurseY - 12 + Math.sin(t * 16) * 5);
+          ctx.font = '52px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('💉', nurseX - 48, nurseY - 18 + Math.sin(t * 16) * 5);
           ctx.restore();
-        } else if (tr.id === 'disinfect' && at < 1.35) {
+        } else if (tr.id === 'disinfect' && at < 1.35 && at > 0.4) {
           ctx.save();
-          ctx.fillStyle = 'rgba(186, 230, 253, 0.85)';
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.88)';
           for (let i = 0; i < 6; i++) {
             const p = (at * 3 + i * 0.2) % 1;
-            ctx.beginPath(); ctx.arc(470 - p * 65, 368 + Math.sin(i * 2) * 20, 7 * (1 - p * 0.5), 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(465 - p * 85, 345 + Math.sin(i * 2) * 24, 8 * (1 - p * 0.5), 0, Math.PI * 2); ctx.fill();
           }
           ctx.restore();
         }
 
-        if (at < 1.5) {
-          G.Art.drawSpeechBubble(ctx, Math.min(620, nurseX), nurseY - 76, tr.nurseLine, {
+        if (at < 1.55) {
+          G.Art.drawSpeechBubble(ctx, Math.min(720, nurseX), nurseY - 108, tr.nurseLine, {
             bg: '#ffffff', border: '#10b981', color: '#065f46', fontSize: 18
           });
         } else {
-          G.Art.drawSpeechBubble(ctx, 400, 294, tr.dalsuLine, {
+          G.Art.drawSpeechBubble(ctx, 358, 254, tr.dalsuLine, {
             bg: '#fff1f2', border: '#ec4899', color: '#9d174d', fontSize: 19
           });
         }
       } else {
         const inj = G.Data.getInjuryLevel(G.state);
         const line = inj === 0
-          ? '난 지금 완전 건강해! 맛있는 요리나 간식 먹을까? ✨'
+          ? '난 지금 완전 건강해! 맛있는 요리 먹을까? ✨'
           : inj === 1
             ? '얼굴에 밴드가 붙었어... 치료해 줘! 🩹'
             : '으앙 많이 다쳤어! 간호사 선생님 도와줘요! 🩹';
-        G.Art.drawSpeechBubble(ctx, 400, 298, line, {
+        G.Art.drawSpeechBubble(ctx, 358, 256, line, {
           bg: '#ffffff', border: '#334155', color: '#1e293b', fontSize: 17
         });
+        if (this.teddyCheer > 0) {
+          G.Art.drawSpeechBubble(ctx, 800, 316, '어디가 아파요? 바로 치료해 줄게요! 💖', {
+            bg: '#fff1f2', border: '#ec4899', color: '#be185d', fontSize: 16.5
+          });
+        }
       }
 
       // Draw healing sparkles & hearts!
       this.particles.forEach((p) => {
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
-        if (p.kind === 'heart') G.Art.drawHeart(ctx, p.x, p.y, 11, '#fb7185');
-        else G.Art.drawStar(ctx, p.x, p.y, 5, 10, 4.5, '#facc15', '#b45309');
+        if (p.kind === 'heart') G.Art.drawHeart(ctx, p.x, p.y, 12, '#fb7185');
+        else G.Art.drawStar(ctx, p.x, p.y, 5, 11, 5, '#facc15', '#b45309');
         ctx.restore();
       });
     }

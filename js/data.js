@@ -3,7 +3,7 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '1.9';
+  const APP_VERSION = '2.0';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
   const DEFAULT_SLOT_NAMES = ['달수 1', '달수 2', '달수 3'];
@@ -1533,22 +1533,29 @@ window.DalsuGame = window.DalsuGame || {};
     return Array.from(set);
   }
 
+  function parseVerTuple(v) {
+    const parts = String(v || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+    return [parts[0] || 0, parts[1] || 0];
+  }
+  function isVerAtLeast(v, target) {
+    const a = parseVerTuple(v);
+    const b = parseVerTuple(target);
+    return a[0] > b[0] || (a[0] === b[0] && a[1] >= b[1]);
+  }
+
   function migrateState(raw, fallbackName = '지아') {
     const base = createDefaultState(fallbackName);
     if (!raw || typeof raw !== 'object') return base;
     const m = Object.assign(base, raw);
     m.schemaVersion = SCHEMA_VERSION;
-    const rawVerNum = raw.gameVersion !== undefined && raw.gameVersion !== null
-      ? parseFloat(String(raw.gameVersion).replace(/^v/i, ''))
-      : 0;
-    const isPreV1 = !Number.isFinite(rawVerNum) || rawVerNum < 1.0;
+    const isPreV1 = raw.gameVersion === undefined || raw.gameVersion === null || !isVerAtLeast(raw.gameVersion, '1.0');
     if (isPreV1) {
       // One-time v1.0 economy reset for pre-v1.0 saves: initialize money cleanly to 200원!
       m.money = 200;
       m.gameVersion = APP_VERSION;
     } else {
       m.money = Math.max(0, Math.floor(Number(m.money) || 0));
-      m.gameVersion = rawVerNum >= parseFloat(APP_VERSION) ? String(raw.gameVersion).replace(/^v/i, '') : APP_VERSION;
+      m.gameVersion = isVerAtLeast(raw.gameVersion, APP_VERSION) ? String(raw.gameVersion).replace(/^v/i, '') : APP_VERSION;
     }
     m.slotName = typeof m.slotName === 'string' && m.slotName.trim()
       ? m.slotName.trim().slice(0, 14)
