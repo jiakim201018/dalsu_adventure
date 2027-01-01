@@ -291,12 +291,11 @@ window.DalsuGame = window.DalsuGame || {};
           if (thumbDot) thumbDot.style.transform = 'translate(0px, 0px)';
           setJoyDirs(false, false, false, false);
         } else {
-          // Smooth proportional 360° analog vector (0..1 strength ramp, full 1.0 near rim!)
-          const strength = mode360 ? Math.min(1, (dist - deadZone) / Math.max(12, maxR - deadZone)) : 1;
+          // Crisp constant 100% speed past deadzone so short & long thumb movements respond identically!
           const nx = dx / dist;
           const ny = dy / dist;
-          touchStick.x = nx * strength;
-          touchStick.y = ny * strength;
+          touchStick.x = nx;
+          touchStick.y = ny;
 
           if (thumbDot) {
             const clamped = Math.min(maxR, dist);
@@ -426,6 +425,8 @@ window.DalsuGame = window.DalsuGame || {};
     if (canvasEl) {
       let cTouchId = null;
       let cPtrId = null;
+      let cLastX = 0;
+      let cLastY = 0;
 
       const toCanvasCoords = (clientX, clientY) => {
         const rect = canvasEl.getBoundingClientRect();
@@ -442,6 +443,8 @@ window.DalsuGame = window.DalsuGame || {};
         canvasStick.originY = pt.y;
         canvasStick.curX = pt.x;
         canvasStick.curY = pt.y;
+        cLastX = pt.x;
+        cLastY = pt.y;
         canvasStick.x = 0;
         canvasStick.y = 0;
       };
@@ -449,11 +452,28 @@ window.DalsuGame = window.DalsuGame || {};
       const moveCanvasStick = (clientX, clientY) => {
         if (!canvasStick.active) return;
         const pt = toCanvasCoords(clientX, clientY);
-        const dx = pt.x - canvasStick.originX;
-        const dy = pt.y - canvasStick.originY;
-        const dist = Math.hypot(dx, dy);
-        const dead = 8;
-        const maxR = 68;
+        const stepX = pt.x - cLastX;
+        const stepY = pt.y - cLastY;
+        const stepDist = Math.hypot(stepX, stepY);
+        cLastX = pt.x;
+        cLastY = pt.y;
+
+        // Instant reversal snap: if thumb flips opposite to current heading, pull origin right behind thumb!
+        if (stepDist > 5 && (canvasStick.x !== 0 || canvasStick.y !== 0)) {
+          const snx = stepX / stepDist;
+          const sny = stepY / stepDist;
+          const dot = snx * canvasStick.x + sny * canvasStick.y;
+          if (dot < -0.32) {
+            canvasStick.originX = pt.x - snx * 16;
+            canvasStick.originY = pt.y - sny * 16;
+          }
+        }
+
+        let dx = pt.x - canvasStick.originX;
+        let dy = pt.y - canvasStick.originY;
+        let dist = Math.hypot(dx, dy);
+        const dead = 6;
+        const maxR = 42;
         if (dist < dead) {
           canvasStick.x = 0;
           canvasStick.y = 0;
@@ -462,16 +482,17 @@ window.DalsuGame = window.DalsuGame || {};
         } else {
           const nx = dx / dist;
           const ny = dy / dist;
-          if (dist > maxR * 1.45) {
+          // Tight origin follow so reversing direction takes only a tiny flick!
+          if (dist > maxR) {
             canvasStick.originX = pt.x - nx * maxR;
             canvasStick.originY = pt.y - ny * maxR;
+            dist = maxR;
           }
-          const clamped = Math.min(maxR, dist);
-          canvasStick.curX = canvasStick.originX + nx * clamped;
-          canvasStick.curY = canvasStick.originY + ny * clamped;
-          const mag = Math.min(1, (dist - dead) / (maxR - dead));
-          canvasStick.x = nx * mag;
-          canvasStick.y = ny * mag;
+          canvasStick.curX = canvasStick.originX + nx * dist;
+          canvasStick.curY = canvasStick.originY + ny * dist;
+          // Constant crisp 100% speed regardless of short vs long drag!
+          canvasStick.x = nx;
+          canvasStick.y = ny;
         }
       };
 

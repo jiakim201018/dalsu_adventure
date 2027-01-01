@@ -866,11 +866,11 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
         ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.arc(cs.originX, cs.originY, 68, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = 'rgba(253, 224, 71, 0.9)';
+        ctx.beginPath(); ctx.arc(cs.originX, cs.originY, 44, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(cs.curX, cs.curY, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cs.curX, cs.curY, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.restore();
       }
     }
@@ -1050,6 +1050,8 @@ window.DalsuGame = window.DalsuGame || {};
       this.popTexts = [];
       this.spawnTimer = 0.25;
       this.bossSpawned = false;
+      this.boss2Spawned = false;
+      this.ringWaveDone = false;
       this.swarmAnnounced = false;
       this.swarmBannerTimer = 0;
       this.finished = false;
@@ -1119,13 +1121,19 @@ window.DalsuGame = window.DalsuGame || {};
           this.pickups.push({ x: en.x, y: en.y, kind: 'peach' });
         } else {
           if (label) this.addPop(en.x, en.y - 32, label, hitColor);
-          this.gems.push({
-            x: en.x + (Math.random() - 0.5) * 14,
-            y: en.y + (Math.random() - 0.5) * 14,
-            val: en.kind === 'octopus' || en.kind === 'shark' ? 2 : 1,
-            color: en.kind === 'octopus' ? '#f472b6' : '#38bdf8'
-          });
-          if (Math.random() < 0.045) this.pickups.push({ x: en.x, y: en.y, kind: 'peach' });
+          if (this.gems.length < 135) {
+            this.gems.push({
+              x: en.x + (Math.random() - 0.5) * 14,
+              y: en.y + (Math.random() - 0.5) * 14,
+              val: en.kind === 'octopus' || en.kind === 'shark' ? 2 : 1,
+              color: en.kind === 'octopus' ? '#f472b6' : '#38bdf8'
+            });
+          } else {
+            // Merge overflow into a shiny golden multi-EXP gem to keep 60fps butter-smooth!
+            const g0 = this.gems[this.gems.length - 1];
+            if (g0) { g0.val += 1; g0.color = '#facc15'; }
+          }
+          if (Math.random() < 0.032) this.pickups.push({ x: en.x, y: en.y, kind: 'peach' });
         }
       }
     },
@@ -1190,31 +1198,51 @@ window.DalsuGame = window.DalsuGame || {};
       const prog = this.elapsed / this.surviveGoal;
       const isFinal = this.stage.id === '4-2';
       const inSwarm = prog >= (this.stage.swarmAt || 0.5);
-      const batch = inSwarm ? (isFinal ? 8 : 6) : (isFinal ? 4 : 3);
+      const batch = inSwarm ? (isFinal ? 14 : 10) : (isFinal ? 7 : 5);
 
-      for (let i = 0; i < batch; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const dist = 690 + Math.random() * 140;
-        const ex = Math.max(80, Math.min(ARENA_W - 80, this.px + Math.cos(ang) * dist));
-        const ey = Math.max(80, Math.min(ARENA_H - 80, this.py + Math.sin(ang) * dist));
-        const roll = Math.random();
-        if (roll < 0.16 && prog > 0.2) {
-          this.enemies.push({ x: ex, y: ey, kind: 'shark', hp: 2, spd: 215 + prog * 65, flash: 0, alive: true });
-        } else if (roll < 0.34 && prog > 0.15) {
-          this.enemies.push({ x: ex, y: ey, kind: 'octopus', hp: 3, spd: 115, shootCd: 1.8, flash: 0, alive: true });
-        } else {
-          this.enemies.push({ x: ex, y: ey, kind: 'monster', hp: prog > 0.65 ? 2 : 1, spd: 125 + prog * 55, flash: 0, alive: true });
+      // Dramatic 360° Encirclement Ring Wave right at the climax rush!
+      if (inSwarm && !this.ringWaveDone) {
+        this.ringWaveDone = true;
+        const ringCount = isFinal ? 18 : 14;
+        for (let i = 0; i < ringCount; i++) {
+          const a = (i * Math.PI * 2) / ringCount;
+          const rx = Math.max(80, Math.min(ARENA_W - 80, this.px + Math.cos(a) * 520));
+          const ry = Math.max(80, Math.min(ARENA_H - 80, this.py + Math.sin(a) * 410));
+          this.enemies.push({ x: rx, y: ry, kind: 'monster', hp: 2, spd: 145, flash: 0, alive: true });
         }
       }
 
-      // Spawn Giant Crowned Sea Mini-Boss at 68%!
-      if (!this.bossSpawned && prog >= 0.68) {
+      for (let i = 0; i < batch; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 620 + Math.random() * 170;
+        const ex = Math.max(80, Math.min(ARENA_W - 80, this.px + Math.cos(ang) * dist));
+        const ey = Math.max(80, Math.min(ARENA_H - 80, this.py + Math.sin(ang) * dist));
+        const roll = Math.random();
+        if (roll < 0.17 && prog > 0.18) {
+          this.enemies.push({ x: ex, y: ey, kind: 'shark', hp: 2, spd: 215 + prog * 65, flash: 0, alive: true });
+        } else if (roll < 0.30 && prog > 0.15) {
+          this.enemies.push({ x: ex, y: ey, kind: 'octopus', hp: 3, spd: 118, shootCd: 1.9, flash: 0, alive: true });
+        } else {
+          this.enemies.push({ x: ex, y: ey, kind: 'monster', hp: prog > 0.65 ? 2 : 1, spd: 128 + prog * 58, flash: 0, alive: true });
+        }
+      }
+
+      // Spawn Giant Crowned Sea Mini-Bosses (60%, plus a 2nd finale boss at 82% in 4-2!)
+      if (!this.bossSpawned && prog >= 0.60) {
         this.bossSpawned = true;
         const ang = Math.random() * Math.PI * 2;
-        const bx = Math.max(120, Math.min(ARENA_W - 120, this.px + Math.cos(ang) * 560));
-        const by = Math.max(120, Math.min(ARENA_H - 120, this.py + Math.sin(ang) * 420));
-        this.enemies.push({ x: bx, y: by, kind: 'monster', boss: true, hp: isFinal ? 26 : 16, spd: 118, flash: 0, alive: true });
+        const bx = Math.max(120, Math.min(ARENA_W - 120, this.px + Math.cos(ang) * 540));
+        const by = Math.max(120, Math.min(ARENA_H - 120, this.py + Math.sin(ang) * 400));
+        this.enemies.push({ x: bx, y: by, kind: 'monster', boss: true, hp: isFinal ? 34 : 22, spd: 122, flash: 0, alive: true });
         G.UI.toast('👑 거대 대왕 바다괴물 등장!! 쓰러뜨리면 황금 보석이 쏟아져요!!', 3200);
+      }
+      if (isFinal && !this.boss2Spawned && prog >= 0.82) {
+        this.boss2Spawned = true;
+        const ang = Math.random() * Math.PI * 2;
+        const bx = Math.max(120, Math.min(ARENA_W - 120, this.px + Math.cos(ang) * 540));
+        const by = Math.max(120, Math.min(ARENA_H - 120, this.py + Math.sin(ang) * 400));
+        this.enemies.push({ x: bx, y: by, kind: 'monster', boss: true, hp: 44, spd: 132, flash: 0, alive: true });
+        G.UI.toast('👑👑 최종 대왕 바다괴물 2차 출현!! 풀진화 화력으로 격파해요!! ⚡', 3200);
       }
     },
 
@@ -1549,23 +1577,20 @@ window.DalsuGame = window.DalsuGame || {};
       if (this.hurtTimer > 0) this.hurtTimer -= dt;
       if (this.shootCd > 0) this.shootCd -= dt;
 
-      // ---- SILKY 360° FREE OCEAN SAILING (Zero-Lag Steering + Water Wake!) ----
+      // ---- DIRECT 1:1 RAZOR-CRISP 360° OCEAN SAILING (Zero Mushy Inertia, Instant Turns!) ----
       const sx = G.Input.stick ? G.Input.stick.x : ((G.Input.held.right ? 1 : 0) - (G.Input.held.left ? 1 : 0));
       const sy = G.Input.stick ? G.Input.stick.y : ((G.Input.held.down ? 1 : 0) - (G.Input.held.up ? 1 : 0));
-      const boatSpd = (this.stage.speed || 355) + (this.upgrades.magnet_sail * 34) + (this.superTimer > 0 ? 80 : 0);
-      const targetVx = sx * boatSpd;
-      const targetVy = sy * boatSpd;
-      const accel = Math.hypot(sx, sy) > 0.05 ? 22 : 18;
-      this.vx += (targetVx - this.vx) * Math.min(1, dt * accel);
-      this.vy += (targetVy - this.vy) * Math.min(1, dt * accel);
+      const boatSpd = (this.stage.speed || 365) + (this.upgrades.magnet_sail * 34) + (this.superTimer > 0 ? 85 : 0);
+      this.vx = sx * boatSpd;
+      this.vy = sy * boatSpd;
 
       this.px = Math.max(95, Math.min(ARENA_W - 95, this.px + this.vx * dt));
       this.py = Math.max(95, Math.min(ARENA_H - 95, this.py + this.vy * dt));
 
       const spdNow = Math.hypot(this.vx, this.vy);
-      if (spdNow > 22) {
+      if (spdNow > 20) {
         this.headingAng = Math.atan2(this.vy, this.vx);
-        if (Math.abs(this.vx) > 28) this.facing = this.vx > 0 ? 1 : -1;
+        if (Math.abs(this.vx) > 22) this.facing = this.vx > 0 ? 1 : -1;
         // Stream crisp bubbly white 360° wake ripples behind the boat!
         if (Math.random() < 0.72) {
           const backAng = this.headingAng + Math.PI + (Math.random() - 0.5) * 0.55;
@@ -1580,11 +1605,9 @@ window.DalsuGame = window.DalsuGame || {};
       this.wake.forEach((wk) => { wk.r += 28 * dt; wk.life -= dt; });
       this.wake = this.wake.filter((wk) => wk.life > 0);
 
-      // Tight, razor-responsive center-locked camera (eliminates rubbery feel during fast 360° dodging!)
-      const tCamX = Math.max(0, Math.min(ARENA_W - W, this.px - W / 2));
-      const tCamY = Math.max(0, Math.min(ARENA_H - H, this.py - H / 2));
-      this.camX += (tCamX - this.camX) * Math.min(1, dt * 24);
-      this.camY += (tCamY - this.camY) * Math.min(1, dt * 24);
+      // Direct 1:1 Center-Locked Camera (zero rubbery drift on instant 180° turns!)
+      this.camX = Math.max(0, Math.min(ARENA_W - W, this.px - W / 2));
+      this.camY = Math.max(0, Math.min(ARENA_H - H, this.py - H / 2));
 
       if (G.Input.justPressed.action) this.shootBonusShopWeapon();
       if (G.Input.justPressed.special && G.state.medkits > 0 && G.state.energy < G.state.maxEnergy) {
@@ -1614,10 +1637,10 @@ window.DalsuGame = window.DalsuGame || {};
         G.UI.toast('📘 바다 위에 빛나는 슈퍼 박사책이 나타났어요!! 화살표를 따라가 먹어보세요! ⚡', 3400);
       }
 
-      // Spawn Sea Monster Waves
+      // Spawn Massive Sea Monster Swarms (matches dramatic weapon power, same 48s/62s playtime!)
       this.spawnTimer -= dt;
-      if (this.spawnTimer <= 0 && this.enemies.length < (this.stage.id === '4-2' ? 68 : 48)) {
-        this.spawnTimer = prog > 0.65 ? 0.62 : prog > 0.35 ? 0.82 : 1.05;
+      if (this.spawnTimer <= 0 && this.enemies.length < (this.stage.id === '4-2' ? 135 : 95)) {
+        this.spawnTimer = prog > 0.62 ? 0.42 : prog > 0.32 ? 0.56 : 0.72;
         this.spawnArenaWave();
       }
 
@@ -2130,11 +2153,11 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
         ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.arc(cs.originX, cs.originY, 68, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = 'rgba(253, 224, 71, 0.9)';
+        ctx.beginPath(); ctx.arc(cs.originX, cs.originY, 44, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(cs.curX, cs.curY, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cs.curX, cs.curY, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.restore();
       }
     }
