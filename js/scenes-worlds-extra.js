@@ -600,11 +600,12 @@ window.DalsuGame = window.DalsuGame || {};
             this.addPop(sx, it.y - 30, '🍑 신비의 복숭아! +4!', '#fbcfe8');
           } else if (it.kind === 'big_star') {
             this.coinsEarned += 15; this.combo += 1; this.comboTimer = 2.6;
-            G.Audio.sfx.peach(); this.spawnBurst(sx, it.y, '#fde047', 10);
+            if (G.Audio.sfx.bigStar) G.Audio.sfx.bigStar(); else G.Audio.sfx.peach();
+            this.spawnBurst(sx, it.y, '#fde047', 10);
             this.addPop(sx, it.y - 26, '🌟 대왕 별코인 +15원!', '#fde047');
           } else {
             this.coinsEarned += 3; this.combo += 1; this.comboTimer = 2.4;
-            G.Audio.sfx.coin();
+            if (G.Audio.sfx.starCandy) G.Audio.sfx.starCandy(this.combo); else G.Audio.sfx.coin();
             if (this.combo > 0 && this.combo % 20 === 0) {
               this.coinsEarned += 20;
               this.addPop(RUNNER_PLAYER_X, this.playerY - 105, `🔥 ${this.combo} 콤보 보너스 +20원!!`, '#fb7185');
@@ -1726,7 +1727,7 @@ window.DalsuGame = window.DalsuGame || {};
         if (d < 38) {
           gm.got = true;
           this.exp += gm.val;
-          G.Audio.sfx.coin();
+          if (G.Audio.sfx.starCandy) G.Audio.sfx.starCandy(); else G.Audio.sfx.coin();
           if (this.exp >= this.expNext) {
             this.exp -= this.expNext;
             this.level += 1;
