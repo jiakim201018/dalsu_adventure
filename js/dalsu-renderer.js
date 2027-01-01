@@ -231,6 +231,28 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fill(); ctx.stroke();
         ctx.globalAlpha = 1;
         drawStar(ctx, -28, -2, 6, 7, 2.6, '#ffffff');
+      } else if (wingType === 'pegasus_wings') {
+        // Grand Pastel Rainbow Pegasus Feathered Wings!
+        const g = ctx.createLinearGradient(-52, -32, 0, 28);
+        g.addColorStop(0, '#fbcfe8');
+        g.addColorStop(0.35, '#fef08a');
+        g.addColorStop(0.68, '#bae6fd');
+        g.addColorStop(1, '#ddd6fe');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(0, -4);
+        ctx.bezierCurveTo(-22, -38, -56, -26, -50, -4);
+        ctx.bezierCurveTo(-56, 8, -42, 22, -26, 22);
+        ctx.bezierCurveTo(-30, 32, -12, 34, 2, 16);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-6, -2); ctx.quadraticCurveTo(-28, -20, -44, -10);
+        ctx.moveTo(-6, 6); ctx.quadraticCurveTo(-24, 4, -38, 12);
+        ctx.stroke();
+        drawStar(ctx, -34, -16, 4, 5.5, 2.2, '#fde047');
+        drawStar(ctx, -24, 14, 4, 4.5, 1.8, '#ffffff');
       }
 
       ctx.restore();
@@ -505,6 +527,22 @@ window.DalsuGame = window.DalsuGame || {};
       }
       ctx.lineWidth = 3;
       drawStar(ctx, 0, 23, 5, 5.5, 2.3, '#fef08a');
+    } else if (outfitId === 'angel_queen_dress') {
+      // Radiant Pastel Angel Queen Gown with Golden Sash & Floating Star Hem!
+      const g = ctx.createLinearGradient(0, -3, 0, 37);
+      g.addColorStop(0, '#fffdf7'); g.addColorStop(0.45, '#fbcfe8'); g.addColorStop(0.8, '#c084fc'); g.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(-16, -3); ctx.lineTo(16, -3); ctx.lineTo(29, 34);
+      ctx.quadraticCurveTo(0, 42, -29, 34); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Golden heart waist ribbon
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(-17, 7, 34, 6); ctx.strokeRect(-17, 7, 34, 6);
+      drawHeart(ctx, 0, 10, 7, '#ec4899');
+      // Sparkles
+      drawStar(ctx, -14, 24, 4, 5, 2, '#fef08a');
+      drawStar(ctx, 14, 24, 4, 5, 2, '#ffffff');
     }
 
     ctx.restore();
@@ -875,6 +913,23 @@ window.DalsuGame = window.DalsuGame || {};
       if (Math.sin(time * 7) > 0.1) {
         drawStar(ctx, 31, -13, 4, 5, 2, '#fef08a');
         drawStar(ctx, -31, -13, 4, 5, 2, '#fef08a');
+      }
+    } else if (accId === 'diamond_wand') {
+      // Sparkling Fairy Diamond Wand held in right hand!
+      const bob = Math.sin(time * 5) * 2.5;
+      ctx.translate(29, 2 + bob);
+      ctx.rotate(0.22);
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, -16); ctx.stroke();
+      // Heart wings on wand
+      ctx.fillStyle = '#fbcfe8'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(-10, -16, 7, 4, -0.3, 0, Math.PI * 2); ctx.ellipse(10, -16, 7, 4, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Glowing Diamond Star tip!
+      drawStar(ctx, 0, -21, 5, 11, 5, '#38bdf8', '#1d4ed8');
+      drawStar(ctx, 0, -21, 4, 5.5, 2.2, '#ffffff');
+      if (Math.sin(time * 8) > -0.2) {
+        drawStar(ctx, -10, -30, 4, 4.5, 1.8, '#fde047');
+        drawStar(ctx, 11, -27, 4, 4, 1.6, '#f472b6');
       }
     }
 

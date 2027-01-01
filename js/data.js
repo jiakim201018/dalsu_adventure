@@ -20,6 +20,7 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'idol_stage', name: '반짝 아이돌 의상', emoji: '🎤', price: 260, desc: '무대 위 주인공처럼 빛나는 별 리본 의상!' },
     { id: 'space_suit', name: '우주 탐험 슈트', emoji: '🚀', price: 320, desc: '별나라를 날아다닐 멋진 우주비행사 슈트!' },
     { id: 'royal_cape', name: '황금 왕실 드레스 망토', emoji: '👑', price: 420, desc: '눈부신 황금 장식이 빛나는 최고급 의상!' },
+    { id: 'angel_queen_dress', name: '별빛 천사 여왕 드레스', emoji: '👸', price: 950, desc: '무지개 리본과 별빛 가루가 흩날리는 최고급 천사 여왕 드레스!' },
     // ---- Craft-only Treasure Outfits (made at Shop Workshop with World Gems + Gacha Recipes!) ----
     { id: 'craft_crystal_dress', craftOnly: true, name: '수정 요정 원피스', emoji: '🔮', price: 0, desc: '별빛 수정으로 만든 반짝이는 보랏빛 요정 원피스!' },
     { id: 'craft_forest_cape', craftOnly: true, name: '숲속 다람쥐 망토', emoji: '🍂', price: 0, desc: '황금 도토리 보석으로 만든 포근한 산골 망토!' },
@@ -34,6 +35,7 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'fairy_star', name: '별빛 요정 날개', emoji: '✨', price: 200, desc: '투명하게 반짝반짝 빛나는 요정 날개!' },
     { id: 'mint_dragon', name: '민트 아기용 날개', emoji: '🐉', price: 240, desc: '귀엽고 씩씩한 민트빛 아기 드래곤 날개!' },
     { id: 'golden_angel', name: '황금 천사 날개', emoji: '🌟', price: 380, desc: '눈부신 황금 가루가 흩날리는 전설의 날개!' },
+    { id: 'pegasus_wings', name: '무지개 페가수스 날개', emoji: '🦄', price: 1200, desc: '파스텔 무지개 깃털이 찬란하게 빛나는 꿈의 페가수스 날개!' },
     // ---- Craft-only Treasure Wings ----
     { id: 'craft_crystal_wings', craftOnly: true, name: '수정 프리즘 날개', emoji: '💎', price: 0, desc: '별빛 수정으로 만든 투명하고 눈부신 프리즘 날개!' },
     { id: 'craft_leaf_wings', craftOnly: true, name: '황금 나뭇잎 날개', emoji: '🍃', price: 0, desc: '황금 도토리 보석으로 만든 반짝이는 황금 잎사귀 날개!' },
@@ -47,6 +49,7 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'cat_ears', name: '야옹 고양이 귀', emoji: '🐾', price: 95, desc: '쫑긋! 귀여운 핑크 고양이 귀 머리띠!' },
     { id: 'heart_bag', name: '하트 크로스백', emoji: '👜', price: 135, desc: '외출할 때 딱 좋은 사랑스러운 하트 가방!' },
     { id: 'crown', name: '반짝 미니 왕관', emoji: '👑', price: 220, desc: '보석이 박힌 반짝반짝 미니 왕관!' },
+    { id: 'diamond_wand', name: '다이아 요정 마법봉', emoji: '🪄', price: 850, desc: '손에 들면 다이아 별빛이 반짝반짝 피어나는 요정 마법봉!' },
     // ---- Craft-only Treasure Accessories (incl. Pearl Necklace & Pearl Earrings!) ----
     { id: 'craft_crystal_tiara', craftOnly: true, name: '별빛 수정 머리핀', emoji: '💎', price: 0, desc: '별빛 수정이 반짝이는 귀여운 수정 별 머리핀!' },
     { id: 'craft_acorn_beret', craftOnly: true, name: '황금 도토리 베레모', emoji: '🌰', price: 0, desc: '황금 도토리 보석으로 만든 귀여운 산골 베레모!' },
@@ -226,35 +229,47 @@ window.DalsuGame = window.DalsuGame || {};
       { id: 'sky_cloud', name: '하늘 뭉게구름 벽지', emoji: '☁️', price: 105, desc: '맑은 하늘에 폭신한 구름이 떠다니는 벽지!' },
       { id: 'mint_garden', name: '민트 숲속 꽃 벽지', emoji: '🌸', price: 130, desc: '상쾌한 민트빛에 아기자기한 꽃이 피어난 벽지!' },
       { id: 'star_galaxy', name: '반짝 밤하늘 우주 벽지', emoji: '🌌', price: 180, desc: '보랏빛 밤하늘에 금빛 별이 반짝이는 신비한 벽지!' },
-      { id: 'royal_gold', name: '핑크 골드 공주 궁전 벽지', emoji: '👑', price: 250, desc: '화려한 황금 문양이 빛나는 최고급 공주님 벽지!' }
+      { id: 'royal_gold', name: '핑크 골드 공주 궁전 벽지', emoji: '👑', price: 250, desc: '화려한 황금 문양이 빛나는 최고급 공주님 벽지!' },
+      { id: 'aurora_dream', name: '오로라 별빛 드림 벽지', emoji: '🌌', price: 480, desc: '신비로운 파스텔 오로라가 은은하게 흐르는 럭셔리 벽지!' },
+      { id: 'sakura_palace', name: '벚꽃 유리정원 벽지', emoji: '🌸', price: 720, desc: '봄바람에 벚꽃잎이 흩날리는 화사한 유리정원 벽지!' }
     ],
     floor: [
       { id: 'wood', name: '따뜻한 원목 바닥', emoji: '🪵', price: 0, desc: '아늑한 기본 나무 마루 바닥이에요!' },
       { id: 'pastel_tile', name: '파스텔 체크 타일', emoji: '🟨', price: 75, desc: '상큼한 민트와 크림색 파스텔 체크 바닥!' },
       { id: 'pink_carpet', name: '폭신 핑크 하트 카펫', emoji: '🩷', price: 115, desc: '발이 폭신폭신! 커다란 핑크 하트 러그가 깔려요!' },
       { id: 'cloud_rug', name: '몽실 구름 카펫', emoji: '☁️', price: 155, desc: '하늘 위를 걷는 것처럼 부드러운 구름 러그!' },
-      { id: 'star_marble', name: '반짝 별빛 대리석 바닥', emoji: '✨', price: 220, desc: '별빛이 반사되는 고급스러운 반짝 대리석 바닥!' }
+      { id: 'star_marble', name: '반짝 별빛 대리석 바닥', emoji: '✨', price: 220, desc: '별빛이 반사되는 고급스러운 반짝 대리석 바닥!' },
+      { id: 'rainbow_velvet', name: '무지개 벨벳 대형 러그', emoji: '🌈', price: 450, desc: '방 가운데가 화사하게 빛나는 포근한 무지개 벨벳 러그!' },
+      { id: 'flower_lawn', name: '반짝 꽃잔디 테라스 바닥', emoji: '🌼', price: 680, desc: '예쁜 데이지 꽃이 핀 보송보송 정원 잔디 바닥!' }
     ],
     bed: [
       { id: 'simple_bed', name: '포근 기본 침대', emoji: '🛏️', price: 0, desc: '깔끔하고 아늑한 달수의 첫 침대예요!' },
       { id: 'berry_bed', name: '딸기 케이크 침대', emoji: '🍓', price: 120, desc: '달콤한 생크림과 빨간 딸기가 장식된 귀여운 침대!' },
       { id: 'cloud_bed', name: '하늘 구름 침대', emoji: '☁️', price: 165, desc: '폭신한 구름 쿠션에 쏙 파묻히는 꿈의 침대!' },
       { id: 'cat_sofa_bed', name: '아기 고양이 침대', emoji: '🐱', price: 220, desc: '귀여운 고양이 귀 머리판이 달린 노랑 포근 침대!' },
-      { id: 'princess_bed', name: '핑크 공주님 왕관 침대', emoji: '👑', price: 310, desc: '하늘하늘 핑크 커튼과 황금 왕관이 빛나는 드림 침대!' }
+      { id: 'princess_bed', name: '핑크 공주님 왕관 침대', emoji: '👑', price: 310, desc: '하늘하늘 핑크 커튼과 황금 왕관이 빛나는 드림 침대!' },
+      { id: 'swan_carriage_bed', name: '백조 마차 드림 침대', emoji: '🦢', price: 650, desc: '우아한 하얀 백조와 금빛 바퀴가 달린 동화 속 침대! (풀 회복)' },
+      { id: 'castle_bunk_bed', name: '동화 성 2층 아지트 침대', emoji: '🏰', price: 980, desc: '미끄럼틀과 비밀 다락이 있는 꿈의 동화 성 침대! (풀 회복)' }
     ],
     window: [
       { id: 'basic_win', name: '햇살 나무 창문', emoji: '🪟', price: 0, desc: '따뜻한 햇살이 들어오는 기본 나무 창문이에요!' },
       { id: 'heart_win', name: '핑크 하트 창문', emoji: '💖', price: 90, desc: '사랑스러운 핑크 하트 모양 프레임 창문!' },
       { id: 'rainbow_win', name: '무지개 아치 창문', emoji: '🌈', price: 145, desc: '창밖에 무지개가 뜨는 동화 속 아치 창문!' },
       { id: 'moon_lamp', name: '초승달 별빛 무드등 창문', emoji: '🌙', price: 190, desc: '반짝이는 초승달 조명과 별이 걸린 낭만 창문!' },
-      { id: 'chandelier', name: '황금 샹들리에 궁전 창문', emoji: '💎', price: 270, desc: '반짝이는 크리스털 샹들리에와 커튼이 달린 창문!' }
+      { id: 'chandelier', name: '황금 샹들리에 궁전 창문', emoji: '💎', price: 270, desc: '반짝이는 크리스털 샹들리에와 커튼이 달린 창문!' },
+      { id: 'aquarium_win', name: '바닷속 수족관 파노라마 창', emoji: '🐠', price: 560, desc: '형형색색 열대어가 헤엄치는 신비한 바닷속 유리창!' },
+      { id: 'aurora_dome_win', name: '별빛 천문대 돔 창문', emoji: '🌠', price: 850, desc: '별똥별과 오로라가 쏟아지는 초대형 천문대 창문!' }
     ],
     furniture: [
       { id: 'none', name: '가구 비워두기', emoji: '✨', price: 0, desc: '넓고 깔끔하게 비워둔 공간!' },
       { id: 'berry_table', name: '딸기 티타임 테이블', emoji: '🍰', price: 100, desc: '달콤한 케이크와 주스가 놓인 아기자기한 테이블!' },
       { id: 'pink_vanity', name: '반짝 핑크 화장대', emoji: '🪞', price: 150, desc: '하트 거울과 리본이 달린 공주님 화장대!' },
       { id: 'mini_bookshelf', name: '달수의 미니 책장', emoji: '📚', price: 175, desc: '알록달록 동화책과 박사책이 가득 꽂힌 책장!' },
-      { id: 'game_tv', name: '반짝 게임기 TV', emoji: '🎮', price: 260, desc: '집에서도 신나게 게임을 즐길 수 있는 레트로 TV 세트!' }
+      { id: 'game_tv', name: '반짝 게임기 TV', emoji: '🎮', price: 260, desc: '집에서도 신나게 게임을 즐길 수 있는 레트로 TV 세트!' },
+      { id: 'cozy_fireplace', name: '타닥타닥 핑크 벽난로', emoji: '🔥', price: 480, desc: '따뜻한 모닥불과 마시멜로 향기가 감도는 아늑한 벽난로!' },
+      { id: 'dessert_bar', name: '달콤 디저트 카페 바', emoji: '🧁', price: 620, desc: '마카롱과 컵케이크가 가득 진열된 나만의 홈카페 바!' },
+      { id: 'grand_piano', name: '황금 그랜드 피아노', emoji: '🎹', price: 820, desc: '건반을 누르면 아름다운 음표가 둥실 떠다니는 그랜드 피아노!' },
+      { id: 'bubble_jacuzzi', name: '별빛 버블 미니 스파', emoji: '🛁', price: 1150, desc: '보글보글 무지개 거품이 피어오르는 최고급 힐링 스파! (풀 회복)' }
     ],
     decor: [
       { id: 'none', name: '소품 비워두기', emoji: '✨', price: 0, desc: '깔끔한 방!' },
@@ -262,9 +277,61 @@ window.DalsuGame = window.DalsuGame || {};
       { id: 'flower_pot', name: '반짝 꽃 화분 나무', emoji: '🌷', price: 110, desc: '집 안을 화사하게 밝혀주는 예쁜 꽃나무 화분!' },
       { id: 'cat_tower', name: '아기 고양이 캣타워', emoji: '🐾', price: 160, desc: '귀여운 아기 고양이가 낮잠 자는 포근한 캣타워!' },
       { id: 'balloons', name: '무지개 파티 풍선', emoji: '🎈', price: 140, desc: '알록달록 둥실둥실 떠있는 즐거운 파티 풍선!' },
-      { id: 'trophy_shelf', name: '황금 뽑기 장식장', emoji: '🏆', price: 240, desc: '동굴에서 모은 황금과 캡슐을 전시하는 반짝 장식장!' }
+      { id: 'trophy_shelf', name: '황금 뽑기 장식장', emoji: '🏆', price: 240, desc: '동굴에서 모은 황금과 캡슐을 전시하는 반짝 장식장!' },
+      { id: 'star_fountain', name: '반짝 미니 소원 분수', emoji: '⛲', price: 520, desc: '시원한 별빛 물줄기가 반짝이는 아기자기한 실내 분수!' },
+      { id: 'carousel_horse', name: '꿈의 회전목마 인형', emoji: '🎠', price: 760, desc: '동화 속 놀이공원처럼 위아래로 움직이는 핑크 회전목마!' },
+      { id: 'giant_aquarium', name: '무지개 물고기 어항', emoji: '🐟', price: 920, desc: '귀여운 니모와 별빛 해파리가 헤엄치는 초대형 아쿠아리움!' },
+      { id: 'golden_tree', name: '황금 별빛 소원나무', emoji: '🌟', price: 1350, desc: '황금 잎사귀와 소원 별이 주렁주렁 열리는 전설의 나무!' }
     ]
   };
+
+  const HOUSE_ROOMS = [
+    {
+      id: 'living',
+      name: '침실·거실',
+      emoji: '🛏️',
+      price: 0,
+      color: '#ec4899',
+      desc: '폭신한 침대·포근한 라운지·내 옷장이 있는 달수의 아늑한 기본 방!',
+      defaults: { wallpaper: 'cream', floor: 'wood', bed: 'simple_bed', window: 'basic_win', furniture: 'none', decor: 'none' }
+    },
+    {
+      id: 'kitchen',
+      name: '햇살 주방',
+      emoji: '🍳',
+      price: 700,
+      color: '#f59e0b',
+      desc: '나만의 요리 주방 & 달콤 다이닝 테이블 방! 베이커리 카페처럼 꾸밀 수 있어요!',
+      defaults: { wallpaper: 'mint_garden', floor: 'pastel_tile', bed: 'simple_bed', window: 'basic_win', furniture: 'berry_table', decor: 'flower_pot' }
+    },
+    {
+      id: 'playroom',
+      name: '별빛 놀이방',
+      emoji: '🧸',
+      price: 1400,
+      color: '#8b5cf6',
+      desc: '보물 전시관·아지트 텐트·럭키 놀이대가 있는 신나는 2D 비밀 아지트 방!',
+      defaults: { wallpaper: 'sky_cloud', floor: 'cloud_rug', bed: 'cloud_bed', window: 'rainbow_win', furniture: 'game_tv', decor: 'teddy' }
+    },
+    {
+      id: 'garden',
+      name: '하늘 정원',
+      emoji: '🌸',
+      price: 2400,
+      color: '#10b981',
+      desc: '소원 분수·나비 꽃밭·그네·야외 홈파티 테이블이 있는 꿈의 2D 옥상 테라스!',
+      defaults: { wallpaper: 'sakura_palace', floor: 'flower_lawn', bed: 'swan_carriage_bed', window: 'rainbow_win', furniture: 'dessert_bar', decor: 'star_fountain' }
+    }
+  ];
+
+  const PETS = [
+    { id: 'none', name: '반려 펫 쉬기', emoji: '🐾', price: 0, color: '#94a3b8', desc: '혼자 가볍게 산책할래요!', sound: '따뜻한 하루~' },
+    { id: 'cloud_pup', name: '구름 강아지 몽이', emoji: '☁️', price: 600, color: '#38bdf8', desc: '폭신한 솜사탕 털! 달수 뒤를 쪼르르 따라다니는 애교쟁이 강아지!', sound: '멍멍! 달수 최고! 🐾' },
+    { id: 'cheese_cat', name: '치즈 고양이 치즈', emoji: '🐱', price: 800, color: '#f59e0b', desc: '골골송을 부르며 집안과 마을을 함께 산책하는 노랑 아기 고양이!', sound: '야옹~ 골골골 ♡' },
+    { id: 'berry_bunny', name: '딸기 토끼 뽀삐', emoji: '🐰', price: 1000, color: '#fb7185', desc: '깡총깡총 리본을 흔들며 따라오는 사랑스러운 핑크 토끼 친구!', sound: '깡총! 같이 놀자! 🍓' },
+    { id: 'crown_duck', name: '왕관 아기오리 삐약이', emoji: '🐥', price: 1300, color: '#eab308', desc: '반짝 미니 왕관을 쓰고 뒤뚱뒤뚱 따라오는 귀여운 황금 오리!', sound: '삐약삐약! 반짝반짝! 👑' },
+    { id: 'star_dragon', name: '별빛 유니콘용 아리', emoji: '🐉', price: 1800, color: '#a855f7', desc: '무지개 별가루를 흩날리며 둥실 날아다니는 전설의 미니 펫 친구!', sound: '크앙♡ 별빛 마법! ✨' }
+  ];
 
   const DESIGNER_TIPS = [
     {
@@ -906,33 +973,78 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   const HOUSE_RANKS = [
-    { lv: 1, minScore: 0,   name: '포근 새싹집',       emoji: '🌱', reward: 0,   badgeColor: '#22c55e' },
-    { lv: 2, minScore: 150, name: '아기자기 다락방',   emoji: '🌼', reward: 60,  badgeColor: '#38bdf8' },
-    { lv: 3, minScore: 320, name: '반짝 햇살하우스',   emoji: '☀️', reward: 100, badgeColor: '#f59e0b' },
-    { lv: 4, minScore: 520, name: '꿈꾸는 동화별장',   emoji: '🎀', reward: 150, badgeColor: '#ec4899' },
-    { lv: 5, minScore: 740, name: '환상의 드림캐슬',   emoji: '🏰', reward: 220, badgeColor: '#a855f7' },
-    { lv: 6, minScore: 920, name: '전설의 별빛 대저택', emoji: '👑', reward: 350, badgeColor: '#eab308' }
+    { lv: 1, minScore: 0,    name: '포근 새싹집',         emoji: '🌱', reward: 0,   badgeColor: '#22c55e' },
+    { lv: 2, minScore: 150,  name: '아기자기 다락방',     emoji: '🌼', reward: 60,  badgeColor: '#38bdf8' },
+    { lv: 3, minScore: 320,  name: '반짝 햇살하우스',     emoji: '☀️', reward: 100, badgeColor: '#f59e0b' },
+    { lv: 4, minScore: 520,  name: '꿈꾸는 동화별장',     emoji: '🎀', reward: 150, badgeColor: '#ec4899' },
+    { lv: 5, minScore: 740,  name: '환상의 드림캐슬',     emoji: '🏰', reward: 220, badgeColor: '#a855f7' },
+    { lv: 6, minScore: 950,  name: '전설의 별빛 대저택',   emoji: '👑', reward: 350, badgeColor: '#eab308' },
+    { lv: 7, minScore: 1280, name: '반짝 멀티룸 스위트',   emoji: '💎', reward: 400, badgeColor: '#0284c7' },
+    { lv: 8, minScore: 1620, name: '무지개 로열 드림팰리스', emoji: '🌟', reward: 600, badgeColor: '#db2777' }
   ];
 
-  function getHouseReport(house) {
+  function getRoomConfig(house, roomId) {
+    const rid = roomId || (house && house.activeRoom) || 'living';
+    const meta = HOUSE_ROOMS.find((r) => r.id === rid) || HOUSE_ROOMS[0];
+    if (!house) return Object.assign({}, meta.defaults);
+    if (house.rooms && house.rooms[rid]) {
+      return Object.assign({}, meta.defaults, house.rooms[rid]);
+    }
+    if (rid === 'living') {
+      return {
+        wallpaper: house.wallpaper || 'cream',
+        floor: house.floor || 'wood',
+        bed: house.bed || 'simple_bed',
+        window: house.window || 'basic_win',
+        furniture: house.furniture || 'none',
+        decor: house.decor || 'none'
+      };
+    }
+    return Object.assign({}, meta.defaults);
+  }
+
+  function setRoomSlot(house, roomId, catId, itemId) {
+    if (!house) return;
+    const rid = roomId || house.activeRoom || 'living';
+    if (!house.rooms) house.rooms = {};
+    if (!house.rooms[rid]) {
+      house.rooms[rid] = getRoomConfig(house, rid);
+    }
+    house.rooms[rid][catId] = itemId;
+    if (rid === 'living') {
+      house[catId] = itemId;
+    }
+  }
+
+  function getHouseReport(house, state) {
     if (!house) {
-      return { score: 0, rank: HOUSE_RANKS[0], nextRank: HOUSE_RANKS[1], stars: 1, matchedSet: null, setBonus: 0, ownedCount: 0, totalCatalog: 30, ambiance: 'none' };
+      return { score: 0, rank: HOUSE_RANKS[0], nextRank: HOUSE_RANKS[1], stars: 1, matchedSet: null, setBonus: 0, ownedCount: 0, totalCatalog: 46, unlockedRoomsCount: 1, ambiance: 'none' };
     }
     const cats = ['wallpaper', 'floor', 'bed', 'window', 'furniture', 'decor'];
     const ownedKeys = ['ownedWallpapers', 'ownedFloors', 'ownedBeds', 'ownedWindows', 'ownedFurniture', 'ownedDecor'];
+    const unlockedRooms = Array.isArray(house.unlockedRooms) && house.unlockedRooms.length ? house.unlockedRooms : ['living'];
+
     let itemScore = 0;
     let equippedCustom = 0;
-    cats.forEach((cat) => {
-      const list = INTERIOR_CATALOG[cat] || [];
-      const item = list.find((it) => it.id === house[cat]);
-      if (item && item.price > 0) {
-        equippedCustom += 1;
-        // Scale each placed item generously so decorating immediately feels super rewarding!
-        itemScore += Math.round(45 + item.price * 0.48);
-      }
+    const livingCfg = getRoomConfig(house, 'living');
+    // Score all unlocked rooms! (Living 100%, extra rooms add cozy expansion + decor score!)
+    unlockedRooms.forEach((rid, rIdx) => {
+      const cfg = getRoomConfig(house, rid);
+      const weight = rIdx === 0 ? 1.0 : 0.42;
+      cats.forEach((cat) => {
+        const list = INTERIOR_CATALOG[cat] || [];
+        const item = list.find((it) => it.id === cfg[cat]);
+        if (item && item.price > 0) {
+          if (rIdx === 0) equippedCustom += 1;
+          itemScore += Math.round((42 + Math.min(450, item.price) * 0.44) * weight);
+        }
+      });
     });
 
-    // Collection pride bonus (+14 pts per owned non-default item!)
+    // Multi-room expansion bonus (+160 pts per expanded extra room!)
+    const roomBonus = Math.max(0, unlockedRooms.length - 1) * 160;
+
+    // Collection pride bonus (+14 pts per owned non-default interior item!)
     let ownedCount = 0;
     let totalCatalog = 0;
     cats.forEach((cat, idx) => {
@@ -944,15 +1056,22 @@ window.DalsuGame = window.DalsuGame || {};
         if (it && it.price > 0) ownedCount += 1;
       });
     });
-    const collectBonus = Math.min(240, ownedCount * 14);
+    const collectBonus = Math.min(360, ownedCount * 14);
 
-    // Check Designer Theme Set Combo matching!
+    // Adopted Pet & Home Party cozy bonuses!
+    const st = state || G.state;
+    const ownedPetsCount = st && Array.isArray(st.ownedPets) ? st.ownedPets.filter((p) => p !== 'none').length : 0;
+    const petBonus = ownedPetsCount * 75;
+    const partyBonus = st ? Math.min(120, (st.partiesHosted || 0) * 30) : 0;
+
+    // Check Designer Theme Set Combo matching across active room or living room!
+    const activeCfg = getRoomConfig(house, house.activeRoom || 'living');
     let matchedSet = null;
     let bestMatches = 0;
     DESIGNER_TIPS.forEach((tip) => {
       let matches = 0;
       cats.forEach((cat) => {
-        if (tip.themeHouse && house[cat] === tip.themeHouse[cat] && house[cat] !== 'none' && house[cat] !== 'cream' && house[cat] !== 'wood' && house[cat] !== 'simple_bed' && house[cat] !== 'basic_win') {
+        if (tip.themeHouse && livingCfg[cat] === tip.themeHouse[cat] && livingCfg[cat] !== 'none' && livingCfg[cat] !== 'cream' && livingCfg[cat] !== 'wood' && livingCfg[cat] !== 'simple_bed' && livingCfg[cat] !== 'basic_win') {
           matches += 1;
         }
       });
@@ -963,27 +1082,65 @@ window.DalsuGame = window.DalsuGame || {};
     });
     const setBonus = bestMatches >= 4 ? 220 : bestMatches === 3 ? 130 : bestMatches === 2 ? 65 : 0;
 
-    const score = Math.min(1000, itemScore + collectBonus + setBonus);
+    const score = Math.min(2000, itemScore + roomBonus + collectBonus + setBonus + petBonus + partyBonus);
     let rank = HOUSE_RANKS[0];
     for (const r of HOUSE_RANKS) {
       if (score >= r.minScore) rank = r;
     }
     const nextRank = HOUSE_RANKS.find((r) => r.lv === rank.lv + 1) || null;
-    const stars = Math.min(5, Math.max(1, Math.ceil(rank.lv * 0.9)));
+    const stars = Math.min(5, Math.max(1, Math.ceil(rank.lv * 0.75)));
 
-    // Special room ambiance particles when beautifully decorated!
+    // Special room ambiance particles based on active room!
     let ambiance = 'none';
-    if (house.wallpaper === 'star_galaxy' || house.window === 'moon_lamp') ambiance = 'stars';
-    else if (house.wallpaper === 'pink_ribbon' || house.wallpaper === 'royal_gold' || house.bed === 'princess_bed') ambiance = 'petals';
-    else if (house.wallpaper === 'mint_garden' || house.decor === 'flower_pot') ambiance = 'blossoms';
+    if (activeCfg.wallpaper === 'star_galaxy' || activeCfg.wallpaper === 'aurora_dream' || activeCfg.window === 'moon_lamp' || activeCfg.window === 'aurora_dome_win') ambiance = 'stars';
+    else if (activeCfg.wallpaper === 'pink_ribbon' || activeCfg.wallpaper === 'royal_gold' || activeCfg.wallpaper === 'sakura_palace' || activeCfg.bed === 'princess_bed') ambiance = 'petals';
+    else if (activeCfg.wallpaper === 'mint_garden' || activeCfg.floor === 'flower_lawn' || activeCfg.decor === 'flower_pot') ambiance = 'blossoms';
     else if (rank.lv >= 3) ambiance = 'sparkles';
 
-    return { score, rank, nextRank, stars, matchedSet, setBonus, equippedCustom, ownedCount, totalCatalog, ambiance };
+    return { score, rank, nextRank, stars, matchedSet, setBonus, equippedCustom, ownedCount, totalCatalog, unlockedRoomsCount: unlockedRooms.length, ambiance };
+  }
+
+  function rollGoldShopGacha(state) {
+    if (!state) return null;
+    // Exciting 300-coin Luxury Shop Capsule: always rewarding for coin-rich players!
+    const lockedCraft = CRAFT_RECIPES.filter((r) => !(state.crafting && state.crafting.unlockedRecipes.includes(r.id)));
+    const lockedCook = RECIPES.filter((r) => !(state.kitchen && state.kitchen.unlockedRecipes.includes(r.id)));
+    const roll = Math.random();
+
+    if (lockedCraft.length > 0 && roll < 0.42) {
+      const picked = lockedCraft[Math.floor(Math.random() * lockedCraft.length)];
+      if (!state.crafting) state.crafting = createDefaultCrafting();
+      state.crafting.unlockedRecipes.push(picked.id);
+      return { emoji: '📜', title: `보물공방 레시피: ${picked.name}!`, desc: '상점 [🔨 보물공방]에서 바로 제작할 수 있는 희귀 레시피를 뽑았어요!' };
+    }
+    if (lockedCook.length > 0 && roll < 0.68) {
+      const picked = lockedCook[0];
+      if (!state.kitchen) state.kitchen = createDefaultKitchen();
+      state.kitchen.unlockedRecipes.push(picked.id);
+      return { emoji: picked.emoji, title: `황금 요리 레시피: ${picked.name}!`, desc: '달수 집 주방에서 바로 만들 수 있는 새 요리 레시피를 뽑았어요!' };
+    }
+    if (roll < 0.84) {
+      // Rare gourmet pantry box (+3 random cooking ingredients!)
+      if (!state.kitchen) state.kitchen = createDefaultKitchen();
+      const got = [];
+      for (let i = 0; i < 3; i++) {
+        const ing = INGREDIENTS[Math.floor(Math.random() * INGREDIENTS.length)];
+        state.kitchen.ingredients[ing.id] = (state.kitchen.ingredients[ing.id] || 0) + 1;
+        got.push(`${ing.emoji}${ing.name}`);
+      }
+      return { emoji: '🧺', title: '프리미엄 요리 재료 바구니 x3!', desc: `${got.join(' · ')} 획득! 주방에서 맛있는 요리를 만들어요!` };
+    }
+    // Super Explorer Gear Pack (medkits + star ammo + arrows + full heal!)
+    state.medkits = (state.medkits || 0) + 2;
+    state.starAmmo = (state.starAmmo || 0) + 10;
+    state.arrows = (state.arrows || 0) + 10;
+    state.energy = state.maxEnergy;
+    return { emoji: '🎁', title: '슈퍼 탐험가 보급 팩!!', desc: '구급상자 +2 · 별빛탄 +10 · 하트화살 +10 · 에너지 만피 회복!! ✨' };
   }
 
   function claimHouseRankRewards(state) {
     if (!state || !state.house) return [];
-    const rep = getHouseReport(state.house);
+    const rep = getHouseReport(state.house, state);
     if (!Array.isArray(state.houseMilestones)) state.houseMilestones = [];
     const newlyClaimed = [];
     for (const r of HOUSE_RANKS) {
@@ -1004,6 +1161,14 @@ window.DalsuGame = window.DalsuGame || {};
       window: 'basic_win',
       furniture: 'none',
       decor: 'none',
+      unlockedRooms: ['living'],
+      activeRoom: 'living',
+      rooms: {
+        living: Object.assign({}, HOUSE_ROOMS[0].defaults),
+        kitchen: Object.assign({}, HOUSE_ROOMS[1].defaults),
+        playroom: Object.assign({}, HOUSE_ROOMS[2].defaults),
+        garden: Object.assign({}, HOUSE_ROOMS[3].defaults)
+      },
       ownedWallpapers: ['cream'],
       ownedFloors: ['wood'],
       ownedBeds: ['simple_bed'],
@@ -1030,9 +1195,13 @@ window.DalsuGame = window.DalsuGame || {};
       wings: 'angel',
       accessory: 'none',
       weapon: 'none',
+      pet: 'none',
       ownedOutfits: ['none'],
       ownedWings: ['angel'],
       ownedAccessories: ['none'],
+      ownedPets: ['none'],
+      petHearts: {},
+      partiesHosted: 0,
       ownedBooks: [],
       ownedWeapons: [],
       starAmmo: 0,
@@ -1099,8 +1268,12 @@ window.DalsuGame = window.DalsuGame || {};
     m.achievements = uniqArr(m.achievements, []);
     m.difficulty = DIFFICULTIES.some((d) => d.id === m.difficulty) ? m.difficulty : 'normal';
     m.houseMilestones = Array.isArray(m.houseMilestones)
-      ? Array.from(new Set(m.houseMilestones.map(Number).filter((n) => n >= 2 && n <= 6)))
+      ? Array.from(new Set(m.houseMilestones.map(Number).filter((n) => n >= 2 && n <= 8)))
       : [];
+    m.ownedPets = uniqArr(m.ownedPets, ['none']).filter((id) => PETS.some((p) => p.id === id));
+    m.pet = PETS.some((p) => p.id === m.pet) && m.ownedPets.includes(m.pet) ? m.pet : 'none';
+    m.petHearts = (m.petHearts && typeof m.petHearts === 'object') ? Object.assign({}, m.petHearts) : {};
+    m.partiesHosted = Math.max(0, Math.floor(Number(m.partiesHosted) || 0));
     const nbRaw = (m.neighbors && typeof m.neighbors === 'object') ? m.neighbors : {};
     m.neighbors = {
       hearts: (nbRaw.hearts && typeof nbRaw.hearts === 'object') ? Object.assign({}, nbRaw.hearts) : {},
@@ -1124,6 +1297,26 @@ window.DalsuGame = window.DalsuGame || {};
     if (!INTERIOR_CATALOG.window.some((i) => i.id === h.window)) h.window = 'basic_win';
     if (!INTERIOR_CATALOG.furniture.some((i) => i.id === h.furniture)) h.furniture = 'none';
     if (!INTERIOR_CATALOG.decor.some((i) => i.id === h.decor)) h.decor = 'none';
+    h.unlockedRooms = uniqArr(h.unlockedRooms, ['living']).filter((rid) => HOUSE_ROOMS.some((r) => r.id === rid));
+    h.activeRoom = h.unlockedRooms.includes(h.activeRoom) ? h.activeRoom : 'living';
+    const rawRooms = (hRaw.rooms && typeof hRaw.rooms === 'object') ? hRaw.rooms : {};
+    h.rooms = {};
+    HOUSE_ROOMS.forEach((rm) => {
+      const src = rawRooms[rm.id] && typeof rawRooms[rm.id] === 'object' ? rawRooms[rm.id] : {};
+      const baseRm = rm.id === 'living'
+        ? { wallpaper: h.wallpaper, floor: h.floor, bed: h.bed, window: h.window, furniture: h.furniture, decor: h.decor }
+        : Object.assign({}, rm.defaults);
+      const merged = Object.assign({}, baseRm, src);
+      if (!INTERIOR_CATALOG.wallpaper.some((i) => i.id === merged.wallpaper)) merged.wallpaper = rm.defaults.wallpaper;
+      if (!INTERIOR_CATALOG.floor.some((i) => i.id === merged.floor)) merged.floor = rm.defaults.floor;
+      if (!INTERIOR_CATALOG.bed.some((i) => i.id === merged.bed)) merged.bed = rm.defaults.bed;
+      if (!INTERIOR_CATALOG.window.some((i) => i.id === merged.window)) merged.window = rm.defaults.window;
+      if (!INTERIOR_CATALOG.furniture.some((i) => i.id === merged.furniture)) merged.furniture = rm.defaults.furniture;
+      if (!INTERIOR_CATALOG.decor.some((i) => i.id === merged.decor)) merged.decor = rm.defaults.decor;
+      h.rooms[rm.id] = merged;
+    });
+    // Keep top-level living fields synced with rooms.living
+    Object.assign(h, h.rooms.living);
     m.house = h;
 
     // Migrate & validate kitchen (recipes + special ingredients)
@@ -1520,12 +1713,17 @@ window.DalsuGame = window.DalsuGame || {};
     TREATMENTS,
     GACHA_POOL,
     INTERIOR_CATALOG,
+    HOUSE_ROOMS,
+    PETS,
     DESIGNER_TIPS,
     DIFFICULTIES,
     HOUSE_RANKS,
     getDifficultyConfig,
+    getRoomConfig,
+    setRoomSlot,
     getHouseReport,
     claimHouseRankRewards,
+    rollGoldShopGacha,
     INGREDIENTS,
     RECIPES,
     WORLDS,
