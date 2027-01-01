@@ -229,6 +229,24 @@ window.DalsuGame = window.DalsuGame || {};
         tone(f, 0.2, 'triangle', 0.13, i * 0.075);
       });
       tone(2093, 0.32, 'sine', 0.1, 0.38);
+    },
+    campFirePop() {
+      // Warm cozy wood crackle + gentle sizzling pop!
+      noiseBurst(0.14, 0.06, 0);
+      tone(420, 0.09, 'sine', 0.08, 0.04, 560);
+      tone(660, 0.11, 'triangle', 0.08, 0.12, 820);
+    },
+    campLullaby() {
+      // Twinkling music-box sleep chime!
+      [659, 587, 523, 392, 523].forEach((f, i) => {
+        tone(f, 0.26, 'sine', 0.09, i * 0.14);
+      });
+    },
+    morningChime() {
+      // Bright refreshing sunrise wake-up arpeggio!
+      [523, 659, 784, 1046, 1318].forEach((f, i) => {
+        tone(f, 0.2, 'triangle', 0.12, i * 0.07);
+      });
     }
   };
 
@@ -242,6 +260,7 @@ window.DalsuGame = window.DalsuGame || {};
     super: { tempo: 145, notes: [523, 659, 784, 1046, 784, 1046, 1318, 1046, 587, 784, 880, 1174, 880, 1174, 1568, 1318] },
     gacha: { tempo: 260, notes: [523, 0, 659, 0, 784, 659, 880, 784, 659, 784, 1046, 0, 784, 659, 523, 0] },
     hospital: { tempo: 400, notes: [523, 587, 659, 0, 784, 659, 587, 0, 440, 523, 587, 0, 523, 0, 0, 0] },
+    camping: { tempo: 440, notes: [523, 659, 784, 0, 659, 587, 523, 0, 440, 523, 659, 0, 587, 523, 392, 0] },
     shop: { tempo: 310, notes: [659, 784, 880, 784, 659, 587, 523, 587, 659, 784, 1046, 880, 784, 0, 659, 0] }
   };
 

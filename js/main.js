@@ -177,8 +177,8 @@ window.DalsuGame = window.DalsuGame || {};
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
             <button id="btn-rumble-test" class="ui-tab active" type="button">📳 듀얼쇼크4 진동 테스트</button>
             <button id="btn-dinput-toggle" class="ui-tab" type="button">🔄 현재 모드: ${isDinput ? 'D-Input (원본 DS4)' : 'XInput (8BitDo 기본)'}</button>
-            ${inAdventure || currentSceneName === 'worldmap' || currentSceneName === 'gatekeeper' ? '<button id="btn-go-village" class="ui-tab" type="button">🏡 마을로 돌아가기</button>' : ''}
-            ${localDevMode ? '<button id="btn-dev-money" class="ui-tab" style="background:#fef3c7;border-color:#d97706;color:#92400e;" type="button">🧪 테스트 +5,000원</button><button id="btn-dev-hurt" class="ui-tab" style="background:#ffe4e6;border-color:#e11d48;color:#9f1239;" type="button">🩹 테스트 다치기(-4)</button><button id="btn-dev-cook" class="ui-tab" style="background:#fce7f3;border-color:#db2777;color:#9d174d;" type="button">🍓 요리 재료·레시피 채우기</button><button id="btn-dev-unlock" class="ui-tab" style="background:#dcfce7;border-color:#16a34a;color:#166534;" type="button">🗺️ 모든 스테이지·엔딩 해금</button><button id="btn-dev-craft" class="ui-tab" style="background:#f3e8ff;border-color:#9333ea;color:#6b21a8;" type="button">💎 보물재료·공방레시피 채우기</button><button id="btn-dev-clam" class="ui-tab" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" type="button">🐚 울보조개 수문장 바로가기</button>' : ''}
+            ${inAdventure || currentSceneName === 'worldmap' || currentSceneName === 'gatekeeper' || currentSceneName === 'camping' ? '<button id="btn-go-village" class="ui-tab" type="button">🏡 마을로 돌아가기</button>' : ''}
+            ${localDevMode ? '<button id="btn-dev-money" class="ui-tab" style="background:#fef3c7;border-color:#d97706;color:#92400e;" type="button">🧪 테스트 +5,000원</button><button id="btn-dev-hurt" class="ui-tab" style="background:#ffe4e6;border-color:#e11d48;color:#9f1239;" type="button">🩹 테스트 다치기(-4)</button><button id="btn-dev-cook" class="ui-tab" style="background:#fce7f3;border-color:#db2777;color:#9d174d;" type="button">🍓 요리 재료·레시피 채우기</button><button id="btn-dev-unlock" class="ui-tab" style="background:#dcfce7;border-color:#16a34a;color:#166534;" type="button">🗺️ 모든 스테이지·엔딩 해금</button><button id="btn-dev-craft" class="ui-tab" style="background:#f3e8ff;border-color:#9333ea;color:#6b21a8;" type="button">💎 보물재료·공방레시피 채우기</button><button id="btn-dev-clam" class="ui-tab" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" type="button">🐚 울보조개 수문장 바로가기</button><button id="btn-dev-camp" class="ui-tab" style="background:#fef9c3;border-color:#ca8a04;color:#854d0e;" type="button">🏕️ 캠핑 이벤트 바로보기</button>' : ''}
             ${localDevMode && inAdventure ? '<button id="btn-dev-super" class="ui-tab" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" type="button">⚡ 슈퍼 박사 변신 테스트</button>' : ''}
             <button id="btn-reset-save" class="ui-close-btn" type="button" style="margin-left:auto;">🗑️ 처음부터 다시 시작</button>
           </div>
@@ -279,6 +279,15 @@ window.DalsuGame = window.DalsuGame || {};
         closePadModal(true);
         G.Audio.sfx.uiOk();
         switchScene('gatekeeper', { stage: G.Data.STAGES[7], coinsEarned: 50 });
+      };
+    }
+    const devCampBtn = document.getElementById('btn-dev-camp');
+    if (devCampBtn) {
+      devCampBtn.onclick = () => {
+        closePadModal(true);
+        G.Audio.sfx.uiOk();
+        const st = G.Data.STAGES[Math.floor(Math.random() * G.Data.STAGES.length)];
+        switchScene('camping', { stage: st, previewOnly: true });
       };
     }
     const devSuperBtn = document.getElementById('btn-dev-super');

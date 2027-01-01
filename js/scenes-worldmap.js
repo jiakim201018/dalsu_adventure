@@ -79,6 +79,11 @@ window.DalsuGame = window.DalsuGame || {};
         return;
       }
       const stage = G.Data.STAGES[this.selIdx];
+      // Random cozy world-themed camping event when heading into a stage!
+      if (G.Scenes.camping && G.Scenes.camping.shouldTriggerRandomCamping(stage)) {
+        G.switchScene('camping', { stage });
+        return;
+      }
       if (stage.mode === 'walk') {
         G.switchScene('cave', { stage });
       } else if (stage.mode === 'car') {

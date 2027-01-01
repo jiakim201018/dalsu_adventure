@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dalsu-adventure-v23';
+const CACHE_NAME = 'dalsu-adventure-v24';
 const ASSETS = [
   './',
   './index.html',
@@ -22,6 +22,7 @@ const ASSETS = [
   './js/scenes-gatekeeper.js',
   './js/scenes-adventure.js',
   './js/scenes-worlds-extra.js',
+  './js/scenes-camping.js',
   './js/main.js'
 ];
 
