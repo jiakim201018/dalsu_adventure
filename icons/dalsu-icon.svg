@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#bae6fd"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <!-- Halo -->
+  <ellipse cx="128" cy="44" rx="34" ry="12" fill="none" stroke="#facc15" stroke-width="10"/>
+  <ellipse cx="128" cy="44" rx="34" ry="12" fill="none" stroke="#b45309" stroke-width="2.5"/>
+  <!-- Left Wing -->
+  <path d="M84 134 C40 112 24 140 44 160 C28 172 44 196 70 184 C62 198 84 204 98 182 Z" fill="#ffffff" stroke="#475569" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Right Wing -->
+  <path d="M172 134 C216 112 232 140 212 160 C228 172 212 196 186 184 C194 198 172 204 158 182 Z" fill="#ffffff" stroke="#475569" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Body -->
+  <path d="M96 146 C90 198 96 218 112 218 C122 218 124 206 128 206 C132 206 134 218 144 218 C160 218 166 198 160 146 Z" fill="#fffdf7" stroke="#475569" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Belly patch -->
+  <ellipse cx="128" cy="176" rx="14" ry="16" fill="#fde68a" stroke="#475569" stroke-width="4"/>
+  <!-- Head -->
+  <circle cx="128" cy="106" r="46" fill="#fffdf7" stroke="#475569" stroke-width="6"/>
+  <!-- Blush -->
+  <ellipse cx="96" cy="116" rx="8" ry="5" fill="#fda4af" opacity="0.8"/>
+  <ellipse cx="160" cy="116" rx="8" ry="5" fill="#fda4af" opacity="0.8"/>
+  <!-- Left Wink Eye -->
+  <path d="M100 98 L114 106 L100 114" fill="none" stroke="#334155" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Right Dot Eye -->
+  <circle cx="148" cy="105" r="6" fill="#334155"/>
+  <circle cx="150" cy="103" r="2" fill="#ffffff"/>
+  <!-- Cute Cat Mouth -->
+  <path d="M116 118 Q122 126 128 118 Q134 126 140 118" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

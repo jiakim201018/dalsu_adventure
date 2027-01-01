@@ -1,0 +1,552 @@
+window.DalsuGame = window.DalsuGame || {};
+
+(function (G) {
+  let canvas = null;
+  let ctx = null;
+  let currentSceneName = 'title';
+  let currentScene = null;
+  let lastTs = 0;
+  let toastTimer = null;
+  let autosaveTimer = null;
+  let playTimeAccum = 0;
+  let autoFlushAccum = 0;
+  let padModalOpen = false;
+  let padModalTimer = null;
+  let localDevMode = false;
+
+  function updateHUD() {
+    const s = G.state;
+    const moneyEl = document.getElementById('hud-money-val');
+    const fillEl = document.getElementById('hud-energy-fill');
+    const stateEl = document.getElementById('hud-energy-state');
+    const numEl = document.getElementById('hud-energy-num');
+    const slotEl = document.getElementById('hud-slot-pill');
+    const smartEl = document.getElementById('hud-smart-pill');
+    const weaponEl = document.getElementById('hud-weapon-pill');
+    const medkitEl = document.getElementById('hud-medkit-pill');
+
+    if (slotEl) slotEl.textContent = `👤 ${s.slotName || '지아'}`;
+
+    if (moneyEl) moneyEl.textContent = `${s.money}`;
+    const pct = Math.max(0, Math.min(100, (s.energy / s.maxEnergy) * 100));
+    if (fillEl) {
+      fillEl.style.width = `${pct}%`;
+      fillEl.classList.remove('mid', 'low');
+      if (pct <= 35) fillEl.classList.add('low');
+      else if (pct <= 65) fillEl.classList.add('mid');
+    }
+    const isFull = s.energy >= s.maxEnergy;
+    if (stateEl) {
+      stateEl.textContent = isFull ? '풀' : '밴드';
+      stateEl.classList.toggle('hurt', !isFull);
+    }
+    if (numEl) numEl.textContent = `${s.energy}/${s.maxEnergy}`;
+
+    if (smartEl) {
+      smartEl.textContent = s.smartLevel >= 5
+        ? '👑 진화 MAX'
+        : s.smartLevel >= 3
+          ? `⚡ 진화 Lv.${s.smartLevel}`
+          : `📘 진화 Lv.${s.smartLevel}`;
+    }
+    if (weaponEl) {
+      if (s.weapon === 'star_gun' && s.starAmmo > 0) {
+        weaponEl.textContent = `🔫 별빛 물총 (${s.starAmmo}발)`;
+        weaponEl.classList.remove('hidden');
+      } else if (s.weapon === 'bow' && s.arrows > 0) {
+        weaponEl.textContent = `🏹 하트 활 (${s.arrows}발)`;
+        weaponEl.classList.remove('hidden');
+      } else {
+        weaponEl.classList.add('hidden');
+      }
+    }
+    if (medkitEl) {
+      if (s.medkits > 0) {
+        medkitEl.textContent = `🧰 구급상자 ${s.medkits}`;
+        medkitEl.classList.remove('hidden');
+      } else {
+        medkitEl.classList.add('hidden');
+      }
+    }
+  }
+
+  function toast(msg, durationMs = 2800) {
+    const box = document.getElementById('toast-box');
+    if (!box) return;
+    box.textContent = msg;
+    box.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      box.classList.add('hidden');
+    }, durationMs);
+  }
+
+  function setHints(items) {
+    const el = document.getElementById('control-hints');
+    if (!el) return;
+    el.innerHTML = items.map((it) => `
+      <span class="hint-item">
+        <span class="ds-badge ${it.cls}">${it.badge}</span>
+        <span>${it.label}</span>
+      </span>
+    `).join('');
+  }
+
+  function showOverlay(html) {
+    const el = document.getElementById('ui-overlay');
+    if (!el) return;
+    el.innerHTML = html;
+    el.classList.remove('hidden');
+  }
+
+  function hideOverlay() {
+    const el = document.getElementById('ui-overlay');
+    if (!el) return;
+    el.innerHTML = '';
+    el.classList.add('hidden');
+  }
+
+  G.UI = {
+    updateHUD,
+    toast,
+    setHints,
+    showOverlay,
+    hideOverlay
+  };
+
+  function flashAutoSave(manual) {
+    const el = document.getElementById('autosave-badge');
+    if (!el) return;
+    el.textContent = manual ? '💾 저장 완료!' : '💾 자동 저장됨';
+    el.classList.remove('hidden');
+    if (autosaveTimer) clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(() => {
+      el.classList.add('hidden');
+    }, 1700);
+  }
+
+  function restoreSceneOverlay() {
+    if (!currentScene) return;
+    if (typeof currentScene.renderOverlay === 'function') currentScene.renderOverlay();
+    else if (typeof currentScene.renderBar === 'function') currentScene.renderBar();
+  }
+
+  function openSaveManager() {
+    closePadModal(true);
+    if (G.SaveUI) {
+      G.SaveUI.open(() => restoreSceneOverlay());
+    }
+  }
+
+  G.openSaveManager = openSaveManager;
+
+  function switchScene(name, opts) {
+    const next = G.Scenes[name];
+    if (!next) return;
+    closePadModal(true);
+    if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
+    currentSceneName = name;
+    currentScene = next;
+    updateHUD();
+    if (typeof currentScene.enter === 'function') {
+      currentScene.enter(opts || {});
+    }
+  }
+
+  G.switchScene = switchScene;
+
+  function openPadModal() {
+    if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
+    padModalOpen = true;
+    const isDinput = G.Input.isDinputMode();
+    const inAdventure = currentSceneName === 'cave' || currentSceneName === 'ride' || currentSceneName === 'ski';
+    const html = `
+      <div class="ui-card" style="max-width:720px;">
+        <div class="ui-header">
+          <div class="ui-title">🎮 듀얼쇼크4 (8BitDo) 테스트 & 설정</div>
+          <button class="ui-close-btn" id="pad-modal-close" type="button">닫기</button>
+        </div>
+        <div style="padding:16px 20px;overflow-y:auto;">
+          <div id="pad-info-line" style="font-weight:800;font-size:15px;margin-bottom:8px;">
+            연결된 컨트롤러 확인 중... (듀얼쇼크4 버튼을 아무거나 한 번 눌러보세요!)
+          </div>
+          <div style="font-size:13px;color:#475569;line-height:1.5;margin-bottom:10px;">
+            • 8BitDo USB 어댑터는 Windows 기본 <b>XInput 모드</b>에서 가장 잘 맞아요.<br/>
+            • 만약 ✕/□ 버튼 위치가 다르게 눌린다면 아래 <b>모드 전환</b> 버튼을 눌러보세요!
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <button id="btn-rumble-test" class="ui-tab active" type="button">📳 듀얼쇼크4 진동 테스트</button>
+            <button id="btn-dinput-toggle" class="ui-tab" type="button">🔄 현재 모드: ${isDinput ? 'D-Input (원본 DS4)' : 'XInput (8BitDo 기본)'}</button>
+            ${inAdventure || currentSceneName === 'worldmap' || currentSceneName === 'gatekeeper' ? '<button id="btn-go-village" class="ui-tab" type="button">🏡 마을로 돌아가기</button>' : ''}
+            ${localDevMode ? '<button id="btn-dev-money" class="ui-tab" style="background:#fef3c7;border-color:#d97706;color:#92400e;" type="button">🧪 테스트 +5,000원</button><button id="btn-dev-hurt" class="ui-tab" style="background:#ffe4e6;border-color:#e11d48;color:#9f1239;" type="button">🩹 테스트 다치기(-4)</button><button id="btn-dev-cook" class="ui-tab" style="background:#fce7f3;border-color:#db2777;color:#9d174d;" type="button">🍓 요리 재료·레시피 채우기</button><button id="btn-dev-unlock" class="ui-tab" style="background:#dcfce7;border-color:#16a34a;color:#166534;" type="button">🗺️ 모든 스테이지·엔딩 해금</button><button id="btn-dev-craft" class="ui-tab" style="background:#f3e8ff;border-color:#9333ea;color:#6b21a8;" type="button">💎 보물재료·공방레시피 채우기</button><button id="btn-dev-clam" class="ui-tab" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" type="button">🐚 울보조개 수문장 바로가기</button>' : ''}
+            ${localDevMode && inAdventure ? '<button id="btn-dev-super" class="ui-tab" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" type="button">⚡ 슈퍼 박사 변신 테스트</button>' : ''}
+            <button id="btn-reset-save" class="ui-close-btn" type="button" style="margin-left:auto;">🗑️ 처음부터 다시 시작</button>
+          </div>
+          <div class="pad-grid" id="pad-live-grid">
+            <div class="pad-cell" data-act="up">▲ 위</div>
+            <div class="pad-cell" data-act="down">▼ 아래</div>
+            <div class="pad-cell" data-act="left">◀ 왼쪽</div>
+            <div class="pad-cell" data-act="right">▶ 오른쪽</div>
+            <div class="pad-cell" data-act="confirm">✕ 확인/점프</div>
+            <div class="pad-cell" data-act="cancel">○ 취소/날개</div>
+            <div class="pad-cell" data-act="action">□ 무기/포즈</div>
+            <div class="pad-cell" data-act="special">△ 옷장/구급상자</div>
+            <div class="pad-cell" data-act="prevTab">L1 이전탭</div>
+            <div class="pad-cell" data-act="nextTab">R1 다음탭</div>
+          </div>
+          <div id="pad-raw-debug" style="margin-top:10px;font-size:12px;color:#64748b;"></div>
+        </div>
+      </div>
+    `;
+    showOverlay(html);
+
+    document.getElementById('pad-modal-close').onclick = () => closePadModal();
+    document.getElementById('btn-rumble-test').onclick = () => {
+      G.Input.vibrate(320, 0.6, 0.8);
+      G.Audio.sfx.uiOk();
+      toast('📳 듀얼쇼크4 진동 신호를 보냈어요!');
+    };
+    document.getElementById('btn-dinput-toggle').onclick = () => {
+      G.Input.setDinputMode(!G.Input.isDinputMode());
+      G.Audio.sfx.uiOk();
+      openPadModal();
+    };
+    const goVillageBtn = document.getElementById('btn-go-village');
+    if (goVillageBtn) {
+      goVillageBtn.onclick = () => {
+        G.Audio.sfx.uiBack();
+        closePadModal(true);
+        switchScene('village', { spawnAt: 'cave' });
+      };
+    }
+    const devMoneyBtn = document.getElementById('btn-dev-money');
+    if (devMoneyBtn) {
+      devMoneyBtn.onclick = () => {
+        G.state.money += 5000;
+        G.Data.saveState(G.state, { manual: true });
+        updateHUD();
+        G.Audio.sfx.buy();
+        toast(`🧪 테스트 자금 +5,000원 지급! (보유 ${G.state.money}원)`);
+      };
+    }
+    const devHurtBtn = document.getElementById('btn-dev-hurt');
+    if (devHurtBtn) {
+      devHurtBtn.onclick = () => {
+        G.state.energy = Math.max(1, G.state.energy - 4);
+        G.Data.saveState(G.state);
+        updateHUD();
+        G.Audio.sfx.hurt();
+        toast(`🩹 밴드/병원 테스트용으로 에너지를 -4 줄였어요! (${G.state.energy}/${G.state.maxEnergy})`);
+      };
+    }
+    const devCookBtn = document.getElementById('btn-dev-cook');
+    if (devCookBtn) {
+      devCookBtn.onclick = () => {
+        const k = G.state.kitchen;
+        G.Data.INGREDIENTS.forEach((ing) => { k.ingredients[ing.id] = (k.ingredients[ing.id] || 0) + 3; });
+        G.Data.RECIPES.forEach((r) => { if (!k.unlockedRecipes.includes(r.id)) k.unlockedRecipes.push(r.id); });
+        G.Data.saveState(G.state, { manual: true });
+        G.Audio.sfx.buy();
+        toast('🍓 모든 요리 레시피와 재료(+3개씩)를 테스트용으로 채웠어요!');
+      };
+    }
+    const devUnlockBtn = document.getElementById('btn-dev-unlock');
+    if (devUnlockBtn) {
+      devUnlockBtn.onclick = () => {
+        const adv = G.state.adventure;
+        adv.highestUnlocked = G.Data.STAGES.length - 1;
+        adv.clearedStages = G.Data.STAGES.map((st) => st.id);
+        G.Data.saveState(G.state, { manual: true });
+        G.Audio.sfx.buy();
+        toast('🗺️ 4개 세계 8개 스테이지와 보물섬 엔딩, Lv.1~5 박사책을 모두 해금했어요!');
+      };
+    }
+    const devCraftBtn = document.getElementById('btn-dev-craft');
+    if (devCraftBtn) {
+      devCraftBtn.onclick = () => {
+        G.Data.WORLD_GEMS.forEach((g) => G.Data.grantWorldGem(G.state, g.id));
+        G.Data.CRAFT_RECIPES.forEach((r) => {
+          if (!G.state.crafting.unlockedRecipes.includes(r.id)) G.state.crafting.unlockedRecipes.push(r.id);
+        });
+        G.Data.saveState(G.state, { manual: true });
+        G.Audio.sfx.craftDone();
+        toast('💎 영구 보물 재료 4종 + 보물 공방 레시피 12종을 모두 채웠어요! 상점 [🔨 보물공방]에서 바로 만들어 보세요!');
+      };
+    }
+    const devClamBtn = document.getElementById('btn-dev-clam');
+    if (devClamBtn) {
+      devClamBtn.onclick = () => {
+        closePadModal(true);
+        G.Audio.sfx.uiOk();
+        switchScene('gatekeeper', { stage: G.Data.STAGES[7], coinsEarned: 50 });
+      };
+    }
+    const devSuperBtn = document.getElementById('btn-dev-super');
+    if (devSuperBtn) {
+      devSuperBtn.onclick = () => {
+        closePadModal(true);
+        if (currentSceneName === 'cave' && G.Scenes.cave.triggerSuperCutin) {
+          G.Scenes.cave.triggerSuperCutin();
+        } else if (currentSceneName === 'ride' || currentSceneName === 'ski') {
+          const evolved = G.state.smartLevel;
+          G.Scenes.ride.seatbeltCutin = null;
+          G.Scenes.ride.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: evolved >= 1 ? 20 : 15 };
+          G.Audio.sfx.superTransform();
+          G.Input.vibrate(420, 0.75, 0.9);
+        }
+      };
+    }
+    document.getElementById('btn-reset-save').onclick = () => {
+      if (window.confirm('달수의 돈, 옷, 책 기록을 모두 초기화하고 처음부터 시작할까요?')) {
+        G.state = G.Data.resetState();
+        updateHUD();
+        closePadModal(true);
+        switchScene('title');
+        toast('✨ 처음부터 새로 시작합니다!');
+      }
+    };
+
+    if (padModalTimer) clearInterval(padModalTimer);
+    padModalTimer = setInterval(() => {
+      if (!padModalOpen) return;
+      const info = document.getElementById('pad-info-line');
+      const raw = G.Input.getRawPad();
+      if (info) {
+        info.textContent = G.Input.isGamepadConnected()
+          ? `✅ 연결됨: ${G.Input.getGamepadName()}`
+          : '🔌 컨트롤러 대기 중... 듀얼쇼크4의 아무 버튼이나 눌러보세요!';
+      }
+      document.querySelectorAll('#pad-live-grid .pad-cell').forEach((cell) => {
+        const act = cell.dataset.act;
+        cell.classList.toggle('lit', !!G.Input.held[act]);
+      });
+      const dbg = document.getElementById('pad-raw-debug');
+      if (dbg && raw.buttons && raw.buttons.length) {
+        const pressed = raw.buttons.map((v, i) => (v ? `B${i}` : null)).filter(Boolean);
+        dbg.textContent = `눌린 버튼 번호: ${pressed.length ? pressed.join(', ') : '없음'} | 스틱: [${(raw.axes || []).slice(0, 2).join(', ')}]`;
+      }
+    }, 60);
+  }
+
+  function closePadModal(silent = false) {
+    if (!padModalOpen) return;
+    padModalOpen = false;
+    if (padModalTimer) {
+      clearInterval(padModalTimer);
+      padModalTimer = null;
+    }
+    hideOverlay();
+    // Re-render scene overlay if Shop, Hospital, or Wardrobe was open!
+    if (!silent) restoreSceneOverlay();
+  }
+
+  function setupTopButtons() {
+    const saveBtn = document.getElementById('btn-save');
+    const soundBtn = document.getElementById('btn-sound');
+    const padBtn = document.getElementById('btn-pad-test');
+    const touchBtn = document.getElementById('btn-touch-toggle');
+    const fsBtn = document.getElementById('btn-fullscreen');
+    const touchEl = document.getElementById('touch-controls');
+
+    if (saveBtn) {
+      saveBtn.onclick = () => {
+        G.Audio.unlock();
+        if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close();
+        else openSaveManager();
+      };
+    }
+
+    const syncSoundIcon = () => {
+      if (soundBtn) soundBtn.textContent = G.Audio.isEnabled() ? '🔊' : '🔇';
+    };
+    G.Audio.setEnabled(G.state.soundOn !== false);
+    syncSoundIcon();
+
+    if (soundBtn) {
+      soundBtn.onclick = () => {
+        G.Audio.unlock();
+        const next = !G.Audio.isEnabled();
+        G.Audio.setEnabled(next);
+        G.state.soundOn = next;
+        G.Data.saveState(G.state);
+        syncSoundIcon();
+        toast(next ? '🔊 소리가 켜졌어요!' : '🔇 소리가 꺼졌어요!');
+      };
+    }
+
+    if (padBtn) {
+      padBtn.onclick = () => {
+        G.Audio.unlock();
+        if (padModalOpen) closePadModal();
+        else openPadModal();
+      };
+    }
+
+    // Auto-show touch controls on mobile/tablet touch devices
+    const isTouchDevice = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (isTouchDevice && touchEl) {
+      touchEl.classList.remove('hidden');
+    }
+    if (touchBtn && touchEl) {
+      touchBtn.onclick = () => {
+        touchEl.classList.toggle('hidden');
+        const shown = !touchEl.classList.contains('hidden');
+        toast(shown ? '📱 화면 터치 패드 켜짐!' : '📱 화면 터치 패드 숨김!');
+      };
+    }
+
+    if (fsBtn) {
+      fsBtn.onclick = () => {
+        const el = document.documentElement;
+        const isIOS = /iPhone|iPod|iPad/i.test(navigator.userAgent);
+        const isStandalone = window.navigator.standalone === true ||
+          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+        if (isStandalone) {
+          toast('✨ 이미 전체화면 앱 모드로 실행 중이에요!');
+          return;
+        }
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (el.requestFullscreen) {
+            el.requestFullscreen().catch(() => {
+              toast('🍎 아이폰 Safari는 [공유 → 홈 화면에 추가]로 실행하면 전체화면이 돼요!', 4200);
+            });
+          } else if (el.webkitRequestFullscreen && !isIOS) {
+            el.webkitRequestFullscreen();
+          } else {
+            toast('🍎 아이폰은 Safari [공유 → 홈 화면에 추가]로 열면 주소창 없는 진짜 전체화면이 돼요!', 4500);
+          }
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      };
+    }
+  }
+
+  function updateGamepadStatusChip(connected, name) {
+    const chip = document.getElementById('gamepad-status');
+    const txt = document.getElementById('gamepad-status-text');
+    if (!chip || !txt) return;
+    chip.classList.toggle('connected', connected);
+    chip.classList.toggle('disconnected', !connected);
+    if (connected) {
+      txt.textContent = '🎮 듀얼쇼크4 연결됨';
+      toast(`🎮 컨트롤러 연결됨! (${name.slice(0, 26)})`);
+    } else {
+      txt.textContent = '키보드 / 터치';
+      toast('🔌 컨트롤러 연결이 해제되었어요. 키보드/터치로 계속할 수 있어요!');
+    }
+  }
+
+  function tick(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    G.Input.update(dt);
+
+    if (G.Input.justPressed.pause) {
+      if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close();
+      else if (padModalOpen) closePadModal();
+      else openPadModal();
+    }
+
+    const modalBlocking = padModalOpen || (G.SaveUI && G.SaveUI.isOpen());
+    if (G.SaveUI && G.SaveUI.isOpen()) {
+      G.SaveUI.updateInput();
+    } else if (!modalBlocking && currentScene) {
+      if (typeof currentScene.update === 'function') currentScene.update(dt);
+      // Track play time gently while in-game
+      if (currentSceneName !== 'title' && G.state) {
+        playTimeAccum += dt;
+        autoFlushAccum += dt;
+        if (playTimeAccum >= 1) {
+          const whole = Math.floor(playTimeAccum);
+          G.state.playTimeSec = (G.state.playTimeSec || 0) + whole;
+          playTimeAccum -= whole;
+        }
+        if (autoFlushAccum >= 30) {
+          autoFlushAccum = 0;
+          G.Data.saveState(G.state, { silent: true });
+        }
+      }
+    }
+
+    if (ctx && currentScene && typeof currentScene.draw === 'function') {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      currentScene.draw(ctx);
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  function boot() {
+    G.state = G.Data.loadState();
+    G.Data.setOnSaveListener((slotIdx, saved, manual) => {
+      flashAutoSave(manual);
+    });
+    canvas = document.getElementById('game-canvas');
+    ctx = canvas.getContext('2d');
+
+    G.Input.init(updateGamepadStatusChip);
+    setupTopButtons();
+    updateHUD();
+
+    // Protect progress when closing tab or switching apps on iPhone/Android
+    window.addEventListener('beforeunload', () => {
+      if (G.state) G.Data.saveState(G.state, { silent: true });
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && G.state) {
+        G.Data.saveState(G.state, { silent: true });
+      }
+    });
+
+    // Pointer / tap support on canvas
+    canvas.addEventListener('pointerdown', (ev) => {
+      G.Audio.unlock();
+      if (padModalOpen || (G.SaveUI && G.SaveUI.isOpen())) return;
+      const rect = canvas.getBoundingClientRect();
+      const cx = ((ev.clientX - rect.left) / rect.width) * canvas.width;
+      const cy = ((ev.clientY - rect.top) / rect.height) * canvas.height;
+      if (currentScene && typeof currentScene.onCanvasClick === 'function') {
+        currentScene.onCanvasClick(cx, cy);
+      }
+    });
+
+    // Register offline PWA service worker when hosted over http/https
+    if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // Check if running on local home dev server (enables dev test helpers; hidden on GitHub Pages)
+    G.Data.checkLanSyncAvailable().then((avail) => {
+      localDevMode = !!avail;
+      if (!avail) return;
+      // One-time test fund & cooking pantry grant for Save Slot 2 (index 1) on local dev server!
+      const slots = G.Data.getAllSlots();
+      const s2 = slots[1];
+      if (s2 && (!s2.extra || !s2.extra.testGrant1 || !s2.extra.testGrantKitchen)) {
+        if (!s2.extra || !s2.extra.testGrant1) s2.money = Math.max(s2.money, 10000);
+        if (!s2.extra || !s2.extra.testGrantKitchen) {
+          G.Data.INGREDIENTS.forEach((ing) => { s2.kitchen.ingredients[ing.id] = Math.max(3, s2.kitchen.ingredients[ing.id] || 0); });
+          G.Data.RECIPES.forEach((r) => { if (!s2.kitchen.unlockedRecipes.includes(r.id)) s2.kitchen.unlockedRecipes.push(r.id); });
+        }
+        s2.extra = Object.assign({}, s2.extra, { testGrant1: true, testGrantKitchen: true });
+        G.Data.saveState(s2, { slotIdx: 1, silent: true, keepActiveSlot: true });
+        if (G.Data.getActiveSlotIndex() === 1) {
+          G.state = G.Data.loadState(1);
+          updateHUD();
+          toast('🧪 2번 테스트 슬롯에 테스트 자금과 요리 재료·레시피가 준비되었어요!');
+        }
+      }
+    });
+
+    switchScene('title');
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('DOMContentLoaded', boot);
+})(window.DalsuGame);

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#7dd3fc" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="달수의 모험" />
+  <title>달수의 모험 — 지아의 게임</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/dalsu-icon.svg" />
+  <link rel="apple-touch-icon" href="icons/dalsu-icon.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="stage-wrap">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- Top-Left HUD (matches Jia's drawing #1: 돈 & 에너지 풀/15) -->
+      <div id="hud-top-left" class="hud-panel">
+        <div class="hud-money">
+          <span class="coin-dot">🪙</span>
+          <span class="hud-label">돈</span>
+          <span id="hud-money-val" class="hud-value">0</span>
+        </div>
+        <div class="hud-energy">
+          <span class="hud-label">에너지</span>
+          <div class="energy-bar-wrap">
+            <div id="hud-energy-fill" class="energy-bar-fill"></div>
+          </div>
+          <div class="energy-badge">
+            <span id="hud-energy-state" class="energy-state">풀</span>
+            <span id="hud-energy-num" class="energy-num">15/15</span>
+          </div>
+        </div>
+        <div id="hud-extra-row" class="hud-extra-row">
+          <span id="hud-slot-pill" class="mini-pill" title="현재 저장 슬롯">👤 지아</span>
+          <span id="hud-smart-pill" class="mini-pill" title="지식 레벨">💡 Lv.0</span>
+          <span id="hud-weapon-pill" class="mini-pill hidden" title="장착 무기">⭐ 무기</span>
+          <span id="hud-medkit-pill" class="mini-pill hidden" title="휴대용 구급상자">🩹 0</span>
+          <span id="autosave-badge" class="mini-pill autosave-badge hidden">💾 저장됨</span>
+        </div>
+      </div>
+
+      <!-- Top-Right Quick Controls -->
+      <div id="hud-top-right">
+        <div id="gamepad-status" class="status-chip disconnected" title="컨트롤러 연결 상태">
+          <span class="gp-dot"></span>
+          <span id="gamepad-status-text">키보드 / 터치</span>
+        </div>
+        <button id="btn-save" class="icon-btn" type="button" title="저장 슬롯 관리 (세이브/불러오기)">💾</button>
+        <button id="btn-sound" class="icon-btn" type="button" title="소리 켜기/끄기">🔊</button>
+        <button id="btn-pad-test" class="icon-btn" type="button" title="듀얼쇼크4 테스트 & 도움말">🎮</button>
+        <button id="btn-touch-toggle" class="icon-btn" type="button" title="터치 패드 표시/숨기기">📱</button>
+        <button id="btn-fullscreen" class="icon-btn" type="button" title="전체화면">⛶</button>
+      </div>
+
+      <!-- Scene Banner / Toast -->
+      <div id="toast-box" class="toast hidden"></div>
+
+      <!-- Bottom Control Hints Bar (DualShock 4 primary, Keyboard secondary) -->
+      <div id="control-hints" class="control-hints"></div>
+    </div>
+
+    <!-- Interactive Overlay Panel (for Shop, Hospital, Wardrobe, Controller Test) -->
+    <div id="ui-overlay" class="ui-overlay hidden"></div>
+
+    <!-- Mobile / Touch Virtual DualShock Controls -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div class="touch-left">
+        <div id="touch-joystick" class="joystick-base" aria-label="원형 방향 패드">
+          <div class="joy-cross-h"></div>
+          <div class="joy-cross-v"></div>
+          <span class="joy-arrow joy-up" data-dir="up">▲</span>
+          <span class="joy-arrow joy-down" data-dir="down">▼</span>
+          <span class="joy-arrow joy-left" data-dir="left">◀</span>
+          <span class="joy-arrow joy-right" data-dir="right">▶</span>
+        </div>
+      </div>
+      <div class="touch-right">
+        <div class="ds4-cluster">
+          <button class="tbtn ds4-tri" data-action="special" type="button">△</button>
+          <button class="tbtn ds4-sq" data-action="action" type="button">□</button>
+          <button class="tbtn ds4-cir" data-action="cancel" type="button">○</button>
+          <button class="tbtn ds4-x" data-action="confirm" type="button">✕</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (regular tags so double-clicking index.html works without CORS issues) -->
+  <script defer src="js/data.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/input.js"></script>
+  <script defer src="js/dalsu-renderer.js"></script>
+  <script defer src="js/home-renderer.js"></script>
+  <script defer src="js/world-art.js"></script>
+  <script defer src="js/save-ui.js"></script>
+  <script defer src="js/scenes-village.js"></script>
+  <script defer src="js/scenes-home.js"></script>
+  <script defer src="js/scenes-cooking.js"></script>
+  <script defer src="js/scenes-worldmap.js"></script>
+  <script defer src="js/scenes-gatekeeper.js"></script>
+  <script defer src="js/scenes-adventure.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>

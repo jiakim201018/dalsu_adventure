@@ -1,0 +1,1384 @@
+window.DalsuGame = window.DalsuGame || {};
+
+(function (G) {
+  const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
+  const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
+  const SCHEMA_VERSION = 2;
+  const SLOT_COUNT = 3;
+  const DEFAULT_SLOT_NAMES = ['지아', '슬롯 2', '슬롯 3'];
+  let onSaveListener = null;
+  let lanSyncAvailable = null;
+
+  const OUTFITS = [
+    { id: 'none', name: '기본 달수 (옷 없음)', emoji: '👼', price: 0, desc: '지아가 그린 처음 그대로의 귀여운 달수!' },
+    { id: 'berry_overalls', name: '딸기 멜빵바지', emoji: '🍓', price: 60, desc: '빨간 딸기 주머니가 달린 발랄한 멜빵바지!' },
+    { id: 'rainbow_hoodie', name: '무지개 구름 후드', emoji: '🌈', price: 90, desc: '포근한 파스텔 무지개 후드티!' },
+    { id: 'pink_dress', name: '핑크 공주 드레스', emoji: '👗', price: 130, desc: '반짝이는 리본과 프릴이 달린 공주님 드레스!' },
+    { id: 'cat_pajama', name: '아기 고양이 잠옷', emoji: '🐱', price: 150, desc: '보들보들 노랑 아기 고양이 원피스 잠옷!' },
+    { id: 'ski_parka', name: '눈꽃 스키 점퍼', emoji: '🧥', price: 170, desc: '폭신한 털모자와 목도리가 달린 겨울 점퍼!' },
+    { id: 'star_mage', name: '별빛 마법사 망토', emoji: '🪄', price: 210, desc: '밤하늘 반짝이 별이 수놓인 신비한 망토!' },
+    { id: 'idol_stage', name: '반짝 아이돌 의상', emoji: '🎤', price: 260, desc: '무대 위 주인공처럼 빛나는 별 리본 의상!' },
+    { id: 'space_suit', name: '우주 탐험 슈트', emoji: '🚀', price: 320, desc: '별나라를 날아다닐 멋진 우주비행사 슈트!' },
+    { id: 'royal_cape', name: '황금 왕실 드레스 망토', emoji: '👑', price: 420, desc: '눈부신 황금 장식이 빛나는 최고급 의상!' },
+    // ---- Craft-only Treasure Outfits (made at Shop Workshop with World Gems + Gacha Recipes!) ----
+    { id: 'craft_crystal_dress', craftOnly: true, name: '수정 요정 원피스', emoji: '🔮', price: 0, desc: '별빛 수정으로 만든 반짝이는 보랏빛 요정 원피스!' },
+    { id: 'craft_forest_cape', craftOnly: true, name: '숲속 다람쥐 망토', emoji: '🍂', price: 0, desc: '황금 도토리 보석으로 만든 포근한 산골 망토!' },
+    { id: 'craft_ice_princess', craftOnly: true, name: '얼음공주 눈꽃 드레스', emoji: '❄️', price: 0, desc: '눈꽃 다이아로 만든 반짝반짝 얼음왕국 드레스!' },
+    { id: 'craft_mermaid_dress', craftOnly: true, name: '진주 인어공주 드레스', emoji: '🧜‍♀️', price: 0, desc: '바다 진주로 만든 영롱한 바다빛 인어공주 드레스!' }
+  ];
+
+  const WINGS = [
+    { id: 'angel', name: '기본 천사 날개', emoji: '🪽', price: 0, desc: '폭신폭신 하얀 달수의 천사 날개!' },
+    { id: 'pink_heart', name: '핑크 하트 날개', emoji: '🩷', price: 85, desc: '사랑스러운 핑크빛 하트 모양 날개!' },
+    { id: 'butterfly', name: '무지개 나비 날개', emoji: '🦋', price: 145, desc: '알록달록 반짝이는 예쁜 나비 날개!' },
+    { id: 'fairy_star', name: '별빛 요정 날개', emoji: '✨', price: 200, desc: '투명하게 반짝반짝 빛나는 요정 날개!' },
+    { id: 'mint_dragon', name: '민트 아기용 날개', emoji: '🐉', price: 240, desc: '귀엽고 씩씩한 민트빛 아기 드래곤 날개!' },
+    { id: 'golden_angel', name: '황금 천사 날개', emoji: '🌟', price: 380, desc: '눈부신 황금 가루가 흩날리는 전설의 날개!' },
+    // ---- Craft-only Treasure Wings ----
+    { id: 'craft_crystal_wings', craftOnly: true, name: '수정 프리즘 날개', emoji: '💎', price: 0, desc: '별빛 수정으로 만든 투명하고 눈부신 프리즘 날개!' },
+    { id: 'craft_leaf_wings', craftOnly: true, name: '황금 나뭇잎 날개', emoji: '🍃', price: 0, desc: '황금 도토리 보석으로 만든 반짝이는 황금 잎사귀 날개!' },
+    { id: 'craft_frost_wings', craftOnly: true, name: '서리 눈꽃 날개', emoji: '❄️', price: 0, desc: '눈꽃 다이아로 만든 얼음 결정 요정 날개!' }
+  ];
+
+  const ACCESSORIES = [
+    { id: 'none', name: '악세서리 없음', emoji: '✨', price: 0, desc: '깔끔한 기본 모습!' },
+    { id: 'ribbon', name: '왕리본 머리띠', emoji: '🎀', price: 55, desc: '귀여운 핑크 왕리본이 톡!' },
+    { id: 'phone', name: '반짝 스마트폰', emoji: '📱', price: 110, desc: '달수가 손에 들고 찰칵! 하트를 띄워요!' },
+    { id: 'cat_ears', name: '야옹 고양이 귀', emoji: '🐾', price: 95, desc: '쫑긋! 귀여운 핑크 고양이 귀 머리띠!' },
+    { id: 'heart_bag', name: '하트 크로스백', emoji: '👜', price: 135, desc: '외출할 때 딱 좋은 사랑스러운 하트 가방!' },
+    { id: 'crown', name: '반짝 미니 왕관', emoji: '👑', price: 220, desc: '보석이 박힌 반짝반짝 미니 왕관!' },
+    // ---- Craft-only Treasure Accessories (incl. Pearl Necklace & Pearl Earrings!) ----
+    { id: 'craft_crystal_tiara', craftOnly: true, name: '별빛 수정 머리핀', emoji: '💎', price: 0, desc: '별빛 수정이 반짝이는 귀여운 수정 별 머리핀!' },
+    { id: 'craft_acorn_beret', craftOnly: true, name: '황금 도토리 베레모', emoji: '🌰', price: 0, desc: '황금 도토리 보석으로 만든 귀여운 산골 베레모!' },
+    { id: 'craft_snow_crown', craftOnly: true, name: '눈꽃 여왕 티아라', emoji: '❄️', price: 0, desc: '눈꽃 다이아가 반짝이는 우아한 얼음 여왕 티아라!' },
+    { id: 'craft_pearl_necklace', craftOnly: true, name: '진주 목걸이', emoji: '🫧', price: 0, desc: '울보 조개가 준 바다 진주로 만든 영롱한 진주 목걸이!' },
+    { id: 'craft_pearl_earrings', craftOnly: true, name: '진주 귀걸이', emoji: '✨', price: 0, desc: '양 볼 옆에서 찰랑찰랑 빛나는 사랑스러운 진주 귀걸이!' }
+  ];
+
+  const BOOKS = [
+    {
+      id: 'book_1',
+      level: 1,
+      requiredWorld: 0,
+      requiredLabel: '',
+      name: '똑똑 그림책 (진화 Lv.1)',
+      emoji: '📘',
+      price: 70,
+      energyBonus: 3,
+      superTitle: '슈퍼 박사 Lv.1',
+      smartReward: '슈퍼 박사 진화 Lv.1 해금!',
+      desc: '최대 에너지 +3! 빛나는 박사책 획득 시 20초 무적 + 자동 전구 별탄 발사!',
+      ahaLine: '진화 Lv.1! 박사책을 먹으면 슈퍼 박사로 변신해! 💡'
+    },
+    {
+      id: 'book_2',
+      level: 2,
+      requiredWorld: 1,
+      requiredLabel: '동굴(1-2) 클리어 필요',
+      name: '동굴 탐험 도감 (진화 Lv.2)',
+      emoji: '📗',
+      price: 130,
+      energyBonus: 4,
+      superTitle: '별빛 박사 Lv.2',
+      smartReward: '회전 별빛 궤도 + 3방향 웨이브!',
+      desc: '최대 에너지 +4! [동굴 테마 클리어 해금] 회전 별 궤도 & 3방향 별빛 웨이브!',
+      ahaLine: '진화 Lv.2! 반짝 별빛 궤도로 괴물들을 쓸어버려! 🌟'
+    },
+    {
+      id: 'book_3',
+      level: 3,
+      requiredWorld: 2,
+      requiredLabel: '산(2-2) 클리어 필요',
+      name: '신비 복숭아 백과 (진화 Lv.3)',
+      emoji: '📕',
+      price: 200,
+      energyBonus: 5,
+      superTitle: '⚡ 썬더 박사 Lv.3 ⚡',
+      smartReward: '⚡ 전기 오로라 & 자동 연쇄 번개!',
+      desc: '최대 에너지 +5! [산 테마 클리어 해금] 전기 오로라 & 자동 연쇄 번개 발사!',
+      ahaLine: '진화 Lv.3!! 찌릿찌릿 전기 오로라 & 번개 각성!! ⚡'
+    },
+    {
+      id: 'book_4',
+      level: 4,
+      requiredWorld: 3,
+      requiredLabel: '얼음왕국(3-2) 클리어 필요',
+      name: '우주 마법 과학서 (진화 Lv.4)',
+      emoji: '📙',
+      price: 290,
+      energyBonus: 6,
+      superTitle: '🌌 우주 천재 박사 Lv.4',
+      smartReward: '🌌 우주 유성 폭격 + 강화 번개!',
+      desc: '최대 에너지 +6! [얼음왕국 클리어 해금] 강화 번개 + 하늘에서 우주 유성 폭격!',
+      ahaLine: '진화 Lv.4!! 우주 유성과 번개가 함께 쏟아진다!! 🌌⚡'
+    },
+    {
+      id: 'book_5',
+      level: 5,
+      requiredWorld: 4,
+      requiredLabel: '바다(4-2) 클리어 필요',
+      name: '달수 박사의 대백과 (MAX Lv.5)',
+      emoji: '📚',
+      price: 400,
+      energyBonus: 7,
+      superTitle: '👑 하이퍼 달수 박사 MAX',
+      smartReward: '👑 무지개 번개 폭풍 & 슈퍼 레이저!',
+      desc: '최대 에너지 +7 (총 40)! [바다 테마 클리어 해금] 무지개 번개 폭풍 & 슈퍼 레이저!',
+      ahaLine: '최종 진화 MAX!! 무적의 하이퍼 달수 박사 완성!! 👑⚡'
+    }
+  ];
+
+  const GEAR = [
+    {
+      id: 'star_gun',
+      type: 'ammo_weapon',
+      ammoPerBuy: 14,
+      name: '별빛 물총 (14발)',
+      emoji: '🔫',
+      price: 55,
+      desc: '동굴·스키에서 □ 버튼으로 반짝 별탄을 14번 쏠 수 있는 소비형 무기! (재구매로 충전)'
+    },
+    {
+      id: 'bow',
+      type: 'ammo_weapon',
+      ammoPerBuy: 14,
+      name: '하트 활 + 화살 (14발)',
+      emoji: '🏹',
+      price: 65,
+      desc: '하트 활과 반짝 화살 14발 세트! 빠르고 강력한 하트 화살을 14번 쏠 수 있어요!'
+    },
+    {
+      id: 'medkit',
+      type: 'consumable',
+      name: '휴대용 구급상자',
+      emoji: '🧰',
+      price: 50,
+      desc: '동굴·스키 탐험 중 △ 버튼으로 언제든 에너지 +8 즉시 회복!'
+    }
+  ];
+
+  const TREATMENTS = [
+    {
+      id: 'disinfect',
+      name: '소독 & 거즈 처치제',
+      emoji: '🩹',
+      price: 15,
+      heal: 5,
+      desc: '소독약 톡톡, 깨끗한 거즈로 상처를 치료해요!',
+      nurseLine: '자, 소독약 바를게요~ 톡톡!',
+      dalsuLine: '따끔!! >_< 어, 금방 시원해졌어!'
+    },
+    {
+      id: 'snack',
+      name: '스낵 & 주스·물',
+      emoji: '🧃',
+      price: 20,
+      heal: 6,
+      desc: '바삭바삭 스낵과 달콤한 주스·시원한 물로 기운 충전!',
+      nurseLine: '맛있는 스낵이랑 주스 드세요~!',
+      dalsuLine: '냠냠! 꿀꺽꿀꺽! 너무 맛있어 ♡'
+    },
+    {
+      id: 'meal',
+      name: '간호방 냄비·후라이팬 요리',
+      emoji: '🍳',
+      price: 35,
+      heal: 10,
+      desc: '간호사 선생님이 간호방에서 직접 끓여주는 따뜻한 특제 요리!',
+      nurseLine: '보글보글~ 지글지글~ 맛있는 영양식 완성!',
+      dalsuLine: '와아~ 따끈따끈 최고야! ★▽★'
+    },
+    {
+      id: 'iv',
+      name: '주사 & 수액 치료',
+      emoji: '💉',
+      price: 45,
+      heal: 14,
+      desc: '조금 떨리지만 씩씩하게 맞으면 힘이 불끈 솟아나요!',
+      nurseLine: '하나, 둘~ 따끔! 아주 씩씩하네요!',
+      dalsuLine: '으앙 주사 무서워 >△< ...어? 힘 불끈!'
+    },
+    {
+      id: 'laser',
+      name: '슈퍼 레이저 치료',
+      emoji: '⚡',
+      price: 65,
+      heal: 999,
+      desc: '반짝이는 무지개 레이저로 에너지 풀(만피) 회복 & 밴드 싹 제거!',
+      nurseLine: '무지개 힐링 레이저~ 스캔 시작!',
+      dalsuLine: '우와 반짝반짝!! 완전 쌩쌩해졌어! ✨'
+    }
+  ];
+
+  const GACHA_POOL = [
+    { id: 'coins_mid', weight: 22, color: '#38bdf8', emoji: '💰', title: '반짝 돈 주머니!', desc: '돈 +75원 획득!', money: 75, arrows: 0, medkits: 0, fullHeal: false },
+    { id: 'coins_big', weight: 16, color: '#f472b6', emoji: '💵', title: '대박 돈다발!!', desc: '우와! 돈 +130원 획득!', money: 130, arrows: 0, medkits: 0, fullHeal: false },
+    { id: 'gold_bar', weight: 14, color: '#facc15', emoji: '🥇', title: '반짝이는 황금(금)!!', desc: '귀한 금을 뽑았어요! 돈 +200원 보너스!', money: 200, arrows: 0, medkits: 0, fullHeal: false },
+    { id: 'arrows_drop', weight: 18, color: '#fb923c', emoji: '🏹', title: '반짝 화살 다발!', desc: '화살 +10개 & 보너스 돈 +50원!', money: 50, arrows: 10, medkits: 0, fullHeal: false },
+    { id: 'golden_peach', weight: 15, color: '#fb7185', emoji: '🍑', title: '황금 신비의 복숭아!', desc: '에너지 풀(만피) 회복 + 돈 +60원!', money: 60, arrows: 0, medkits: 0, fullHeal: true },
+    { id: 'lucky_kit', weight: 15, color: '#34d399', emoji: '🧰', title: '행운의 구급상자!', desc: '구급상자 +1개 & 보너스 돈 +65원!', money: 65, arrows: 0, medkits: 1, fullHeal: false }
+  ];
+
+  const INTERIOR_CATALOG = {
+    wallpaper: [
+      { id: 'cream', name: '포근 크림 벽지', emoji: '🎨', price: 0, desc: '따뜻하고 깔끔한 기본 크림색 벽지예요!' },
+      { id: 'pink_ribbon', name: '딸기 핑크 리본 벽지', emoji: '🎀', price: 85, desc: '사랑스러운 핑크 스트라이프와 리본 무늬 벽지!' },
+      { id: 'sky_cloud', name: '하늘 뭉게구름 벽지', emoji: '☁️', price: 105, desc: '맑은 하늘에 폭신한 구름이 떠다니는 벽지!' },
+      { id: 'mint_garden', name: '민트 숲속 꽃 벽지', emoji: '🌸', price: 130, desc: '상쾌한 민트빛에 아기자기한 꽃이 피어난 벽지!' },
+      { id: 'star_galaxy', name: '반짝 밤하늘 우주 벽지', emoji: '🌌', price: 180, desc: '보랏빛 밤하늘에 금빛 별이 반짝이는 신비한 벽지!' },
+      { id: 'royal_gold', name: '핑크 골드 공주 궁전 벽지', emoji: '👑', price: 250, desc: '화려한 황금 문양이 빛나는 최고급 공주님 벽지!' }
+    ],
+    floor: [
+      { id: 'wood', name: '따뜻한 원목 바닥', emoji: '🪵', price: 0, desc: '아늑한 기본 나무 마루 바닥이에요!' },
+      { id: 'pastel_tile', name: '파스텔 체크 타일', emoji: '🟨', price: 75, desc: '상큼한 민트와 크림색 파스텔 체크 바닥!' },
+      { id: 'pink_carpet', name: '폭신 핑크 하트 카펫', emoji: '🩷', price: 115, desc: '발이 폭신폭신! 커다란 핑크 하트 러그가 깔려요!' },
+      { id: 'cloud_rug', name: '몽실 구름 카펫', emoji: '☁️', price: 155, desc: '하늘 위를 걷는 것처럼 부드러운 구름 러그!' },
+      { id: 'star_marble', name: '반짝 별빛 대리석 바닥', emoji: '✨', price: 220, desc: '별빛이 반사되는 고급스러운 반짝 대리석 바닥!' }
+    ],
+    bed: [
+      { id: 'simple_bed', name: '포근 기본 침대', emoji: '🛏️', price: 0, desc: '깔끔하고 아늑한 달수의 첫 침대예요!' },
+      { id: 'berry_bed', name: '딸기 케이크 침대', emoji: '🍓', price: 120, desc: '달콤한 생크림과 빨간 딸기가 장식된 귀여운 침대!' },
+      { id: 'cloud_bed', name: '하늘 구름 침대', emoji: '☁️', price: 165, desc: '폭신한 구름 쿠션에 쏙 파묻히는 꿈의 침대!' },
+      { id: 'cat_sofa_bed', name: '아기 고양이 침대', emoji: '🐱', price: 220, desc: '귀여운 고양이 귀 머리판이 달린 노랑 포근 침대!' },
+      { id: 'princess_bed', name: '핑크 공주님 왕관 침대', emoji: '👑', price: 310, desc: '하늘하늘 핑크 커튼과 황금 왕관이 빛나는 드림 침대!' }
+    ],
+    window: [
+      { id: 'basic_win', name: '햇살 나무 창문', emoji: '🪟', price: 0, desc: '따뜻한 햇살이 들어오는 기본 나무 창문이에요!' },
+      { id: 'heart_win', name: '핑크 하트 창문', emoji: '💖', price: 90, desc: '사랑스러운 핑크 하트 모양 프레임 창문!' },
+      { id: 'rainbow_win', name: '무지개 아치 창문', emoji: '🌈', price: 145, desc: '창밖에 무지개가 뜨는 동화 속 아치 창문!' },
+      { id: 'moon_lamp', name: '초승달 별빛 무드등 창문', emoji: '🌙', price: 190, desc: '반짝이는 초승달 조명과 별이 걸린 낭만 창문!' },
+      { id: 'chandelier', name: '황금 샹들리에 궁전 창문', emoji: '💎', price: 270, desc: '반짝이는 크리스털 샹들리에와 커튼이 달린 창문!' }
+    ],
+    furniture: [
+      { id: 'none', name: '가구 비워두기', emoji: '✨', price: 0, desc: '넓고 깔끔하게 비워둔 공간!' },
+      { id: 'berry_table', name: '딸기 티타임 테이블', emoji: '🍰', price: 100, desc: '달콤한 케이크와 주스가 놓인 아기자기한 테이블!' },
+      { id: 'pink_vanity', name: '반짝 핑크 화장대', emoji: '🪞', price: 150, desc: '하트 거울과 리본이 달린 공주님 화장대!' },
+      { id: 'mini_bookshelf', name: '달수의 미니 책장', emoji: '📚', price: 175, desc: '알록달록 동화책과 박사책이 가득 꽂힌 책장!' },
+      { id: 'game_tv', name: '듀얼쇼크 게임기 TV', emoji: '🎮', price: 260, desc: '집에서도 신나게 게임을 즐길 수 있는 레트로 TV 세트!' }
+    ],
+    decor: [
+      { id: 'none', name: '소품 비워두기', emoji: '✨', price: 0, desc: '깔끔한 방!' },
+      { id: 'teddy', name: '왕곰돌이 인형', emoji: '🧸', price: 85, desc: '안아주면 기분이 좋아지는 커다란 곰돌이 친구!' },
+      { id: 'flower_pot', name: '반짝 꽃 화분 나무', emoji: '🌷', price: 110, desc: '집 안을 화사하게 밝혀주는 예쁜 꽃나무 화분!' },
+      { id: 'cat_tower', name: '아기 고양이 캣타워', emoji: '🐾', price: 160, desc: '귀여운 아기 고양이가 낮잠 자는 포근한 캣타워!' },
+      { id: 'balloons', name: '무지개 파티 풍선', emoji: '🎈', price: 140, desc: '알록달록 둥실둥실 떠있는 즐거운 파티 풍선!' },
+      { id: 'trophy_shelf', name: '황금 뽑기 장식장', emoji: '🏆', price: 240, desc: '동굴에서 모은 황금과 캡슐을 전시하는 반짝 장식장!' }
+    ]
+  };
+
+  const DESIGNER_TIPS = [
+    {
+      title: '🌸 딸기 공주님 방 컨셉!',
+      line: '핑크 리본 벽지 + 하트 카펫 + 공주 침대 + 화장대 조합 어때요?',
+      themeHouse: { wallpaper: 'pink_ribbon', floor: 'pink_carpet', bed: 'princess_bed', window: 'heart_win', furniture: 'pink_vanity', decor: 'teddy' }
+    },
+    {
+      title: '☁️ 폭신 구름 나라 컨셉!',
+      line: '뭉게구름 벽지 + 구름 카펫 + 하늘 구름 침대 + 무지개 창문 추천해요!',
+      themeHouse: { wallpaper: 'sky_cloud', floor: 'cloud_rug', bed: 'cloud_bed', window: 'rainbow_win', furniture: 'berry_table', decor: 'balloons' }
+    },
+    {
+      title: '🌌 반짝 우주 아지트 컨셉!',
+      line: '밤하늘 우주 벽지 + 별빛 대리석 + 초승달 창문 + 게임기 TV 최고예요!',
+      themeHouse: { wallpaper: 'star_galaxy', floor: 'star_marble', bed: 'cloud_bed', window: 'moon_lamp', furniture: 'game_tv', decor: 'trophy_shelf' }
+    },
+    {
+      title: '🐱 포근한 고양이 인형 방!',
+      line: '민트 꽃 벽지 + 아기 고양이 침대 + 캣타워 + 미니 책장이 찰떡이에요!',
+      themeHouse: { wallpaper: 'mint_garden', floor: 'pastel_tile', bed: 'cat_sofa_bed', window: 'basic_win', furniture: 'mini_bookshelf', decor: 'cat_tower' }
+    },
+    {
+      title: '👑 황금 궁전 스페셜 룸!',
+      line: '핑크 골드 궁전 벽지 + 샹들리에 + 딸기 케이크 침대 + 황금 장식장!',
+      themeHouse: { wallpaper: 'royal_gold', floor: 'star_marble', bed: 'berry_bed', window: 'chandelier', furniture: 'berry_table', decor: 'trophy_shelf' }
+    }
+  ];
+
+  const INGREDIENTS = [
+    { id: 'berry', name: '반짝 딸기', emoji: '🍓', color: '#fb7185' },
+    { id: 'milk', name: '구름 우유', emoji: '🥛', color: '#bae6fd' },
+    { id: 'honey', name: '황금 꿀', emoji: '🍯', color: '#facc15' },
+    { id: 'peach_jam', name: '신비 복숭아 잼', emoji: '🍑', color: '#fda4af' },
+    { id: 'star_sugar', name: '별빛 설탕', emoji: '⭐', color: '#fde047' },
+    { id: 'choco', name: '달콤 초코', emoji: '🍫', color: '#92400e' }
+  ];
+
+  const RECIPES = [
+    {
+      id: 'strawberry_cake',
+      name: '딸기 생크림 케이크',
+      emoji: '🍰',
+      needs: { berry: 1, milk: 1 },
+      heal: 8,
+      bonusMoney: 20,
+      desc: '폭신한 생크림에 반짝 딸기를 얹은 달콤한 케이크! (에너지 +8, +20원)',
+      eatLine: '냠냠! 생크림이 입안에서 사르르 녹아! 🍰♡'
+    },
+    {
+      id: 'peach_pancake',
+      name: '신비 복숭아 팬케이크',
+      emoji: '🥞',
+      needs: { peach_jam: 1, honey: 1 },
+      heal: 10,
+      bonusMoney: 30,
+      desc: '향긋한 복숭아 잼과 황금 꿀이 듬뿍 올라간 팬케이크! (에너지 +10, +30원)',
+      eatLine: '와아~ 달콤한 꿀이랑 복숭아가 최고야! 🥞★'
+    },
+    {
+      id: 'star_pudding',
+      name: '별빛 구름 푸딩',
+      emoji: '🍮',
+      needs: { milk: 1, star_sugar: 1 },
+      heal: 10,
+      bonusMoney: 35,
+      desc: '탱글탱글 흔들릴 때마다 별가루가 반짝이는 구름 푸딩! (에너지 +10, +35원)',
+      eatLine: '탱글탱글! 별빛처럼 반짝이는 맛이야! 🍮✨'
+    },
+    {
+      id: 'choco_donut',
+      name: '반짝 초코 도넛',
+      emoji: '🍩',
+      needs: { choco: 1, star_sugar: 1 },
+      heal: 12,
+      bonusMoney: 40,
+      desc: '진한 달콤 초코에 별빛 스프링클이 솔솔 뿌려진 도넛! (에너지 +12, +40원)',
+      eatLine: '바삭 달콤! 초코 도넛 너무 맛있어!! 🍩♡'
+    },
+    {
+      id: 'honey_parfait',
+      name: '딸기 황금 꿀 파르페',
+      emoji: '🍨',
+      needs: { berry: 1, honey: 1 },
+      heal: 14,
+      bonusMoney: 45,
+      desc: '아이스크림과 반짝 딸기, 황금 꿀이 층층이 쌓인 파르페! (에너지 +14, +45원)',
+      eatLine: '시원하고 달콤해! 기분이 하늘로 날아갈 것 같아! 🍨✨'
+    },
+    {
+      id: 'royal_feast',
+      name: '달수의 무지개 스페셜 케이크',
+      emoji: '🎂',
+      needs: { peach_jam: 1, choco: 1, star_sugar: 1 },
+      heal: 999,
+      bonusMoney: 85,
+      desc: '전설의 재료로 만드는 최고급 3단 무지개 케이크! (에너지 풀 회복 + 85원!)',
+      eatLine: '우와아!! 세상에서 제일 맛있는 스페셜 케이크야!! 🎂👑'
+    }
+  ];
+
+  const WORLDS = [
+    { id: 1, key: 'cave', name: '신비의 동굴', emoji: '⛰️', vehicleName: '걸어서 탐험', vehicleEmoji: '🚶', color: '#818cf8' },
+    { id: 2, key: 'mountain', name: '푸른 산악 길', emoji: '🏔️', vehicleName: '달수 자동차', vehicleEmoji: '🚗', color: '#4ade80' },
+    { id: 3, key: 'ice', name: '얼음 왕국', emoji: '❄️', vehicleName: '눈꽃 스키', vehicleEmoji: '⛷️', color: '#38bdf8' },
+    { id: 4, key: 'ocean', name: '반짝 바다', emoji: '🌊', vehicleName: '모험 배', vehicleEmoji: '⛵', color: '#0ea5e9' }
+  ];
+
+  const STAGES = [
+    {
+      index: 0, id: '1-1', world: 1, theme: 'cave', mode: 'walk', subTheme: 'crystal',
+      name: '1-1 반짝 수정 동굴', desc: '보물찾기의 첫걸음! 움직이는 수정 발판과 버섯 점프대를 넘어 동굴을 탐험해요!',
+      clearBonus: 55, length: 6200, speed: 0, difficulty: 1, swarmAt: -1, guaranteeBook: false, mapX: 135, mapY: 445
+    },
+    {
+      index: 1, id: '1-2', world: 1, theme: 'cave', mode: 'walk', subTheme: 'deep',
+      name: '1-2 깊은 으앙 동굴', desc: '수정 박쥐와 떨어지는 종유석을 피해 괴물 군단을 돌파하고 두더지 수문장을 만나요!',
+      clearBonus: 70, length: 8400, speed: 0, difficulty: 2, swarmAt: 0.62, guaranteeBook: true, mapX: 255, mapY: 345
+    },
+    {
+      index: 2, id: '2-1', world: 2, theme: 'mountain', mode: 'car', subTheme: 'sunny',
+      name: '2-1 햇살 산길 레이싱', desc: '안전벨트 딸깍! 3차선 산악 고속도로에서 터보 패드를 밟고 낙석 바위를 피해 질주해요!',
+      clearBonus: 80, length: 10800, speed: 410, difficulty: 2, swarmAt: -1, guaranteeBook: false, mapX: 395, mapY: 430
+    },
+    {
+      index: 3, id: '2-2', world: 2, theme: 'mountain', mode: 'car', subTheme: 'sunset',
+      name: '2-2 구름 고개 터보 질주', desc: '거친 낙석과 산괴물 떼를 터보 돌진과 슈퍼 박사모드로 뚫고 다람쥐 대장을 만나요!',
+      clearBonus: 95, length: 14800, speed: 465, difficulty: 3, swarmAt: 0.56, guaranteeBook: true, mapX: 525, mapY: 315
+    },
+    {
+      index: 4, id: '3-1', world: 3, theme: 'ice', mode: 'ski', subTheme: 'day',
+      name: '3-1 눈꽃 프리스타일 스키', desc: '눈 점프대로 360° 공중 회전! 빙판 가속과 눈괴물 편대를 뚫고 활강해요!',
+      clearBonus: 110, length: 13800, speed: 455, difficulty: 3, swarmAt: 0.58, guaranteeBook: true, mapX: 670, mapY: 410
+    },
+    {
+      index: 5, id: '3-2', world: 3, theme: 'ice', mode: 'ski', subTheme: 'aurora',
+      name: '3-2 오로라 눈보라 빙하', desc: '눈보라 속 V자 눈괴물 대군단과 굴러오는 거대 눈덩이! 슈퍼 박사 번개로 돌파해요!',
+      clearBonus: 130, length: 18600, speed: 515, difficulty: 4, swarmAt: 0.50, guaranteeBook: true, mapX: 795, mapY: 295
+    },
+    {
+      index: 6, id: '4-1', world: 4, theme: 'ocean', mode: 'boat', subTheme: 'day',
+      name: '4-1 파도 소용돌이 항해', desc: '출렁이는 파도를 타고 소용돌이·돌진 상어·먹물 문어 떼를 물리치며 항해해요!',
+      clearBonus: 150, length: 16800, speed: 480, difficulty: 4, swarmAt: 0.52, guaranteeBook: true, mapX: 930, mapY: 420
+    },
+    {
+      index: 7, id: '4-2', world: 4, theme: 'ocean', mode: 'boat', subTheme: 'sunset',
+      name: '4-2 전설의 보물섬 대격돌', desc: '바다 괴물 대군단의 총공격! 슈퍼 박사 풀파워로 돌파해 울보 조개와 최종 보물을 만나요!',
+      clearBonus: 200, length: 22400, speed: 540, difficulty: 5, swarmAt: 0.45, guaranteeBook: true, mapX: 1055, mapY: 325
+    }
+  ];
+
+  function createDefaultAdventure() {
+    return {
+      highestUnlocked: 0,
+      clearedStages: [],
+      endingSeen: false
+    };
+  }
+
+  function isWorldCleared(state, worldNum) {
+    if (worldNum <= 0) return true;
+    const adv = state && state.adventure;
+    if (!adv || !Array.isArray(adv.clearedStages)) return false;
+    return adv.clearedStages.includes(`${worldNum}-2`);
+  }
+
+  function markStageCleared(state, stageId) {
+    const st = STAGES.find((s) => s.id === stageId);
+    if (!st) return;
+    if (!state.adventure) state.adventure = createDefaultAdventure();
+    if (!state.adventure.clearedStages.includes(stageId)) {
+      state.adventure.clearedStages.push(stageId);
+    }
+    if (st.index + 1 > state.adventure.highestUnlocked && st.index + 1 < STAGES.length) {
+      state.adventure.highestUnlocked = st.index + 1;
+    }
+    state.cavesCleared = (state.cavesCleared || 0) + 1;
+  }
+
+  /* =====================================================================
+   * WORLD GATEKEEPERS, RIDDLES, PERMANENT GEMS & CRAFT RECIPES
+   * ===================================================================== */
+  const WORLD_GEMS = [
+    {
+      id: 'cave_crystal',
+      world: 1,
+      stageId: '1-2',
+      name: '별빛 수정',
+      emoji: '💎',
+      color: '#a855f7',
+      gatekeeperId: 'mole',
+      desc: '동굴 수문장 두더지 모구가 준 영구 보물! 사라지지 않아서 레시피만 있으면 수정 아이템을 마음껏 만들 수 있어요!'
+    },
+    {
+      id: 'mountain_amber',
+      world: 2,
+      stageId: '2-2',
+      name: '황금 도토리 보석',
+      emoji: '🌰',
+      color: '#f59e0b',
+      gatekeeperId: 'squirrel',
+      desc: '산길 수문장 다람쥐 토리가 준 영구 보물! 사라지지 않아서 레시피만 있으면 숲속 아이템을 마음껏 만들 수 있어요!'
+    },
+    {
+      id: 'ice_snowgem',
+      world: 3,
+      stageId: '3-2',
+      name: '눈꽃 다이아',
+      emoji: '❄️',
+      color: '#38bdf8',
+      gatekeeperId: 'penguin',
+      desc: '얼음왕국 수문장 펭귄 핑핑이가 준 영구 보물! 사라지지 않아서 레시피만 있으면 얼음공주 아이템을 만들 수 있어요!'
+    },
+    {
+      id: 'ocean_pearl',
+      world: 4,
+      stageId: '4-2',
+      name: '바다 진주',
+      emoji: '🫧',
+      color: '#f472b6',
+      gatekeeperId: 'clam',
+      desc: '울보 조개님이 눈물 흘리며 꺼내 준 영구 보물! 레시피만 있으면 진주 목걸이·귀걸이·인어 드레스를 만들 수 있어요!'
+    }
+  ];
+
+  const GATEKEEPERS = {
+    '1-2': {
+      id: 'mole',
+      world: 1,
+      stageId: '1-2',
+      name: '보석 두더지 모구',
+      title: '1세계 동굴 수문장',
+      gemId: 'cave_crystal',
+      theme: 'cave',
+      quizCount: 2,
+      intro: '잠깐 멈춰! 난 동굴 수문장 보석 두더지 모구야! 내 수수께끼 2문제를 모두 맞춰야 산길로 나갈 수 있어!',
+      giftLine: '우와!! 두 문제 다 맞추다니 정말 천재다! 약속대로 「💎 별빛 수정」을 줄게! 상점 공방에서 써 봐!',
+      replayGiftLine: '이미 별빛 수정이 있네! 그래도 멋지게 다 맞췄으니까 용돈 +50원 줄게!',
+      dalsuThanks: '고마워 모구야!! 이제 자동차 타고 산길 레이싱 출발해 볼게! 🚗✨',
+      riddles: [
+        {
+          q: '파면 팔수록 점점 더 커지는 신기한 것은 무엇일까?',
+          choices: ['구멍(동굴) 🕳️', '감자 🥔', '눈덩이 ⛄'],
+          ans: 0,
+          hint: '힌트: 흙을 자꾸 파내면 안쪽 빈 공간이 점점 커지지!'
+        },
+        {
+          q: '세상에서 가장 뜨거운 과일은 무엇일까? (재밌는 넌센스!)',
+          choices: ['천도복숭아(1000℃!) 🍑', '수박 🍉', '청포도 🍇'],
+          ans: 0,
+          hint: '힌트: 물이 끓는 건 100도인데... 무려 1000도나 되는 복숭아가 있대!'
+        },
+        {
+          q: '앞으로 읽어도 똑같고, 거꾸로 읽어도 이름이 똑같은 빨간 채소(과일)는?',
+          choices: ['토마토 🍅', '바나나 🍌', '딸기 🍓'],
+          ans: 0,
+          hint: '힌트: 세 글자 이름을 뒤에서부터 거꾸로 읽어 봐!'
+        },
+        {
+          q: '낮에는 동굴 천장에 거꾸로 매달려 자고, 밤이 되면 초음파로 날아다니는 동물은?',
+          choices: ['박쥐 🦇', '다람쥐 🐿️', '참새 🐦'],
+          ans: 0,
+          hint: '힌트: 어두운 동굴을 좋아하고 날개가 달린 포유류야!'
+        },
+        {
+          q: '때리면 때릴수록 신나게 통통! 높이 뛰어오르는 것은 무엇일까?',
+          choices: ['농구공 🏀', '유리컵 🥛', '딱딱한 돌 🪨'],
+          ans: 0,
+          hint: '힌트: 운동장에서 손으로 톡톡 튕기며 노는 동그란 물건이야!'
+        },
+        {
+          q: '나를 꼭 따라다니는 까만 그림자! 그림자가 생기려면 꼭 필요한 것은 무엇일까?',
+          choices: ['빛(햇빛·불빛) 💡', '시원한 바람 💨', '커다란 우산 ☂️'],
+          ans: 0,
+          hint: '힌트: 방 불을 완전히 끄면 그림자도 사라져 버려!'
+        },
+        {
+          q: '눈도 없고 발도 없는데, 동굴 천장에서 똑똑똑 소리를 내며 떨어지는 것은?',
+          choices: ['물방울 💧', '연필 ✏️', '털양말 🧦'],
+          ans: 0,
+          hint: '힌트: 비 온 뒤 동굴 바위 틈에서 또르르 맺혀 떨어져!'
+        },
+        {
+          q: '어두울수록 더 밝게 보이고, 해가 뜨면 하늘에서 숨어버리는 반짝이는 친구는?',
+          choices: ['밤하늘의 별 ⭐', '뭉게구름 ☁️', '무지개 🌈'],
+          ans: 0,
+          hint: '힌트: 깜깜한 밤에 하늘을 올려다보면 수없이 반짝반짝 빛나!'
+        }
+      ]
+    },
+    '2-2': {
+      id: 'squirrel',
+      world: 2,
+      stageId: '2-2',
+      name: '다람쥐 대장 토리',
+      title: '2세계 산길 수문장',
+      gemId: 'mountain_amber',
+      theme: 'mountain',
+      quizCount: 2,
+      intro: '충성! 산길 관문 지킴이 다람쥐 대장 토리다! 내 수수께끼 2문제를 맞춰야 얼음왕국으로 통과할 수 있지!',
+      giftLine: '대합격!! 충성!! 내 보물 「🌰 황금 도토리 보석」을 선물할게! 상점 공방에서 예쁜 아이템을 만들어 봐!',
+      replayGiftLine: '이미 황금 도토리 보석을 가지고 있군! 명예 보너스 +50원이다!',
+      dalsuThanks: '와아~ 고마워 토리 대장! 이제 스키 타고 얼음왕국으로 갈게! ⛷️✨',
+      riddles: [
+        {
+          q: '왕이 길 가다가 쿵! 넘어지면 무슨 소리가 날까? (재밌는 넌센스!)',
+          choices: ['킹콩! 🦍', '야호! 🏔️', '부릉부릉! 🚗'],
+          ans: 0,
+          hint: '힌트: 왕은 영어로 "킹(King)"! 넘어질 때 "콩!" 하고 합쳐 봐!'
+        },
+        {
+          q: '세상에서 가장 빠른 새는 무엇일까? (재밌는 넌센스!)',
+          choices: ['눈 깜짝할 새 👀', '황금 독수리 🦅', '빠른 제비 🐦'],
+          ans: 0,
+          hint: '힌트: 아주 순식간에 지나가는 시간을 "○○○할 새"라고 하지!'
+        },
+        {
+          q: '바나나가 기분이 좋아서 활짝 웃으면 무엇이 될까? (재밌는 넌센스!)',
+          choices: ['바나나킥! 🍌', '바나나우유 🥛', '바나나보트 🚤'],
+          ans: 0,
+          hint: '힌트: 웃음소리 "킥킥!"을 바나나 뒤에 붙여 봐!'
+        },
+        {
+          q: '입은 없는데 바람이 불면 "솨아아~" 노래하고, 가을마다 알록달록 옷을 갈아입는 것은?',
+          choices: ['단풍나무 🍁', '신호등 🚦', '바위 🪨'],
+          ans: 0,
+          hint: '힌트: 여름엔 초록잎, 가을엔 빨강·노랑 잎으로 변해!'
+        },
+        {
+          q: '다리도 없고 신발도 없는데, 높은 산에서 바다까지 쉬지 않고 졸졸졸 달려가는 것은?',
+          choices: ['시냇물(강물) 🏞️', '증기기관차 🚂', '달팽이 🐌'],
+          ans: 0,
+          hint: '힌트: 맑고 시원한 물이 계곡을 따라 아래로 흘러내려가!'
+        },
+        {
+          q: '꼬리가 몸만큼 크고 폭신해서, 높은 나무에서 뛰어내릴 때 낙하산처럼 쓰는 숲속 친구는?',
+          choices: ['다람쥐 🐿️', '고슴도치 🦔', '두더지 🦫'],
+          ans: 0,
+          hint: '힌트: 볼이 빵빵하게 도토리를 숨기고 다니는 숲속 친구야!'
+        },
+        {
+          q: '빨간 눈에는 멈추고, 초록 눈에는 출발! 길에서 우리를 지켜주는 눈 세 개 달린 친구는?',
+          choices: ['신호등 🚦', '가로등 💡', '망원경 🔭'],
+          ans: 0,
+          hint: '힌트: 횡단보도 앞에서 빨강·노랑·초록 불이 바뀌어!'
+        },
+        {
+          q: '자동차가 비 오는 날 앞을 잘 볼 수 있도록 유리창을 쓱싹쓱싹 닦아주는 장치는?',
+          choices: ['와이퍼 🚘', '사이드미러 🪞', '클락션(빵빵) 📢'],
+          ans: 0,
+          hint: '힌트: 빗방울을 좌우로 왔다 갔다 밀어내는 막대기야!'
+        }
+      ]
+    },
+    '3-2': {
+      id: 'penguin',
+      world: 3,
+      stageId: '3-2',
+      name: '눈꽃 펭귄 핑핑',
+      title: '3세계 얼음왕국 수문장',
+      gemId: 'ice_snowgem',
+      theme: 'ice',
+      quizCount: 2,
+      intro: '뒤뚱뒤뚱~ 안녕! 난 얼음왕국 수문장 펭귄 핑핑이야! 내 수수께끼 2문제를 모두 맞춰야 바다로 나갈 수 있어!',
+      giftLine: '뒤뚱뒤뚱 만세!! 정답이야! 반짝이는 「❄️ 눈꽃 다이아」를 줄게! 상점 공방에서 얼음공주 아이템을 만들어 봐!',
+      replayGiftLine: '눈꽃 다이아는 이미 있구나! 멋지게 맞췄으니까 반짝 용돈 +50원 줄게!',
+      dalsuThanks: '고마워 핑핑아!! 이제 모험 배를 타고 바다로 출발할게! ⛵✨',
+      riddles: [
+        {
+          q: '세상에서 가장 추운 바다는 어디일까? (재밌는 넌센스!)',
+          choices: ['썰렁해~ 🥶', '시원한 동해 🌊', '푸른 남해 🏖️'],
+          ans: 0,
+          hint: '힌트: 아주 추운 농담을 들었을 때 "으으~ ○○해!"라고 하잖아!'
+        },
+        {
+          q: '아이스크림이 길을 가다가 갑자기 사고를 당했대! 왜일까? (재밌는 넌센스!)',
+          choices: ['차가워서(차가 와서!) 🍦', '너무 달콤해서 🍬', '콘이 부서져서 🧇'],
+          ans: 0,
+          hint: '힌트: 아이스크림은 차갑지? "차가 와서"를 빠르게 발음해 봐!'
+        },
+        {
+          q: '추운 겨울에 "호~" 하고 입김을 불면 왜 하얀 김이 보일까?',
+          choices: ['따뜻한 숨이 찬 공기를 만나 물방울이 되어서 🌫️', '입속에 솜사탕이 숨어 있어서 🍭', '눈송이를 삼켜서 ❄️'],
+          ans: 0,
+          hint: '힌트: 뜨거운 국물 위에서 하얀 김이 피어오르는 것과 같은 원리야!'
+        },
+        {
+          q: '얼음 벽돌로 둥글게 지은 집 "이글루"! 이글루 안쪽은 바깥보다 어떨까?',
+          choices: ['찬 바람을 막아줘서 밖보다 따뜻해! 🏠', '얼음이라서 밖보다 훨씬 추워! 🧊', '항상 눈보라가 몰아쳐! 🌨️'],
+          ans: 0,
+          hint: '힌트: 얼음 벽이 매서운 바람을 튼튼하게 막아주는 방패가 돼!'
+        },
+        {
+          q: '물컵에 얼음 조각을 퐁당! 넣으면 얼음은 어떻게 될까?',
+          choices: ['물 위에 동동 뜬다! 🧊', '바닥으로 쿵 가라앉는다! ⬇️', '분홍색으로 변한다! 🩷'],
+          ans: 0,
+          hint: '힌트: 물이 얼면 부피가 살짝 커져서 물보다 가벼워져!'
+        },
+        {
+          q: '겨울에 곰이나 개구리가 추위를 피해 굴속에서 쿨쿨 오래 자는 것을 무엇이라고 할까?',
+          choices: ['겨울잠(동면) 🐻', '낮잠 타임 😴', '봄소풍 🧺'],
+          ans: 0,
+          hint: '힌트: 추운 겨울 내내 에너지를 아끼며 푹 자는 잠이야!'
+        },
+        {
+          q: '현미경으로 확대해서 보면, 하늘에서 내리는 진짜 눈송이는 주로 몇 각형 모양일까?',
+          choices: ['예쁜 육각형(6각)! ❄️', '동그란 원 모양 ⚪', '네모난 사각형 ⬜'],
+          ans: 0,
+          hint: '힌트: 눈 결정 그림을 보면 뾰족한 가지가 6개로 뻗어 있어!'
+        },
+        {
+          q: '하늘에서 소리 없이 내려와 온 세상을 덮지만, 따뜻한 손바닥 위에 올리면 금방 사라지는 것은?',
+          choices: ['눈송이 ❄️', '하얀 깃털 🪶', '종이비행기 ✈️'],
+          ans: 0,
+          hint: '힌트: 손의 체온에 닿자마자 투명한 물방울로 녹아 버려!'
+        }
+      ]
+    },
+    '4-2': {
+      id: 'clam',
+      world: 4,
+      stageId: '4-2',
+      name: '울보 진주조개 뽀글이',
+      title: '4세계 바다 수문장',
+      gemId: 'ocean_pearl',
+      theme: 'ocean',
+      quizCount: 2,
+      isWeepingClam: true,
+      intro: '뽀글뽀글~ 난 바다 마지막 수문장 진주조개야! 내 진주가 탐나면 어려운 수수께끼 2문제를 맞춰보시지!',
+      giftLine: '으윽... 두 문제 다 맞추다니! 약속은 약속이니까 내 소중한 진주 여기 있어... 🫧',
+      tearLine: '으아아앙~ 😭 나 이제 진주 없어어어!! 입속이 텅 비었어!! ㅠㅠ (그래도 예쁘게 써... 훌쩍!)',
+      replayGiftLine: '어? 이미 내 진주 가져갔잖아! 그래도 잘 맞췄으니까 용돈 +50원 줄게~ 훌쩍!',
+      dalsuThanks: '고마워 조개야~ 울지 마! 상점에서 진주 목걸이랑 귀걸이 만들어서 꼭 보여줄게! 🫧✨',
+      riddles: [
+        {
+          q: '딸기가 회사를 그만두면 무엇이 될까? (재밌는 넌센스!)',
+          choices: ['딸기시럽(실업!) 🍓', '딸기우유 🥛', '딸기잼 🍯'],
+          ans: 0,
+          hint: '힌트: 일을 쉬게 되는 걸 "실업"이라고 하는데... 달콤한 딸기 ○○!'
+        },
+        {
+          q: '바다에 사는 물고기 중에 세상에서 제일 학벌이 좋은(똑똑한) 물고기는? (넌센스!)',
+          choices: ['고등어(고등학교!) 🐟', '백상아리 🦈', '예쁜 금붕어 🐠'],
+          ans: 0,
+          hint: '힌트: 초등학교 → 중학교 → ○○학교! 구워 먹으면 맛있는 생선!'
+        },
+        {
+          q: '아빠 해마와 엄마 해마 중에서, 아기 해마를 배 주머니에 품고 낳는 건 누구일까?',
+          choices: ['아빠 해마 🐴', '엄마 해마 💛', '삼촌 해마 🎩'],
+          ans: 0,
+          hint: '힌트: 바닷속 정말 신기한 동물! 엄마가 아니라 ○○ 해마가 배에 품어!'
+        },
+        {
+          q: '문어는 다리가 8개지! 그럼 오징어의 다리는 모두 몇 개일까?',
+          choices: ['10개 🦑', '8개 🐙', '6개 🐜'],
+          ans: 0,
+          hint: '힌트: 문어보다 긴 다리가 2개 더 있어서 열 개야!'
+        },
+        {
+          q: '조개 속에 모래알이 들어가면, 조개가 반짝이는 층을 겹겹이 감싸서 만드는 보석은?',
+          choices: ['바다 진주 🫧', '루비 보석 ❤️', '황금 금괴 🥇'],
+          ans: 0,
+          hint: '힌트: 지금 내 입속에서 동글동글 반짝이고 있는 하얀 보석!'
+        },
+        {
+          q: '물속에서 숨을 쉬지 않고, 머리 위 숨구멍으로 "푸우~!" 물기둥을 뿜는 바다의 거인은?',
+          choices: ['고래 🐳', '해파리 🪼', '불가사리 ⭐'],
+          ans: 0,
+          hint: '힌트: 물고기가 아니라 숨을 쉬러 바다 위로 올라오는 아주 큰 포유류야!'
+        },
+        {
+          q: '소라게는 자기 몸이 쑥쑥 자라서 집이 좁아지면 어떻게 할까?',
+          choices: ['더 큰 빈 소라 껍데기로 이사한다! 🐚', '집 없이 그냥 맨몸으로 다닌다! 🦀', '물고기 등에 업혀 다닌다! 🐟'],
+          ans: 0,
+          hint: '힌트: 자기한테 딱 맞는 새 집을 찾아 쏙 옮겨 타!'
+        },
+        {
+          q: '바닷물이 강물과 달리 짠맛이 나는 이유는 무엇 때문일까?',
+          choices: ['소금 성분이 많이 녹아 있어서! 🧂', '바닷속에 설탕이 많아서! 🍬', '고래가 간장을 쏟아서! 🐳'],
+          ans: 0,
+          hint: '힌트: 바닷물을 햇볕에 말리면 하얀 천일염이 만들어져!'
+        }
+      ]
+    }
+  };
+
+  const CRAFT_RECIPES = [
+    // World 1: 별빛 수정 (cave_crystal)
+    { id: 'rec_crystal_tiara', gemId: 'cave_crystal', slot: 'accessories', itemId: 'craft_crystal_tiara', name: '별빛 수정 머리핀', emoji: '💎', desc: '별빛 수정으로 반짝이는 동굴 수정 머리핀을 만들어요!' },
+    { id: 'rec_crystal_dress', gemId: 'cave_crystal', slot: 'outfits', itemId: 'craft_crystal_dress', name: '수정 요정 원피스', emoji: '🔮', desc: '별빛 수정으로 신비한 보랏빛 요정 원피스를 만들어요!' },
+    { id: 'rec_crystal_wings', gemId: 'cave_crystal', slot: 'wings', itemId: 'craft_crystal_wings', name: '수정 프리즘 날개', emoji: '💎', desc: '별빛 수정으로 투명하게 빛나는 수정 프리즘 날개를 만들어요!' },
+    // World 2: 황금 도토리 보석 (mountain_amber)
+    { id: 'rec_acorn_beret', gemId: 'mountain_amber', slot: 'accessories', itemId: 'craft_acorn_beret', name: '황금 도토리 베레모', emoji: '🌰', desc: '황금 도토리 보석으로 귀여운 산골 베레모를 만들어요!' },
+    { id: 'rec_forest_cape', gemId: 'mountain_amber', slot: 'outfits', itemId: 'craft_forest_cape', name: '숲속 다람쥐 망토', emoji: '🍂', desc: '황금 도토리 보석으로 포근한 숲속 다람쥐 망토를 만들어요!' },
+    { id: 'rec_leaf_wings', gemId: 'mountain_amber', slot: 'wings', itemId: 'craft_leaf_wings', name: '황금 나뭇잎 날개', emoji: '🍃', desc: '황금 도토리 보석으로 반짝이는 황금 나뭇잎 날개를 만들어요!' },
+    // World 3: 눈꽃 다이아 (ice_snowgem)
+    { id: 'rec_snow_crown', gemId: 'ice_snowgem', slot: 'accessories', itemId: 'craft_snow_crown', name: '눈꽃 여왕 티아라', emoji: '❄️', desc: '눈꽃 다이아로 반짝이는 얼음 여왕 티아라를 만들어요!' },
+    { id: 'rec_ice_princess', gemId: 'ice_snowgem', slot: 'outfits', itemId: 'craft_ice_princess', name: '얼음공주 눈꽃 드레스', emoji: '❄️', desc: '눈꽃 다이아로 우아한 얼음공주 눈꽃 드레스를 만들어요!' },
+    { id: 'rec_frost_wings', gemId: 'ice_snowgem', slot: 'wings', itemId: 'craft_frost_wings', name: '서리 눈꽃 날개', emoji: '❄️', desc: '눈꽃 다이아로 반짝이는 서리 눈꽃 날개를 만들어요!' },
+    // World 4: 바다 진주 (ocean_pearl)
+    { id: 'rec_pearl_necklace', gemId: 'ocean_pearl', slot: 'accessories', itemId: 'craft_pearl_necklace', name: '진주 목걸이', emoji: '🫧', desc: '바다 진주로 목에 영롱하게 빛나는 진주 목걸이를 만들어요!' },
+    { id: 'rec_pearl_earrings', gemId: 'ocean_pearl', slot: 'accessories', itemId: 'craft_pearl_earrings', name: '진주 귀걸이', emoji: '✨', desc: '바다 진주로 찰랑찰랑 예쁜 진주 귀걸이를 만들어요!' },
+    { id: 'rec_mermaid_dress', gemId: 'ocean_pearl', slot: 'outfits', itemId: 'craft_mermaid_dress', name: '진주 인어공주 드레스', emoji: '🧜‍♀️', desc: '바다 진주로 반짝이는 바다빛 인어공주 드레스를 만들어요!' }
+  ];
+
+  function createDefaultCrafting() {
+    return {
+      ownedGems: [],
+      unlockedRecipes: [],
+      craftedItems: []
+    };
+  }
+
+  function grantWorldGem(state, gemId) {
+    if (!state.crafting) state.crafting = createDefaultCrafting();
+    if (!WORLD_GEMS.some((g) => g.id === gemId)) return false;
+    if (state.crafting.ownedGems.includes(gemId)) return false;
+    state.crafting.ownedGems.push(gemId);
+    return true;
+  }
+
+  function rollCraftRecipeBonus(state) {
+    if (!state.crafting) state.crafting = createDefaultCrafting();
+    const locked = CRAFT_RECIPES.filter((r) => !state.crafting.unlockedRecipes.includes(r.id));
+    if (locked.length === 0) return null;
+    // Prefer recipes matching gems already owned, then randomize across remaining!
+    const forOwnedGems = locked.filter((r) => state.crafting.ownedGems.includes(r.gemId));
+    const pool = forOwnedGems.length > 0 && Math.random() < 0.65 ? forOwnedGems : locked;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    state.crafting.unlockedRecipes.push(picked.id);
+    return picked;
+  }
+
+  function getCraftItemMeta(recipe) {
+    if (!recipe) return null;
+    if (recipe.slot === 'outfits') return OUTFITS.find((o) => o.id === recipe.itemId);
+    if (recipe.slot === 'wings') return WINGS.find((w) => w.id === recipe.itemId);
+    return ACCESSORIES.find((a) => a.id === recipe.itemId);
+  }
+
+  function createDefaultKitchen() {
+    return {
+      unlockedRecipes: ['strawberry_cake'],
+      ingredients: {
+        berry: 1,
+        milk: 1,
+        honey: 0,
+        peach_jam: 0,
+        star_sugar: 0,
+        choco: 0
+      },
+      dishesCooked: {}
+    };
+  }
+
+  function rollCookingGachaBonus(state) {
+    const k = state.kitchen || createDefaultKitchen();
+    // Pick 2 special cooking ingredients!
+    const pickedIngs = [];
+    for (let i = 0; i < 2; i++) {
+      const ing = INGREDIENTS[Math.floor(Math.random() * INGREDIENTS.length)];
+      k.ingredients[ing.id] = (k.ingredients[ing.id] || 0) + 1;
+      pickedIngs.push(ing);
+    }
+    // Guarantee unlocking 1 new recipe if any remain locked!
+    const locked = RECIPES.filter((r) => !k.unlockedRecipes.includes(r.id));
+    let newRecipe = null;
+    if (locked.length > 0) {
+      newRecipe = locked[0];
+      k.unlockedRecipes.push(newRecipe.id);
+    } else {
+      // All recipes unlocked -> extra 3rd rare ingredient!
+      const extraIng = INGREDIENTS[Math.floor(Math.random() * INGREDIENTS.length)];
+      k.ingredients[extraIng.id] = (k.ingredients[extraIng.id] || 0) + 1;
+      pickedIngs.push(extraIng);
+    }
+    state.kitchen = k;
+    return { ingredients: pickedIngs, newRecipe };
+  }
+
+  function createDefaultHouse() {
+    return {
+      wallpaper: 'cream',
+      floor: 'wood',
+      bed: 'simple_bed',
+      window: 'basic_win',
+      furniture: 'none',
+      decor: 'none',
+      ownedWallpapers: ['cream'],
+      ownedFloors: ['wood'],
+      ownedBeds: ['simple_bed'],
+      ownedWindows: ['basic_win'],
+      ownedFurniture: ['none'],
+      ownedDecor: ['none']
+    };
+  }
+
+  function createDefaultState(slotName = '지아') {
+    const now = Date.now();
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      slotName,
+      createdAt: now,
+      updatedAt: now,
+      playTimeSec: 0,
+      money: 40,
+      energy: 15,
+      maxEnergy: 15,
+      smartLevel: 0,
+      showSmartGear: true,
+      outfit: 'none',
+      wings: 'angel',
+      accessory: 'none',
+      weapon: 'none',
+      ownedOutfits: ['none'],
+      ownedWings: ['angel'],
+      ownedAccessories: ['none'],
+      ownedBooks: [],
+      ownedWeapons: [],
+      starAmmo: 0,
+      arrows: 0,
+      medkits: 0,
+      cavesCleared: 0,
+      goldFound: 0,
+      soundOn: true,
+      arrivedByAmbulance: false,
+      unlockedStages: ['cave_1'],
+      achievements: [],
+      house: createDefaultHouse(),
+      kitchen: createDefaultKitchen(),
+      adventure: createDefaultAdventure(),
+      crafting: createDefaultCrafting(),
+      extra: {}
+    };
+  }
+
+  function uniqArr(arr, required = []) {
+    const set = new Set(Array.isArray(arr) ? arr : []);
+    required.forEach((r) => set.add(r));
+    return Array.from(set);
+  }
+
+  function migrateState(raw, fallbackName = '지아') {
+    const base = createDefaultState(fallbackName);
+    if (!raw || typeof raw !== 'object') return base;
+    const m = Object.assign(base, raw);
+    m.schemaVersion = SCHEMA_VERSION;
+    m.slotName = typeof m.slotName === 'string' && m.slotName.trim()
+      ? m.slotName.trim().slice(0, 14)
+      : fallbackName;
+    m.createdAt = Number.isFinite(Number(m.createdAt)) ? Number(m.createdAt) : Date.now();
+    m.updatedAt = Number.isFinite(Number(m.updatedAt)) ? Number(m.updatedAt) : Date.now();
+    m.playTimeSec = Math.max(0, Math.floor(Number(m.playTimeSec) || 0));
+    m.money = Math.max(0, Math.floor(Number(m.money) || 0));
+    m.maxEnergy = Math.max(15, Math.min(200, Math.floor(Number(m.maxEnergy) || 15)));
+    m.energy = Math.max(1, Math.min(m.maxEnergy, Math.floor(Number(m.energy) || m.maxEnergy)));
+    m.smartLevel = Math.max(0, Math.min(20, Math.floor(Number(m.smartLevel) || 0)));
+    // Migrate previously purchased infinite star_gun into 14 shots cleanly
+    if (raw.starAmmo === undefined && Array.isArray(raw.ownedWeapons) && raw.ownedWeapons.includes('star_gun')) {
+      m.starAmmo = 14;
+    } else {
+      m.starAmmo = Math.max(0, Math.floor(Number(m.starAmmo) || 0));
+    }
+    m.arrows = Math.max(0, Math.floor(Number(m.arrows) || 0));
+    m.medkits = Math.max(0, Math.floor(Number(m.medkits) || 0));
+    m.cavesCleared = Math.max(0, Math.floor(Number(m.cavesCleared) || 0));
+    m.goldFound = Math.max(0, Math.floor(Number(m.goldFound) || 0));
+
+    m.ownedOutfits = uniqArr(m.ownedOutfits, ['none']);
+    m.ownedWings = uniqArr(m.ownedWings, ['angel']);
+    m.ownedAccessories = uniqArr(m.ownedAccessories, ['none']);
+    m.ownedBooks = uniqArr(m.ownedBooks, []);
+    m.ownedWeapons = uniqArr(m.ownedWeapons, []);
+    m.unlockedStages = uniqArr(m.unlockedStages, ['cave_1']);
+    m.achievements = uniqArr(m.achievements, []);
+    if (!m.extra || typeof m.extra !== 'object') m.extra = {};
+
+    // Migrate & validate customizable Dalsu's House state
+    const hBase = createDefaultHouse();
+    const hRaw = (m.house && typeof m.house === 'object') ? m.house : {};
+    const h = Object.assign(hBase, hRaw);
+    h.ownedWallpapers = uniqArr(h.ownedWallpapers, ['cream']);
+    h.ownedFloors = uniqArr(h.ownedFloors, ['wood']);
+    h.ownedBeds = uniqArr(h.ownedBeds, ['simple_bed']);
+    h.ownedWindows = uniqArr(h.ownedWindows, ['basic_win']);
+    h.ownedFurniture = uniqArr(h.ownedFurniture, ['none']);
+    h.ownedDecor = uniqArr(h.ownedDecor, ['none']);
+    if (!INTERIOR_CATALOG.wallpaper.some((i) => i.id === h.wallpaper)) h.wallpaper = 'cream';
+    if (!INTERIOR_CATALOG.floor.some((i) => i.id === h.floor)) h.floor = 'wood';
+    if (!INTERIOR_CATALOG.bed.some((i) => i.id === h.bed)) h.bed = 'simple_bed';
+    if (!INTERIOR_CATALOG.window.some((i) => i.id === h.window)) h.window = 'basic_win';
+    if (!INTERIOR_CATALOG.furniture.some((i) => i.id === h.furniture)) h.furniture = 'none';
+    if (!INTERIOR_CATALOG.decor.some((i) => i.id === h.decor)) h.decor = 'none';
+    m.house = h;
+
+    // Migrate & validate kitchen (recipes + special ingredients)
+    const kBase = createDefaultKitchen();
+    const kRaw = (m.kitchen && typeof m.kitchen === 'object') ? m.kitchen : {};
+    const k = {
+      unlockedRecipes: uniqArr(kRaw.unlockedRecipes, ['strawberry_cake']),
+      ingredients: Object.assign({}, kBase.ingredients),
+      dishesCooked: (kRaw.dishesCooked && typeof kRaw.dishesCooked === 'object') ? Object.assign({}, kRaw.dishesCooked) : {}
+    };
+    if (kRaw.ingredients && typeof kRaw.ingredients === 'object') {
+      INGREDIENTS.forEach((ing) => {
+        if (kRaw.ingredients[ing.id] !== undefined) {
+          k.ingredients[ing.id] = Math.max(0, Math.floor(Number(kRaw.ingredients[ing.id]) || 0));
+        }
+      });
+    }
+    m.kitchen = k;
+
+    // Migrate & validate 4-world / 8-stage adventure progression
+    const aBase = createDefaultAdventure();
+    const aRaw = (m.adventure && typeof m.adventure === 'object') ? m.adventure : {};
+    const cleared = uniqArr(aRaw.clearedStages, []).filter((id) => STAGES.some((s) => s.id === id));
+    let highest = Math.max(0, Math.min(STAGES.length - 1, Math.floor(Number(aRaw.highestUnlocked) || 0)));
+    cleared.forEach((id) => {
+      const st = STAGES.find((s) => s.id === id);
+      if (st && st.index + 1 < STAGES.length) highest = Math.max(highest, st.index + 1);
+    });
+    m.adventure = {
+      highestUnlocked: highest,
+      clearedStages: cleared,
+      endingSeen: !!aRaw.endingSeen
+    };
+
+    // Migrate & validate permanent World Gems & Gacha Craft Recipes!
+    const cRaw = (m.crafting && typeof m.crafting === 'object') ? m.crafting : {};
+    m.crafting = {
+      ownedGems: uniqArr(cRaw.ownedGems, []).filter((id) => WORLD_GEMS.some((g) => g.id === id)),
+      unlockedRecipes: uniqArr(cRaw.unlockedRecipes, []).filter((id) => CRAFT_RECIPES.some((r) => r.id === id)),
+      craftedItems: uniqArr(cRaw.craftedItems, []).filter((id) => CRAFT_RECIPES.some((r) => r.id === id))
+    };
+
+    if (!OUTFITS.some((o) => o.id === m.outfit)) m.outfit = 'none';
+    if (!WINGS.some((w) => w.id === m.wings)) m.wings = 'angel';
+    if (!ACCESSORIES.some((a) => a.id === m.accessory)) m.accessory = 'none';
+    if (m.weapon === 'star_gun' && m.starAmmo <= 0) m.weapon = m.arrows > 0 ? 'bow' : 'none';
+    else if (m.weapon === 'bow' && m.arrows <= 0) m.weapon = m.starAmmo > 0 ? 'star_gun' : 'none';
+    else if (m.weapon !== 'none' && m.weapon !== 'star_gun' && m.weapon !== 'bow') m.weapon = 'none';
+    return m;
+  }
+
+  function createEmptyStore() {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      activeSlot: 0,
+      slots: [null, null, null]
+    };
+  }
+
+  function getSaveStore() {
+    try {
+      const raw = localStorage.getItem(SAVE_STORE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const store = createEmptyStore();
+        store.activeSlot = Math.max(0, Math.min(SLOT_COUNT - 1, Number(parsed.activeSlot) || 0));
+        if (Array.isArray(parsed.slots)) {
+          for (let i = 0; i < SLOT_COUNT; i++) {
+            store.slots[i] = parsed.slots[i]
+              ? migrateState(parsed.slots[i], DEFAULT_SLOT_NAMES[i])
+              : null;
+          }
+        }
+        return store;
+      }
+
+      // Automatic one-time migration from legacy v1 single save into Slot 0 ('지아')
+      const legacyRaw = localStorage.getItem(LEGACY_SAVE_KEY);
+      const store = createEmptyStore();
+      if (legacyRaw) {
+        const migrated = migrateState(JSON.parse(legacyRaw), DEFAULT_SLOT_NAMES[0]);
+        store.slots[0] = migrated;
+        store.activeSlot = 0;
+        writeSaveStore(store);
+      }
+      return store;
+    } catch (e) {
+      return createEmptyStore();
+    }
+  }
+
+  function writeSaveStore(store) {
+    try {
+      localStorage.setItem(SAVE_STORE_KEY, JSON.stringify(store));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getActiveSlotIndex() {
+    return getSaveStore().activeSlot;
+  }
+
+  function getAllSlots() {
+    return getSaveStore().slots;
+  }
+
+  function hasAnySave() {
+    return getSaveStore().slots.some(Boolean);
+  }
+
+  function loadState(slotIdx) {
+    const store = getSaveStore();
+    const idx = slotIdx !== undefined
+      ? Math.max(0, Math.min(SLOT_COUNT - 1, Number(slotIdx) || 0))
+      : store.activeSlot;
+    store.activeSlot = idx;
+    if (!store.slots[idx]) {
+      store.slots[idx] = createDefaultState(DEFAULT_SLOT_NAMES[idx]);
+      writeSaveStore(store);
+    } else {
+      writeSaveStore(store);
+    }
+    return migrateState(store.slots[idx], DEFAULT_SLOT_NAMES[idx]);
+  }
+
+  function saveState(state, opts = {}) {
+    if (!state) return false;
+    const store = getSaveStore();
+    const idx = opts.slotIdx !== undefined
+      ? Math.max(0, Math.min(SLOT_COUNT - 1, Number(opts.slotIdx) || 0))
+      : store.activeSlot;
+    state.updatedAt = Date.now();
+    state.schemaVersion = SCHEMA_VERSION;
+    const clean = migrateState(state, state.slotName || DEFAULT_SLOT_NAMES[idx]);
+    store.slots[idx] = clean;
+    if (!opts.keepActiveSlot) store.activeSlot = idx;
+    const ok = writeSaveStore(store);
+    if (ok && onSaveListener && !opts.silent) {
+      onSaveListener(idx, clean, !!opts.manual);
+    }
+    return ok;
+  }
+
+  function renameSlot(slotIdx, newName) {
+    const store = getSaveStore();
+    const idx = Math.max(0, Math.min(SLOT_COUNT - 1, Number(slotIdx) || 0));
+    const trimmed = String(newName || '').trim().slice(0, 14);
+    if (!trimmed) return false;
+    if (!store.slots[idx]) {
+      store.slots[idx] = createDefaultState(trimmed);
+    } else {
+      store.slots[idx].slotName = trimmed;
+      store.slots[idx].updatedAt = Date.now();
+    }
+    writeSaveStore(store);
+    if (idx === store.activeSlot && G.state) {
+      G.state.slotName = trimmed;
+    }
+    return true;
+  }
+
+  function copySlot(fromIdx, toIdx) {
+    const store = getSaveStore();
+    if (!store.slots[fromIdx]) return false;
+    if (fromIdx === toIdx || toIdx < 0 || toIdx >= SLOT_COUNT) return false;
+    const clone = migrateState(JSON.parse(JSON.stringify(store.slots[fromIdx])), DEFAULT_SLOT_NAMES[toIdx]);
+    clone.slotName = `${clone.slotName.slice(0, 10)} 복사`;
+    clone.updatedAt = Date.now();
+    store.slots[toIdx] = clone;
+    return writeSaveStore(store);
+  }
+
+  function deleteSlot(slotIdx) {
+    const store = getSaveStore();
+    const idx = Math.max(0, Math.min(SLOT_COUNT - 1, Number(slotIdx) || 0));
+    store.slots[idx] = null;
+    return writeSaveStore(store);
+  }
+
+  function resetState() {
+    const store = getSaveStore();
+    const idx = store.activeSlot;
+    const keepName = (store.slots[idx] && store.slots[idx].slotName) || DEFAULT_SLOT_NAMES[idx];
+    const fresh = createDefaultState(keepName);
+    store.slots[idx] = fresh;
+    writeSaveStore(store);
+    return fresh;
+  }
+
+  // ---- Compact Backup Code & JSON Import/Export (100% GitHub Pages friendly!) ----
+  function simpleChecksum(str) {
+    let hash = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      hash ^= str.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return ((hash >>> 0) % 65536).toString(16).padStart(4, '0').toUpperCase();
+  }
+
+  function toBase64Utf8(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin);
+  }
+
+  function fromBase64Utf8(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function exportSlotCode(slotIdx) {
+    const store = getSaveStore();
+    const slot = store.slots[slotIdx];
+    if (!slot) return '';
+    const json = JSON.stringify(slot);
+    const b64 = toBase64Utf8(json);
+    const sum = simpleChecksum(b64);
+    return `DALSU2-${sum}-${b64}`;
+  }
+
+  function importSlotCode(rawCode, targetSlotIdx) {
+    try {
+      const cleaned = String(rawCode || '').trim().replace(/\s+/g, '');
+      const m = cleaned.match(/^DALSU2-([0-9A-Fa-f]{4})-(.+)$/);
+      if (!m) return { ok: false, error: '올바른 달수 백업 코드 형식이 아니에요! (DALSU2-...)' };
+      const [, sum, b64] = m;
+      if (simpleChecksum(b64) !== sum.toUpperCase()) {
+        return { ok: false, error: '백업 코드 일부가 빠졌거나 잘못되었어요! 전체를 복사해 주세요.' };
+      }
+      const parsed = JSON.parse(fromBase64Utf8(b64));
+      return importSlotObject(parsed, targetSlotIdx);
+    } catch (e) {
+      return { ok: false, error: '백업 코드를 읽을 수 없어요.' };
+    }
+  }
+
+  function exportSlotJson(slotIdx) {
+    const store = getSaveStore();
+    const slot = store.slots[slotIdx];
+    if (!slot) return '';
+    return JSON.stringify({ game: 'dalsu-adventure', schemaVersion: SCHEMA_VERSION, exportedAt: Date.now(), slot }, null, 2);
+  }
+
+  function importSlotObject(obj, targetSlotIdx) {
+    const candidate = obj && obj.slot ? obj.slot : obj;
+    if (!candidate || typeof candidate !== 'object' || candidate.money === undefined) {
+      return { ok: false, error: '달수의 모험 세이브 파일이 아닌 것 같아요!' };
+    }
+    const idx = Math.max(0, Math.min(SLOT_COUNT - 1, Number(targetSlotIdx) || 0));
+    const migrated = migrateState(candidate, candidate.slotName || DEFAULT_SLOT_NAMES[idx]);
+    migrated.updatedAt = Date.now();
+    const store = getSaveStore();
+    store.slots[idx] = migrated;
+    writeSaveStore(store);
+    return { ok: true, state: migrated };
+  }
+
+  function importSlotJson(jsonText, targetSlotIdx) {
+    try {
+      const parsed = JSON.parse(String(jsonText || ''));
+      return importSlotObject(parsed, targetSlotIdx);
+    } catch (e) {
+      return { ok: false, error: 'JSON 세이브 파일 형식이 올바르지 않아요.' };
+    }
+  }
+
+  // ---- Optional Local Home Wi-Fi Server Sync (gracefully hidden on GitHub Pages) ----
+  async function checkLanSyncAvailable() {
+    if (lanSyncAvailable !== null) return lanSyncAvailable;
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+      lanSyncAvailable = false;
+      return false;
+    }
+    try {
+      const res = await fetch('./api/saves', { method: 'GET', cache: 'no-store' });
+      const ct = res.headers.get('content-type') || '';
+      lanSyncAvailable = res.ok && ct.includes('application/json');
+    } catch (e) {
+      lanSyncAvailable = false;
+    }
+    return lanSyncAvailable;
+  }
+
+  async function pushLanSaves() {
+    const store = getSaveStore();
+    const res = await fetch('./api/saves', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(store)
+    });
+    if (!res.ok) throw new Error('서버 저장 실패');
+    return true;
+  }
+
+  async function pullLanSaves() {
+    const res = await fetch('./api/saves', { method: 'GET', cache: 'no-store' });
+    if (!res.ok) throw new Error('서버 불러오기 실패');
+    const data = await res.json();
+    if (!data || !Array.isArray(data.slots)) throw new Error('서버에 저장된 슬롯이 없어요');
+    const store = createEmptyStore();
+    store.activeSlot = Math.max(0, Math.min(SLOT_COUNT - 1, Number(data.activeSlot) || 0));
+    for (let i = 0; i < SLOT_COUNT; i++) {
+      store.slots[i] = data.slots[i] ? migrateState(data.slots[i], DEFAULT_SLOT_NAMES[i]) : null;
+    }
+    writeSaveStore(store);
+    return store;
+  }
+
+  function formatSaveTime(ts) {
+    if (!ts) return '저장 기록 없음';
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return '방금 전';
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}분 전`;
+    const d = new Date(ts);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function formatPlayTime(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    if (s < 60) return `${s}초`;
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${m}분`;
+    const h = Math.floor(m / 60);
+    return `${h}시간 ${m % 60}분`;
+  }
+
+  function setOnSaveListener(fn) {
+    onSaveListener = fn;
+  }
+
+  function getInjuryLevel(state) {
+    if (state.energy >= state.maxEnergy) return 0; // Full / spotless!
+    const ratio = state.energy / state.maxEnergy;
+    if (ratio >= 0.72) return 1; // 1 cute cheek band-aid
+    if (ratio >= 0.48) return 2; // Cheek band-aid + forehead X band-aid
+    if (ratio >= 0.25) return 3; // + head wrap bandage + wing band-aid
+    return 4; // + belly bandage + cute teary/dizzy stars!
+  }
+
+  function rollGachaReward() {
+    const total = GACHA_POOL.reduce((s, r) => s + r.weight, 0);
+    let r = Math.random() * total;
+    for (const item of GACHA_POOL) {
+      r -= item.weight;
+      if (r <= 0) return item;
+    }
+    return GACHA_POOL[0];
+  }
+
+  function getHouseScore(house) {
+    if (!house) return 0;
+    let pts = 0;
+    if (house.wallpaper !== 'cream') pts += 1;
+    if (house.floor !== 'wood') pts += 1;
+    if (house.bed !== 'simple_bed') pts += 1;
+    if (house.window !== 'basic_win') pts += 1;
+    if (house.furniture !== 'none') pts += 1;
+    if (house.decor !== 'none') pts += 1;
+    return pts;
+  }
+
+  G.Data = {
+    SCHEMA_VERSION,
+    SLOT_COUNT,
+    DEFAULT_SLOT_NAMES,
+    OUTFITS,
+    WINGS,
+    ACCESSORIES,
+    BOOKS,
+    GEAR,
+    TREATMENTS,
+    GACHA_POOL,
+    INTERIOR_CATALOG,
+    DESIGNER_TIPS,
+    INGREDIENTS,
+    RECIPES,
+    WORLDS,
+    STAGES,
+    WORLD_GEMS,
+    GATEKEEPERS,
+    CRAFT_RECIPES,
+    createDefaultHouse,
+    createDefaultKitchen,
+    createDefaultAdventure,
+    createDefaultCrafting,
+    grantWorldGem,
+    rollCraftRecipeBonus,
+    getCraftItemMeta,
+    isWorldCleared,
+    markStageCleared,
+    rollCookingGachaBonus,
+    getHouseScore,
+    createDefaultState,
+    migrateState,
+    getSaveStore,
+    getActiveSlotIndex,
+    getAllSlots,
+    hasAnySave,
+    loadState,
+    saveState,
+    renameSlot,
+    copySlot,
+    deleteSlot,
+    resetState,
+    exportSlotCode,
+    importSlotCode,
+    exportSlotJson,
+    importSlotJson,
+    checkLanSyncAvailable,
+    pushLanSaves,
+    pullLanSaves,
+    formatSaveTime,
+    formatPlayTime,
+    setOnSaveListener,
+    getInjuryLevel,
+    rollGachaReward
+  };
+})(window.DalsuGame);

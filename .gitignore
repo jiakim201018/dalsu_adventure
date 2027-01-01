@@ -1,0 +1,5 @@
+# Local test save file (do not publish to GitHub Pages)
+saves.json
+saves.json.tmp
+.DS_Store
+Thumbs.db

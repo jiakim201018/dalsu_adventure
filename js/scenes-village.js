@@ -1,0 +1,1998 @@
+window.DalsuGame = window.DalsuGame || {};
+
+(function (G) {
+  const W = 1280;
+  const H = 720;
+
+  /* =====================================================================
+   * 1. TITLE SCREEN (inspired by Jia's Photo #1)
+   * ===================================================================== */
+  const TitleScene = {
+    time: 0,
+    enter() {
+      this.time = 0;
+      G.UI.hideOverlay();
+      G.UI.setHints([
+        { badge: '✕', cls: 'ds-x', label: '이어하기 / 시작 (Enter / 터치)' },
+        { badge: '△', cls: 'ds-tri', label: '저장 슬롯 선택 (C)' },
+        { badge: '🎮', cls: 'ds-dpad', label: '듀얼쇼크4 지원' }
+      ]);
+    },
+    update(dt) {
+      this.time += dt;
+      if (G.Input.justPressed.confirm || G.Input.justPressed.action) {
+        G.Audio.unlock();
+        G.Audio.sfx.uiOk();
+        G.switchScene('village');
+      } else if (G.Input.justPressed.special) {
+        G.Audio.unlock();
+        G.Audio.sfx.uiOk();
+        G.openSaveManager();
+      }
+    },
+    onCanvasClick(cx, cy) {
+      G.Audio.unlock();
+      // Right pill = Save Slot Manager!
+      if (cx >= 725 && cx <= 1010 && cy >= 605 && cy <= 685) {
+        G.Audio.sfx.uiOk();
+        G.openSaveManager();
+        return;
+      }
+      G.Audio.sfx.uiOk();
+      G.switchScene('village');
+    },
+    draw(ctx) {
+      const t = this.time;
+      // Sunny pastel sky
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#7dd3fc');
+      sky.addColorStop(0.6, '#e0f2fe');
+      sky.addColorStop(1, '#fef9c3');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Soft clouds
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      [[180, 120, 1], [540, 95, 0.85], [960, 130, 1.1], [1160, 88, 0.75]].forEach(([cx, cy, s]) => {
+        const dx = ((cx + t * 14 * s) % (W + 180)) - 90;
+        ctx.beginPath();
+        ctx.arc(dx, cy, 34 * s, 0, Math.PI * 2);
+        ctx.arc(dx + 32 * s, cy - 10 * s, 40 * s, 0, Math.PI * 2);
+        ctx.arc(dx + 68 * s, cy, 32 * s, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Rolling green hills
+      ctx.fillStyle = '#86efac';
+      ctx.beginPath();
+      ctx.ellipse(320, 680, 520, 180, 0, Math.PI, 0);
+      ctx.ellipse(980, 690, 560, 200, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(0, 580, W, 140);
+
+      // Iconic Cave Tunnel in center (Photo #1!)
+      G.Art.drawCaveEntrance(ctx, 640, 530, t, 1.25);
+
+      // Monster peeking on upper right (Photo #1!)
+      G.Art.drawMonster(ctx, 975, 440, { time: t, scale: 1.3, variant: 'cave', facing: -1 });
+
+      // Dalsu standing cheerfully on right/center-right
+      G.Art.drawDalsu(ctx, 935, 610, { time: t, scale: 1.55, facing: -1, expression: 'happy' });
+
+      // Sparkling Mystic Peach floating nearby
+      G.Art.drawMysticPeach(ctx, 320, 440, t, 1.2);
+
+      // Title banner
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = '900 72px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+      ctx.lineWidth = 12;
+      ctx.strokeStyle = '#334155';
+      ctx.strokeText('달수의 모험', 640, 180 + Math.sin(t * 2.5) * 6);
+      const tg = ctx.createLinearGradient(0, 110, 0, 200);
+      tg.addColorStop(0, '#fef08a');
+      tg.addColorStop(0.5, '#fb7185');
+      tg.addColorStop(1, '#f472b6');
+      ctx.fillStyle = tg;
+      ctx.fillText('달수의 모험', 640, 180 + Math.sin(t * 2.5) * 6);
+
+      ctx.font = '800 24px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+      ctx.fillStyle = '#1e293b';
+      ctx.fillText('✨ 지아가 만든 4세계 보물찾기 · 자동차 · 스키 · 배 · 마을 꾸미기 게임 ✨', 640, 232);
+
+      // Start / Continue button pill + Save Slot button pill
+      const pulse = 1 + Math.sin(t * 5) * 0.035;
+      const hasSave = G.Data.hasAnySave();
+      const slotLabel = (G.state && G.state.slotName) ? G.state.slotName : '지아';
+      const startText = hasSave ? `▶ 이어하기 (${slotLabel})` : '▶ 모험 시작하기';
+
+      ctx.save();
+      ctx.translate(510, 646);
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = '#fb7185';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      G.Art.drawRoundedRect(ctx, -180, -32, 360, 64, 32);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 24px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+      ctx.fillText(`${startText} (✕)`, 0, 9);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(865, 646);
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      G.Art.drawRoundedRect(ctx, -135, -32, 270, 64, 32);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '900 22px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+      ctx.fillText('💾 저장 슬롯 (△)', 0, 8);
+      ctx.restore();
+      ctx.restore();
+    }
+  };
+
+  /* =====================================================================
+   * 2. SUNNY VILLAGE HUB (마을: 달수의 집 + 병원 + 동굴 + 상점 + 인테리어 가게)
+   * ===================================================================== */
+  const VILLAGE_W = 2040;
+  const LANDMARKS = [
+    { id: 'home', x: 240, short: '🏡 집', label: '달수의 집', sub: '방 꾸미기 & 내 옷장', action: () => G.switchScene('home') },
+    { id: 'hospital', x: 620, short: '🏥 병원', label: '병원 +', sub: '치료 & 간호방 요리', action: () => G.switchScene('hospital') },
+    { id: 'cave', x: 1040, short: '🗺️ 보물모험', label: '보물찾기 모험', sub: '동굴·산·얼음·바다!', action: () => G.switchScene('worldmap') },
+    { id: 'shop', x: 1420, short: '🛍️ 상점', label: '상점', sub: '옷 · 날개 · 책 · 무기', action: () => G.switchScene('shop') },
+    { id: 'interior', x: 1790, short: '🛋️ 인테리어', label: '인테리어 가게', sub: '상담실 & 집 꾸미기', action: () => G.switchScene('interior') }
+  ];
+
+  const VillageScene = {
+    time: 0,
+    x: 940,
+    y: 590,
+    vy: 0,
+    camX: 300,
+    facing: 1,
+    walking: false,
+    poseTimer: 0,
+    poseType: 'happy',
+    poseBubble: '',
+    walkTarget: null,
+    targetAction: null,
+    enter(opts = {}) {
+      this.time = 0;
+      this.y = 590;
+      this.vy = 0;
+      this.walkTarget = null;
+      this.targetAction = null;
+      if (opts.spawnAt === 'home') this.x = 240;
+      else if (opts.spawnAt === 'hospital') this.x = 620;
+      else if (opts.spawnAt === 'cave') this.x = 1040;
+      else if (opts.spawnAt === 'shop') this.x = 1420;
+      else if (opts.spawnAt === 'interior') this.x = 1790;
+      this.camX = Math.max(0, Math.min(VILLAGE_W - W, this.x - W / 2));
+      G.UI.hideOverlay();
+      G.Audio.playBgm('village');
+      G.UI.setHints([
+        { badge: '◀▶', cls: 'ds-dpad', label: '마을 산책' },
+        { badge: '✕', cls: 'ds-x', label: '들어가기 (Space/터치)' },
+        { badge: '□', cls: 'ds-sq', label: '귀여운 포즈 (X)' },
+        { badge: '△', cls: 'ds-tri', label: '달수의 집 바로가기 (C)' },
+        { badge: '○', cls: 'ds-o', label: '팔짝 점프 (Shift)' }
+      ]);
+
+      if (G.Data.getInjuryLevel(G.state) > 0 && opts.fromCave) {
+        G.UI.toast('🩹 달수가 다쳤어요! 왼쪽 병원에서 치료해 줄까요?');
+      }
+    },
+    getNearbyLandmark() {
+      let best = null;
+      let minDist = 128;
+      for (const lm of LANDMARKS) {
+        const d = Math.abs(this.x - lm.x);
+        if (d < minDist) {
+          minDist = d;
+          best = lm;
+        }
+      }
+      return best;
+    },
+    triggerPose() {
+      this.poseTimer = 2.2;
+      if (G.state.accessory === 'phone') {
+        this.poseType = 'phone';
+        this.poseBubble = '찰칵! 예쁘게 찍혔어! 📱♡';
+        G.Audio.sfx.camera();
+      } else if (G.state.smartLevel > 0) {
+        this.poseType = 'aha';
+        this.poseBubble = '아하! 난 진화하는 슈퍼 달수야! 💡';
+        G.Audio.sfx.bookAha();
+      } else if (G.Data.getInjuryLevel(G.state) >= 2) {
+        this.poseType = 'scared';
+        this.poseBubble = '밴드가 많아... 병원에 갈래! 🩹';
+        G.Audio.sfx.uiMove();
+      } else {
+        this.poseType = 'cheer';
+        this.poseBubble = '안녕 지아야! 우리 집이랑 가게 구경하자! ✨';
+        G.Audio.sfx.jump();
+      }
+    },
+    update(dt) {
+      this.time += dt;
+      if (this.poseTimer > 0) this.poseTimer -= dt;
+
+      let move = 0;
+      if (G.Input.held.left) move -= 1;
+      if (G.Input.held.right) move += 1;
+
+      if (move !== 0) {
+        this.walkTarget = null;
+        this.targetAction = null;
+        this.x += move * 360 * dt;
+        this.facing = move > 0 ? 1 : -1;
+        this.walking = true;
+      } else if (this.walkTarget !== null) {
+        const diff = this.walkTarget - this.x;
+        if (Math.abs(diff) < 14) {
+          this.x = this.walkTarget;
+          this.walkTarget = null;
+          this.walking = false;
+          if (this.targetAction) {
+            const act = this.targetAction;
+            this.targetAction = null;
+            G.Audio.sfx.uiOk();
+            act();
+            return;
+          }
+        } else {
+          const dir = Math.sign(diff);
+          this.x += dir * 460 * dt;
+          this.facing = dir;
+          this.walking = true;
+        }
+      } else {
+        this.walking = false;
+      }
+
+      this.x = Math.max(85, Math.min(VILLAGE_W - 85, this.x));
+      const targetCam = Math.max(0, Math.min(VILLAGE_W - W, this.x - W / 2));
+      this.camX += (targetCam - this.camX) * Math.min(1, dt * 8);
+
+      // Cute hop on Circle button
+      if (G.Input.justPressed.cancel && this.y >= 590) {
+        this.vy = -440;
+        G.Audio.sfx.flutter();
+      }
+      this.vy += 1280 * dt;
+      this.y += this.vy * dt;
+      if (this.y > 590) {
+        this.y = 590;
+        this.vy = 0;
+      }
+
+      // Square = Cute pose
+      if (G.Input.justPressed.action) {
+        this.triggerPose();
+      }
+
+      // Triangle = Quick visit Dalsu's House (where Wardrobe & Room Decor live!)
+      if (G.Input.justPressed.special) {
+        G.Audio.sfx.uiOk();
+        G.switchScene('home');
+        return;
+      }
+
+      // Cross / Confirm = Enter nearest landmark (ONLY confirm, never accidental Up while sliding joystick!)
+      if (G.Input.justPressed.confirm) {
+        const near = this.getNearbyLandmark();
+        if (near) {
+          G.Audio.sfx.uiOk();
+          near.action();
+        } else {
+          G.UI.toast('달수의 집, 병원, 보물찾기 모험, 상점, 인테리어 가게 앞으로 가보세요!');
+        }
+      }
+    },
+    onCanvasClick(cx, cy) {
+      // Check Top-Center Mini Town Map quick jump pills!
+      if (cy >= 12 && cy <= 62 && cx >= 390 && cx <= 890) {
+        const segW = 500 / LANDMARKS.length;
+        const idx = Math.floor((cx - 390) / segW);
+        const lm = LANDMARKS[idx];
+        if (lm) {
+          if (Math.abs(this.x - lm.x) < 110) {
+            G.Audio.sfx.uiOk();
+            lm.action();
+          } else {
+            this.walkTarget = lm.x;
+            this.targetAction = lm.action;
+            G.Audio.sfx.uiMove();
+          }
+          return;
+        }
+      }
+
+      const worldX = cx + this.camX;
+      // Tap directly on any building to walk there & enter!
+      for (const lm of LANDMARKS) {
+        if (Math.abs(worldX - lm.x) < 130 && cy > 250 && cy < 620) {
+          if (Math.abs(this.x - lm.x) < 115) {
+            G.Audio.sfx.uiOk();
+            lm.action();
+          } else {
+            this.walkTarget = lm.x;
+            this.targetAction = lm.action;
+            G.Audio.sfx.uiMove();
+          }
+          return;
+        }
+      }
+      // Tap Dalsu for a cute pose!
+      if (Math.abs(worldX - this.x) < 60 && Math.abs(cy - (this.y - 40)) < 75) {
+        this.triggerPose();
+        return;
+      }
+      // Otherwise walk to tapped world position
+      this.walkTarget = Math.max(85, Math.min(VILLAGE_W - 85, worldX));
+      this.targetAction = null;
+    },
+    draw(ctx) {
+      const t = this.time;
+      // Bright cheerful sunny sky
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#60a5fa');
+      sky.addColorStop(0.55, '#bae6fd');
+      sky.addColorStop(1, '#fef9c3');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Smiling sun
+      ctx.save();
+      ctx.translate(1150, 110);
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(0, 0, 44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 8; i++) {
+        const a = t * 0.4 + (i * Math.PI) / 4;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 52, Math.sin(a) * 52);
+        ctx.lineTo(Math.cos(a) * 66, Math.sin(a) * 66);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Parallax puffy clouds
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      [[180, 110, 0.9], [520, 88, 1.05], [880, 120, 0.85], [1220, 96, 1.0]].forEach(([cx, cy, s]) => {
+        const dx = (((cx + t * 10 * s - this.camX * 0.2) % (W + 220)) + (W + 220)) % (W + 220) - 110;
+        ctx.beginPath();
+        ctx.arc(dx, cy, 32 * s, 0, Math.PI * 2);
+        ctx.arc(dx + 32 * s, cy - 12 * s, 38 * s, 0, Math.PI * 2);
+        ctx.arc(dx + 66 * s, cy, 30 * s, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Parallax distant pastel hills
+      ctx.save();
+      ctx.translate(-this.camX * 0.35, 0);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.beginPath();
+      ctx.ellipse(260, 560, 420, 150, 0, Math.PI, 0);
+      ctx.ellipse(780, 570, 460, 170, 0, Math.PI, 0);
+      ctx.ellipse(1320, 560, 440, 160, 0, Math.PI, 0);
+      ctx.ellipse(1800, 565, 420, 155, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.restore();
+
+      // ---- SCROLLING VILLAGE WORLD ----
+      ctx.save();
+      ctx.translate(-this.camX, 0);
+
+      // Grass meadow & village cobblestone road
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(0, 520, VILLAGE_W, 200);
+      ctx.fillStyle = '#fde68a';
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 3;
+      ctx.fillRect(0, 560, VILLAGE_W, 92);
+      ctx.beginPath();
+      ctx.moveTo(0, 560); ctx.lineTo(VILLAGE_W, 560);
+      ctx.moveTo(0, 652); ctx.lineTo(VILLAGE_W, 652);
+      ctx.stroke();
+
+      // Cozy flowers & white picket fence posts along meadow
+      for (let fx = 65; fx < VILLAGE_W; fx += 155) {
+        const fy = 540 + (fx % 2) * 6;
+        ctx.fillStyle = (fx % 3 === 0) ? '#fb7185' : '#facc15';
+        ctx.beginPath(); ctx.arc(fx, fy, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(fx, fy, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // ---- LANDMARK 1: DALSU'S HOUSE (🏡 달수의 집 — 옷장 & 방 꾸미기!) ----
+      ctx.save();
+      ctx.translate(240, 548);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      // Chimney with cute puffing heart smoke!
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillRect(54, -238, 28, 56);
+      ctx.strokeRect(54, -238, 28, 56);
+      G.Art.drawHeart(ctx, 68 + Math.sin(t * 2.5) * 6, -254 - ((t * 22) % 30), 8, 'rgba(251, 113, 133, 0.72)');
+      // House walls
+      ctx.fillStyle = '#fffbeb';
+      G.Art.drawRoundedRect(ctx, -104, -172, 208, 172, 14);
+      ctx.fill(); ctx.stroke();
+      // Cute pitched pink roof!
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath();
+      ctx.moveTo(-124, -162);
+      ctx.lineTo(0, -256);
+      ctx.lineTo(124, -162);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Round golden attic window
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(0, -198, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      G.Art.drawHeart(ctx, 0, -197, 8, '#fb7185');
+      // Nameplate signboard
+      ctx.fillStyle = '#ffffff';
+      G.Art.drawRoundedRect(ctx, -78, -284, 156, 38, 12);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#be185d';
+      ctx.font = '900 18px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🏡 달수의 집', 0, -259);
+      // Flower windows & cozy front door
+      ctx.fillStyle = '#bae6fd';
+      G.Art.drawRoundedRect(ctx, -84, -124, 50, 44, 10); ctx.fill(); ctx.stroke();
+      G.Art.drawRoundedRect(ctx, 34, -124, 50, 44, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fcd34d';
+      G.Art.drawRoundedRect(ctx, -26, -94, 52, 94, 14); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(15, -46, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // ---- LANDMARK 2: HOSPITAL (🏥 병원 + & 주차장 구급차) ----
+      ctx.save();
+      ctx.translate(620, 545);
+      ctx.fillStyle = '#fffdf7';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      G.Art.drawRoundedRect(ctx, -105, -185, 210, 185, 14);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#6ee7b7';
+      G.Art.drawRoundedRect(ctx, -116, -210, 232, 36, 12);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      G.Art.drawRoundedRect(ctx, -56, -252, 112, 46, 12);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '900 22px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('병원', -14, -221);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(22, -242, 8, 26);
+      ctx.fillRect(13, -233, 26, 8);
+      ctx.fillStyle = '#bae6fd';
+      G.Art.drawRoundedRect(ctx, -84, -152, 54, 42, 8); ctx.fill(); ctx.stroke();
+      G.Art.drawRoundedRect(ctx, 30, -152, 54, 42, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fecdd3';
+      G.Art.drawRoundedRect(ctx, -28, -90, 56, 90, 10); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      G.Art.drawAmbulance(ctx, 775, 558, t, 0.72, G.Data.getInjuryLevel(G.state) >= 3);
+
+      // ---- LANDMARK 3: TREASURE HUNT ADVENTURE GATE (🗺️ 보물찾기 모험) ----
+      G.Art.drawCaveEntrance(ctx, 1040, 520, t, 1.08);
+      ctx.save();
+      const clearedCnt = (G.state.adventure && G.state.adventure.clearedStages) ? G.state.adventure.clearedStages.length : 0;
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      G.Art.drawRoundedRect(ctx, 942, 362, 196, 34, 10);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '900 16px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(clearedCnt >= 8 ? '💎 보물찾기 (8/8★)' : `🗺️ 보물찾기 (${clearedCnt}/8)`, 1040, 385);
+      ctx.restore();
+
+      // ---- LANDMARK 4: SHOP (🛍️ 상점 — Photo #4) ----
+      ctx.save();
+      ctx.translate(1420, 545);
+      ctx.fillStyle = '#fff1f2';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      G.Art.drawRoundedRect(ctx, -98, -175, 196, 175, 14);
+      ctx.fill(); ctx.stroke();
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#fb7185' : '#fef08a';
+        ctx.fillRect(-108 + i * 36, -198, 36, 32);
+        ctx.strokeRect(-108 + i * 36, -198, 36, 32);
+      }
+      ctx.fillStyle = '#ffffff';
+      G.Art.drawRoundedRect(ctx, -58, -242, 116, 44, 12);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#be185d';
+      ctx.font = '900 22px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🛍️ 상점', 0, -212);
+      ctx.fillStyle = '#fef9c3';
+      G.Art.drawRoundedRect(ctx, -80, -142, 86, 62, 10);
+      ctx.fill(); ctx.stroke();
+      ctx.font = '24px sans-serif';
+      ctx.fillText('👗📘🔫', -37, -103);
+      ctx.fillStyle = '#fbcfe8';
+      G.Art.drawRoundedRect(ctx, 22, -92, 56, 92, 10);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // ---- LANDMARK 5: INTERIOR DESIGN SHOP (🛋️ 인테리어 가게 & 상담실!) ----
+      ctx.save();
+      ctx.translate(1790, 545);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      ctx.fillStyle = '#f5f3ff';
+      G.Art.drawRoundedRect(ctx, -106, -180, 212, 180, 14);
+      ctx.fill(); ctx.stroke();
+      // Chic lavender & cream striped awning
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#a78bfa' : '#fef3c7';
+        ctx.fillRect(-114 + i * 38, -204, 38, 32);
+        ctx.strokeRect(-114 + i * 38, -204, 38, 32);
+      }
+      // Signboard
+      ctx.fillStyle = '#ffffff';
+      G.Art.drawRoundedRect(ctx, -88, -248, 176, 44, 12);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#6d28d9';
+      ctx.font = '900 20px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🛋️ 인테리어', 0, -219);
+      // Showroom window with sofa, lamp & "상담실" badge!
+      ctx.fillStyle = '#fef9c3';
+      G.Art.drawRoundedRect(ctx, -88, -148, 94, 68, 10);
+      ctx.fill(); ctx.stroke();
+      ctx.font = '25px sans-serif';
+      ctx.fillText('🛏️🪴🧸', -41, -106);
+      // Consultation Room tag
+      ctx.fillStyle = '#dcfce7';
+      G.Art.drawRoundedRect(ctx, -84, -70, 86, 26, 8);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#166534';
+      ctx.font = '900 13px "Malgun Gothic", sans-serif';
+      ctx.fillText('💬 상담실', -41, -52);
+      // Door
+      ctx.fillStyle = '#ddd6fe';
+      G.Art.drawRoundedRect(ctx, 24, -96, 58, 96, 10);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // Highlight prompt above nearest landmark!
+      const near = this.getNearbyLandmark();
+      if (near) {
+        const floatY = Math.sin(t * 6) * 5;
+        G.Art.drawSpeechBubble(ctx, near.x, 318 + floatY, `[✕] ${near.label} 들어가기!`, {
+          bg: '#fef08a',
+          border: '#b45309',
+          color: '#78350f',
+          fontSize: 17
+        });
+      }
+
+      // Draw Dalsu!
+      const expr = this.poseTimer > 0 ? this.poseType : 'happy';
+      G.Art.drawDalsu(ctx, this.x, this.y, {
+        time: t,
+        scale: 1.28,
+        facing: this.facing,
+        walking: this.walking,
+        jumping: this.y < 588,
+        expression: expr,
+        superMode: this.poseTimer > 0 && expr === 'aha' && G.state.smartLevel > 0,
+        superLevel: Math.max(1, G.state.smartLevel)
+      });
+
+      if (this.poseTimer > 0 && this.poseBubble) {
+        G.Art.drawSpeechBubble(ctx, this.x, this.y - 122, this.poseBubble, {
+          bg: '#fff1f2',
+          border: '#ec4899',
+          color: '#9d174d',
+          fontSize: 16
+        });
+      }
+      ctx.restore(); // end scrolling world
+
+      // ---- TOP-CENTER CLICKABLE MINI TOWN MAP BAR ----
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.92)';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      G.Art.drawRoundedRect(ctx, 390, 14, 500, 44, 22);
+      ctx.fill(); ctx.stroke();
+
+      const segW = 500 / LANDMARKS.length;
+      LANDMARKS.forEach((lm, idx) => {
+        const isNear = near && near.id === lm.id;
+        const bx = 394 + idx * segW;
+        if (isNear) {
+          ctx.fillStyle = '#fef08a';
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 2;
+          G.Art.drawRoundedRect(ctx, bx, 18, segW - 8, 36, 16);
+          ctx.fill(); ctx.stroke();
+        }
+        ctx.fillStyle = isNear ? '#92400e' : '#334155';
+        ctx.font = '900 13.5px "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(lm.short, bx + (segW - 8) / 2, 41);
+      });
+      ctx.restore();
+    }
+  };
+
+  /* =====================================================================
+   * 3. HOSPITAL SCENE (병원 — Photo #3 with every detail!)
+   * ===================================================================== */
+  const HospitalScene = {
+    time: 0,
+    selectedIdx: 0,
+    anim: null, // { treat, timer, duration, healed, startInjury }
+    particles: [],
+    enter() {
+      this.time = 0;
+      this.selectedIdx = 0;
+      this.anim = null;
+      this.particles = [];
+      G.Audio.playBgm('hospital');
+      if (G.state.arrivedByAmbulance) {
+        G.state.arrivedByAmbulance = false;
+        G.Data.saveState(G.state);
+        G.UI.toast('🚑 구급차로 병원에 무사히 도착했어요! 치료를 받아보아요!');
+      }
+      this.renderBar();
+      G.UI.setHints([
+        { badge: '◀▶', cls: 'ds-dpad', label: '치료 선택' },
+        { badge: '✕', cls: 'ds-x', label: '치료 받기 (Enter/터치)' },
+        { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
+      ]);
+    },
+    getTreatmentsList() {
+      const list = G.Data.TREATMENTS.slice();
+      // Kid-friendly safety net: if hurt and short on money, nurse offers free water/care!
+      if (G.state.money < 15 && G.state.energy < G.state.maxEnergy) {
+        list.unshift({
+          id: 'free_water',
+          name: '간호사 선생님의 응원 물',
+          emoji: '💧',
+          price: 0,
+          heal: 5,
+          desc: '돈이 부족할 땐 무료로 시원한 물과 응원을 줘요!',
+          nurseLine: '힘내요 달수! 시원한 물 마시고 기운 내요!',
+          dalsuLine: '꿀꺽꿀꺽! 간호사 선생님 고마워요! ♡'
+        });
+      }
+      return list;
+    },
+    renderBar() {
+      const list = this.getTreatmentsList();
+      if (this.selectedIdx >= list.length) this.selectedIdx = 0;
+      const html = `
+        <div class="ui-card compact-bottom">
+          <div class="ui-header">
+            <div class="ui-title">🏥 달수 병원 — 어떤 치료를 받을까요?</div>
+            <button class="ui-close-btn" id="hosp-close" type="button">○ 마을로 나가기</button>
+          </div>
+          <div class="hospital-bar">
+            ${list.map((tr, i) => {
+              const sel = i === this.selectedIdx ? 'selected' : '';
+              const priceLabel = tr.price === 0 ? '무료!' : `${tr.price}원`;
+              const healLabel = tr.heal >= 999 ? '에너지 풀(만피)!' : `에너지 +${tr.heal}`;
+              return `
+                <button class="treat-card ${sel}" data-idx="${i}" type="button">
+                  <div class="item-top">
+                    <span class="item-emoji">${tr.emoji}</span>
+                    <span class="item-price">${priceLabel}</span>
+                  </div>
+                  <div class="item-name">${tr.name}</div>
+                  <div class="item-desc">💚 ${healLabel}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+      G.UI.showOverlay(html);
+      const closeBtn = document.getElementById('hosp-close');
+      if (closeBtn) closeBtn.onclick = () => { G.Audio.sfx.uiBack(); G.switchScene('village', { spawnAt: 'hospital' }); };
+      document.querySelectorAll('.treat-card').forEach((el) => {
+        el.onclick = () => {
+          this.selectedIdx = Number(el.dataset.idx);
+          this.startTreatment();
+        };
+      });
+    },
+    startTreatment() {
+      if (this.anim) return;
+      const list = this.getTreatmentsList();
+      const tr = list[this.selectedIdx];
+      if (!tr) return;
+      if (G.state.energy >= G.state.maxEnergy && tr.id !== 'snack' && tr.id !== 'meal') {
+        G.UI.toast('✨ 달수는 이미 에너지가 풀(만피)이에요! 간식이나 요리는 먹을 수 있어요!');
+        G.Audio.sfx.uiMove();
+        return;
+      }
+      if (G.state.money < tr.price) {
+        G.UI.toast(`🪙 돈이 조금 부족해요! (${tr.price}원 필요)`);
+        G.Audio.sfx.error();
+        return;
+      }
+      G.state.money -= tr.price;
+      G.Data.saveState(G.state);
+      G.UI.updateHUD();
+
+      // Trigger themed sound!
+      if (tr.id === 'disinfect') G.Audio.sfx.disinfect();
+      else if (tr.id === 'snack' || tr.id === 'free_water') G.Audio.sfx.snack();
+      else if (tr.id === 'meal') G.Audio.sfx.sizzle();
+      else if (tr.id === 'iv') G.Audio.sfx.syringe();
+      else if (tr.id === 'laser') G.Audio.sfx.laser();
+
+      G.Input.vibrate(140, 0.25, 0.35);
+
+      this.anim = {
+        treat: tr,
+        timer: 0,
+        duration: 2.9,
+        healed: false
+      };
+      this.renderBar();
+    },
+    spawnSparkles(x, y, count = 14) {
+      for (let i = 0; i < count; i++) {
+        this.particles.push({
+          x: x + (Math.random() - 0.5) * 90,
+          y: y + (Math.random() - 0.5) * 50,
+          vx: (Math.random() - 0.5) * 80,
+          vy: -40 - Math.random() * 80,
+          life: 1.0 + Math.random() * 0.5,
+          kind: Math.random() > 0.45 ? 'heart' : 'star'
+        });
+      }
+    },
+    update(dt) {
+      this.time += dt;
+      // Update particles
+      this.particles.forEach((p) => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+      });
+      this.particles = this.particles.filter((p) => p.life > 0);
+
+      if (this.anim) {
+        this.anim.timer += dt;
+        if (!this.anim.healed && this.anim.timer >= 1.45) {
+          this.anim.healed = true;
+          const prev = G.state.energy;
+          G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + this.anim.treat.heal);
+          G.Data.saveState(G.state);
+          G.UI.updateHUD();
+          this.spawnSparkles(420, 385, 18);
+          G.Audio.sfx.peach();
+          if (G.state.energy === G.state.maxEnergy && prev < G.state.maxEnergy) {
+            G.UI.toast('✨ 와아! 에너지가 풀(만피)이 되어서 밴드가 싹 사라졌어요!');
+          }
+        }
+        if (this.anim.timer >= this.anim.duration) {
+          this.anim = null;
+          this.renderBar();
+        }
+        return;
+      }
+
+      const list = this.getTreatmentsList();
+      if (G.Input.menuDir.left) {
+        this.selectedIdx = (this.selectedIdx - 1 + list.length) % list.length;
+        G.Audio.sfx.uiMove();
+        this.renderBar();
+      } else if (G.Input.menuDir.right) {
+        this.selectedIdx = (this.selectedIdx + 1) % list.length;
+        G.Audio.sfx.uiMove();
+        this.renderBar();
+      } else if (G.Input.justPressed.confirm) {
+        this.startTreatment();
+      } else if (G.Input.justPressed.cancel) {
+        G.Audio.sfx.uiBack();
+        G.switchScene('village', { spawnAt: 'hospital' });
+      }
+    },
+    draw(ctx) {
+      const t = this.time;
+      // Cozy bright hospital interior background
+      ctx.fillStyle = '#f0fdf4';
+      ctx.fillRect(0, 0, W, H);
+
+      // Header Banner (Matches Photo #3: "병원 +")
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      G.Art.drawRoundedRect(ctx, 430, 14, 420, 56, 18);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '900 32px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('병  원', 605, 52);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(686, 26, 11, 32);
+      ctx.fillRect(675, 37, 33, 11);
+
+      // ---- TOP 2-ROW HOSPITAL ROOMS GRID (Faithful to Jia's Photo #3!) ----
+      const gridX = 80;
+      const gridY = 74;
+      const gridW = 1120;
+      const rowH = 82;
+      const cols = 6;
+      const colW = gridW / cols;
+
+      const roomsRow1 = [
+        { title: '처치제', icon: '🧴🩹', bg: '#fef3c7' },
+        { title: '소독', icon: '🧼✨', bg: '#e0f2fe' },
+        { title: '음식', icon: '🍲🥗', bg: '#ffedd5' },
+        { title: '수액', icon: '💧🩺', bg: '#ede9fe' },
+        { title: '스낵', icon: '🍪🥨', bg: '#fce7f3' },
+        { title: '레이저', icon: '⚡🌈', bg: '#ecfeff' }
+      ];
+      const roomsRow2 = [
+        { title: '거즈', icon: '🧻', bg: '#f8fafc' },
+        { title: '주차장·구급차', icon: 'ambulance', bg: '#fee2e2' },
+        { title: '냄비·후라이팬', icon: 'pots', bg: '#fef9c3' },
+        { title: '주사', icon: '💉', bg: '#f3e8ff' },
+        { title: '간호방', icon: 'nurse', bg: '#fff1f2' },
+        { title: '주스·물', icon: '🧃💧', bg: '#dbeafe' }
+      ];
+
+      [roomsRow1, roomsRow2].forEach((row, rIdx) => {
+        row.forEach((rm, cIdx) => {
+          const rx = gridX + cIdx * colW;
+          const ry = gridY + rIdx * rowH;
+          ctx.fillStyle = rm.bg;
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 3;
+          ctx.fillRect(rx, ry, colW, rowH);
+          ctx.strokeRect(rx, ry, colW, rowH);
+
+          // Room title label
+          ctx.fillStyle = '#334155';
+          ctx.font = '900 15px "Malgun Gothic", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(rm.title, rx + colW / 2, ry + 22);
+
+          if (rm.icon === 'ambulance') {
+            G.Art.drawAmbulance(ctx, rx + colW / 2, ry + 70, t, 0.52, true);
+          } else if (rm.icon === 'pots') {
+            // Boiling pot & sizzling frying pan!
+            const steam = Math.sin(t * 7) * 4;
+            ctx.font = '26px sans-serif';
+            ctx.fillText('🍲  🍳', rx + colW / 2, ry + 60);
+            if (this.anim && this.anim.treat.id === 'meal' && this.anim.timer < 1.2) {
+              ctx.fillStyle = 'rgba(255,255,255,0.85)';
+              ctx.beginPath();
+              ctx.arc(rx + colW / 2 - 14, ry + 34 + steam, 8, 0, Math.PI * 2);
+              ctx.arc(rx + colW / 2 + 16, ry + 30 - steam, 9, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (rm.icon === 'nurse') {
+            if (!this.anim) {
+              G.Art.drawNurse(ctx, rx + colW / 2, ry + 58, t, { scale: 0.6 });
+            } else {
+              ctx.fillStyle = '#94a3b8';
+              ctx.font = '700 13px "Malgun Gothic", sans-serif';
+              ctx.fillText('치료 중~ 💨', rx + colW / 2, ry + 54);
+            }
+          } else {
+            ctx.font = '28px sans-serif';
+            ctx.fillText(rm.icon, rx + colW / 2, ry + 60);
+          }
+        });
+      });
+
+      // ---- WARD FLOOR WITH 2 HOSPITAL BEDS (병상 침대 2개 — Photo #3!) ----
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(80, 242, 1120, 232);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(80, 242, 1120, 232);
+      // Dividing curtain between 2 beds (just like the vertical line in Photo #3!)
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(640, 242);
+      ctx.lineTo(640, 474);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw Bed 1 (Dalsu's bed!) & Bed 2 (Cozy teddy friend bed)
+      [
+        { bx: 360, label: '1번 달수 침대' },
+        { bx: 920, label: '2번 휴식 침대' }
+      ].forEach(({ bx, label }) => {
+        ctx.save();
+        ctx.translate(bx, 396);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3.5;
+        // Bed headboard
+        ctx.fillStyle = '#bae6fd';
+        G.Art.drawRoundedRect(ctx, -140, -68, 22, 85, 6);
+        ctx.fill(); ctx.stroke();
+        // Mattress
+        ctx.fillStyle = '#ffffff';
+        G.Art.drawRoundedRect(ctx, -120, -24, 240, 42, 10);
+        ctx.fill(); ctx.stroke();
+        // Cute pastel blanket
+        ctx.fillStyle = '#fbcfe8';
+        G.Art.drawRoundedRect(ctx, -40, -26, 158, 44, 10);
+        ctx.fill(); ctx.stroke();
+        // Pillow
+        ctx.fillStyle = '#fef3c7';
+        G.Art.drawRoundedRect(ctx, -112, -38, 60, 22, 10);
+        ctx.fill(); ctx.stroke();
+        // Bed legs
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(-130, 18, 12, 24);
+        ctx.fillRect(108, 18, 12, 24);
+        ctx.fillStyle = '#475569';
+        ctx.font = '800 15px "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, 0, 58);
+        ctx.restore();
+      });
+
+      // Cute teddy bear resting in Bed 2!
+      ctx.save();
+      ctx.translate(875, 368);
+      ctx.font = '46px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🧸', 0, 0);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '700 14px "Malgun Gothic", sans-serif';
+      ctx.fillText('zzZ', 34, -26 + Math.sin(t * 3) * 4);
+      ctx.restore();
+
+      // Determine Dalsu's expression during treatment!
+      let dalsuExpr = G.Data.getInjuryLevel(G.state) > 0 ? 'bed' : 'happy';
+      let dalsuFloatY = 0;
+      let nurseX = 540;
+      let nurseY = 378;
+      let nurseProp = null;
+
+      if (this.anim) {
+        const at = this.anim.timer;
+        const tid = this.anim.treat.id;
+        if (tid === 'disinfect') {
+          dalsuExpr = at < 1.3 ? 'hurt' : 'excited';
+        } else if (tid === 'snack' || tid === 'free_water') {
+          dalsuExpr = at < 1.8 ? 'eating' : 'excited';
+          nurseProp = 'snack';
+        } else if (tid === 'meal') {
+          dalsuExpr = at < 0.9 ? 'happy' : at < 2.0 ? 'eating' : 'excited';
+          nurseProp = 'pan';
+          if (at < 0.9) {
+            nurseX = 540 + (1 - at / 0.9) * 180;
+          }
+        } else if (tid === 'iv') {
+          dalsuExpr = at < 1.35 ? 'scared' : 'cheer';
+          nurseProp = 'syringe';
+        } else if (tid === 'laser') {
+          dalsuExpr = at < 1.5 ? 'excited' : 'cheer';
+          dalsuFloatY = Math.sin(at * 6) * -12 - 8;
+        }
+      }
+
+      // Draw Dalsu sitting/resting on Bed #1 (keeps cave bandages!)
+      G.Art.drawDalsu(ctx, 360, 384 + dalsuFloatY, {
+        time: t,
+        scale: 1.28,
+        facing: 1,
+        expression: dalsuExpr,
+        noShadow: true
+      });
+
+      // Treatment visual effects & Nurse!
+      if (this.anim) {
+        const at = this.anim.timer;
+        const tr = this.anim.treat;
+
+        // Laser rainbow beam from top-right Laser room!
+        if (tr.id === 'laser' && at < 2.0) {
+          ctx.save();
+          const grad = ctx.createLinearGradient(1105, 148, 360, 360);
+          grad.addColorStop(0, 'rgba(56, 189, 248, 0.72)');
+          grad.addColorStop(0.5, 'rgba(244, 114, 182, 0.62)');
+          grad.addColorStop(1, 'rgba(250, 204, 21, 0.75)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(1090, 148);
+          ctx.lineTo(1120, 148);
+          ctx.lineTo(425, 390);
+          ctx.lineTo(295, 390);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // IV drip stand next to bed for iv treatment!
+        if (tr.id === 'iv') {
+          ctx.save();
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(245, 428); ctx.lineTo(245, 285);
+          ctx.lineTo(275, 285);
+          ctx.stroke();
+          ctx.fillStyle = '#bae6fd';
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 2.5;
+          G.Art.drawRoundedRect(ctx, 260, 290, 28, 42, 8);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+
+        // Nurse next to Bed #1
+        G.Art.drawNurse(ctx, nurseX, nurseY, t, { scale: 1.0, prop: nurseProp });
+
+        // Cute dialogue speech bubbles!
+        if (at < 1.35) {
+          G.Art.drawSpeechBubble(ctx, nurseX, nurseY - 62, tr.nurseLine, {
+            bg: '#ffffff', border: '#10b981', color: '#065f46', fontSize: 16
+          });
+        } else {
+          G.Art.drawSpeechBubble(ctx, 360, 268, tr.dalsuLine, {
+            bg: '#fff1f2', border: '#ec4899', color: '#9d174d', fontSize: 17
+          });
+        }
+      } else {
+        // Idle status bubble from Dalsu
+        const inj = G.Data.getInjuryLevel(G.state);
+        const line = inj === 0
+          ? '난 지금 완전 건강해! 간식 먹을까? ✨'
+          : inj === 1
+            ? '얼굴에 밴드가 붙었어... 치료해 줘! 🩹'
+            : '으앙 많이 다쳤어! 간호사 선생님 도와줘요! 🩹';
+        G.Art.drawSpeechBubble(ctx, 360, 268, line, {
+          bg: '#ffffff', border: '#334155', color: '#1e293b', fontSize: 16
+        });
+      }
+
+      // Draw healing sparkles & hearts
+      this.particles.forEach((p) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+        if (p.kind === 'heart') G.Art.drawHeart(ctx, p.x, p.y, 10, '#fb7185');
+        else G.Art.drawStar(ctx, p.x, p.y, 5, 9, 4, '#facc15', '#b45309');
+        ctx.restore();
+      });
+    }
+  };
+
+  /* =====================================================================
+   * SHARED 2D GRID NAVIGATION HELPER (supports ▲ ▼ ◀ ▶ across grouped shelves!)
+   * ===================================================================== */
+  function navigateShelf2D(currentIdx, dir, totalCount) {
+    if (totalCount <= 1) return 0;
+    if (dir === 'left') return (currentIdx - 1 + totalCount) % totalCount;
+    if (dir === 'right') return (currentIdx + 1) % totalCount;
+
+    const nodes = Array.from(document.querySelectorAll('.shelf-tile[data-nav-idx]'));
+    if (nodes.length < 2) {
+      const step = 3;
+      if (dir === 'down') return (currentIdx + step < totalCount) ? currentIdx + step : currentIdx % step;
+      return (currentIdx - step >= 0) ? currentIdx - step : Math.min(totalCount - 1, currentIdx + step);
+    }
+
+    const boxes = nodes.map((el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        idx: Number(el.dataset.navIdx),
+        cx: r.left + r.width / 2,
+        cy: r.top + r.height / 2,
+        w: r.width,
+        h: r.height
+      };
+    }).filter((b) => b.w > 0 && b.h > 0);
+
+    const cur = boxes.find((b) => b.idx === currentIdx);
+    if (!cur) {
+      const step = 3;
+      return dir === 'down'
+        ? Math.min(totalCount - 1, currentIdx + step)
+        : Math.max(0, currentIdx - step);
+    }
+
+    const wantDown = dir === 'down';
+    const candidates = boxes.filter((b) => (wantDown ? b.cy > cur.cy + 14 : b.cy < cur.cy - 14));
+
+    if (candidates.length > 0) {
+      // Pick closest vertical row first, then closest horizontal column inside that row!
+      const nearestDy = Math.min(...candidates.map((b) => Math.abs(b.cy - cur.cy)));
+      const rowPeers = candidates.filter((b) => Math.abs(Math.abs(b.cy - cur.cy) - nearestDy) < 28);
+      rowPeers.sort((a, b) => Math.abs(a.cx - cur.cx) - Math.abs(b.cx - cur.cx));
+      return rowPeers[0].idx;
+    }
+
+    // Wrap vertically between top and bottom rows cleanly!
+    const extremeCy = wantDown
+      ? Math.min(...boxes.map((b) => b.cy))
+      : Math.max(...boxes.map((b) => b.cy));
+    const wrapRow = boxes.filter((b) => Math.abs(b.cy - extremeCy) < 28);
+    wrapRow.sort((a, b) => Math.abs(a.cx - cur.cx) - Math.abs(b.cx - cur.cx));
+    return wrapRow[0].idx;
+  }
+
+  /* =====================================================================
+   * 4. SHOP SCENE (상점 — 진열대 구역 분리 + 미니 일러스트 + 2D 상하좌우 이동!)
+   * ===================================================================== */
+  const SHOP_TABS = [
+    { id: 'outfits', label: '👗 옷' },
+    { id: 'wings', label: '🪽 날개' },
+    { id: 'accessories', label: '📱 악세서리' },
+    { id: 'books', label: '📘 책(진화)' },
+    { id: 'gear', label: '🔫 물건' },
+    { id: 'craft', label: '🔨 보물공방' }
+  ];
+
+  const ShopScene = {
+    time: 0,
+    tabIdx: 0,
+    selIdx: 0,
+    orderedEntries: [],
+    previewCanvas: null,
+    previewCtx: null,
+    reactionTimer: 0,
+    reactionExpr: 'happy',
+    reactionText: '',
+    enter() {
+      this.time = 0;
+      this.tabIdx = 0;
+      this.selIdx = 0;
+      this.reactionTimer = 0;
+      this.reactionExpr = 'happy';
+      this.reactionText = '';
+      G.Audio.playBgm('shop');
+      this.renderOverlay();
+      G.UI.setHints([
+        { badge: 'L1/R1', cls: 'ds-dpad', label: '코너 이동 (Q/E)' },
+        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '상하좌우 선택' },
+        { badge: '✕', cls: 'ds-x', label: '사기 / 바로 착용 (Enter/터치)' },
+        { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
+      ]);
+    },
+    getItemsForTab() {
+      const id = SHOP_TABS[this.tabIdx].id;
+      if (id === 'outfits') return G.Data.OUTFITS.filter((o) => !o.craftOnly);
+      if (id === 'wings') return G.Data.WINGS.filter((w) => !w.craftOnly);
+      if (id === 'accessories') return G.Data.ACCESSORIES.filter((a) => !a.craftOnly);
+      if (id === 'books') return G.Data.BOOKS;
+      if (id === 'craft') return G.Data.CRAFT_RECIPES;
+      return G.Data.GEAR;
+    },
+    getItemStatus(tabId, item) {
+      const s = G.state;
+      if (tabId === 'outfits') {
+        return { owned: s.ownedOutfits.includes(item.id), equipped: s.outfit === item.id, consumable: false };
+      }
+      if (tabId === 'wings') {
+        return { owned: s.ownedWings.includes(item.id), equipped: s.wings === item.id, consumable: false };
+      }
+      if (tabId === 'accessories') {
+        return { owned: s.ownedAccessories.includes(item.id), equipped: s.accessory === item.id, consumable: false };
+      }
+      if (tabId === 'books') {
+        return { owned: s.ownedBooks.includes(item.id), equipped: false, consumable: false };
+      }
+      if (tabId === 'craft') {
+        const cr = s.crafting || G.Data.createDefaultCrafting();
+        const hasRecipe = cr.unlockedRecipes.includes(item.id);
+        const hasGem = cr.ownedGems.includes(item.gemId);
+        const crafted = cr.craftedItems.includes(item.id);
+        const eq = (item.slot === 'outfits' && s.outfit === item.itemId)
+          || (item.slot === 'wings' && s.wings === item.itemId)
+          || (item.slot === 'accessories' && s.accessory === item.itemId);
+        return { owned: crafted, equipped: eq, consumable: false, hasRecipe, hasGem, canCraft: !crafted && hasRecipe && hasGem };
+      }
+      if (item.type === 'ammo_weapon') {
+        const count = item.id === 'star_gun' ? s.starAmmo : s.arrows;
+        return { owned: false, equipped: s.weapon === item.id && count > 0, consumable: true, count };
+      }
+      const count = s.medkits;
+      return { owned: false, equipped: false, consumable: true, count };
+    },
+    buildOrderedSections() {
+      const tabId = SHOP_TABS[this.tabIdx].id;
+      const rawItems = this.getItemsForTab();
+      const unowned = [];
+      const owned = [];
+      rawItems.forEach((item) => {
+        const st = this.getItemStatus(tabId, item);
+        if (st.owned) owned.push({ item, st });
+        else unowned.push({ item, st });
+      });
+      if (tabId === 'craft') {
+        // Sort uncrafted recipes so ready-to-craft bubble to top, then recipe-owned, then locked!
+        const rank = (e) => (e.st.canCraft ? 0 : e.st.hasRecipe ? 1 : e.st.hasGem ? 2 : 3);
+        unowned.sort((a, b) => rank(a) - rank(b));
+      }
+      // Combined navigation order: Shop Display Shelf first, then Owned Shelf below!
+      const ordered = [];
+      unowned.forEach((e) => { e.navIdx = ordered.length; ordered.push(e); });
+      owned.forEach((e) => { e.navIdx = ordered.length; ordered.push(e); });
+      this.orderedEntries = ordered;
+      return { tabId, unowned, owned, ordered };
+    },
+    getSelectedEntry() {
+      if (!this.orderedEntries.length) this.buildOrderedSections();
+      return this.orderedEntries[this.selIdx] || this.orderedEntries[0];
+    },
+    buyOrEquip() {
+      const tabId = SHOP_TABS[this.tabIdx].id;
+      const entry = this.getSelectedEntry();
+      if (!entry) return;
+      const { item, st } = entry;
+      const s = G.state;
+
+      // Equip if already owned!
+      if (st.owned) {
+        if (tabId === 'outfits') s.outfit = item.id;
+        else if (tabId === 'wings') s.wings = item.id;
+        else if (tabId === 'accessories') s.accessory = item.id;
+        else if (tabId === 'craft') {
+          if (item.slot === 'outfits') s.outfit = item.itemId;
+          else if (item.slot === 'wings') s.wings = item.itemId;
+          else if (item.slot === 'accessories') s.accessory = item.itemId;
+        }
+        else if (tabId === 'gear' && item.type === 'weapon') s.weapon = item.id;
+        else if (tabId === 'books') {
+          this.reactionExpr = 'aha';
+          this.reactionTimer = 2.6;
+          this.reactionText = item.ahaLine;
+          G.Audio.sfx.bookAha();
+          this.renderOverlay();
+          return;
+        }
+        G.Data.saveState(s);
+        G.UI.updateHUD();
+        G.Audio.sfx.uiOk();
+        this.reactionExpr = item.id === 'phone' ? 'phone' : 'excited';
+        this.reactionTimer = 2.2;
+        this.reactionText = `짜잔! '${item.name}' 착용 완료! ✨`;
+        this.renderOverlay();
+        return;
+      }
+
+      // Free Treasure Workshop Crafting! (Permanent World Gem is NEVER consumed!)
+      if (tabId === 'craft') {
+        const gem = G.Data.WORLD_GEMS.find((g) => g.id === item.gemId);
+        if (!st.hasRecipe) {
+          G.UI.toast(`📜 '${item.name}' 레시피가 아직 없어요! 모험 후 커다란 뽑기에서 뽑아보세요!`);
+          G.Audio.sfx.error();
+          return;
+        }
+        if (!st.hasGem) {
+          G.UI.toast(`🔒 ${gem ? `${gem.world}세계 수문장에게 「${gem.emoji} ${gem.name}」` : '보물 재료'}를 먼저 받아오세요!`);
+          G.Audio.sfx.error();
+          return;
+        }
+        if (!s.crafting.craftedItems.includes(item.id)) s.crafting.craftedItems.push(item.id);
+        if (item.slot === 'outfits') {
+          if (!s.ownedOutfits.includes(item.itemId)) s.ownedOutfits.push(item.itemId);
+          s.outfit = item.itemId;
+        } else if (item.slot === 'wings') {
+          if (!s.ownedWings.includes(item.itemId)) s.ownedWings.push(item.itemId);
+          s.wings = item.itemId;
+        } else if (item.slot === 'accessories') {
+          if (!s.ownedAccessories.includes(item.itemId)) s.ownedAccessories.push(item.itemId);
+          s.accessory = item.itemId;
+        }
+        G.Data.saveState(s, { manual: true });
+        G.UI.updateHUD();
+        G.Audio.sfx.craftDone();
+        G.Input.vibrate(220, 0.4, 0.6);
+        this.reactionExpr = 'cheer';
+        this.reactionTimer = 3.0;
+        this.reactionText = `우와!! 「${item.emoji} ${item.name}」 완성! (${gem ? gem.name : '보물'}은 안 사라졌어요!) ✨`;
+        G.UI.toast(`🔨 「${item.emoji} ${item.name}」 제작 완료 & 바로 착용! 보물 재료는 계속 쓸 수 있어요! ✨`);
+        this.renderOverlay();
+        const newIdx = this.orderedEntries.findIndex((e) => e.item.id === item.id);
+        if (newIdx >= 0 && newIdx !== this.selIdx) {
+          this.selIdx = newIdx;
+          this.renderOverlay();
+        }
+        return;
+      }
+
+      // Theme world-clear & sequential book checks!
+      if (tabId === 'books') {
+        if (item.requiredWorld > 0 && !G.Data.isWorldCleared(s, item.requiredWorld)) {
+          G.UI.toast(`🔒 ${item.requiredLabel}! 보물찾기 모험에서 해당 테마를 클리어해 보세요!`);
+          G.Audio.sfx.error();
+          return;
+        }
+        if (item.level > s.smartLevel + 1) {
+          G.UI.toast(`📘 먼저 Lv.${s.smartLevel + 1} 책부터 읽으면 순서대로 더 똑똑해져요!`);
+          G.Audio.sfx.error();
+          return;
+        }
+      }
+
+      // Money check
+      if (s.money < item.price) {
+        G.UI.toast(`🪙 돈이 ${item.price - s.money}원 더 필요해요! 보물찾기 모험에서 모아볼까요?`);
+        G.Audio.sfx.error();
+        return;
+      }
+
+      s.money -= item.price;
+
+      if (tabId === 'outfits') {
+        s.ownedOutfits.push(item.id);
+        s.outfit = item.id;
+        this.reactionExpr = 'cheer';
+        this.reactionTimer = 2.6;
+        this.reactionText = `우와!! '${item.name}' 너무 예뻐!! ✨`;
+        G.Audio.sfx.buy();
+      } else if (tabId === 'wings') {
+        s.ownedWings.push(item.id);
+        s.wings = item.id;
+        this.reactionExpr = 'excited';
+        this.reactionTimer = 2.6;
+        this.reactionText = `와아! '${item.name}'로 하늘을 날 것 같아! 🪽`;
+        G.Audio.sfx.buy();
+      } else if (tabId === 'accessories') {
+        s.ownedAccessories.push(item.id);
+        s.accessory = item.id;
+        this.reactionExpr = item.id === 'phone' ? 'phone' : 'excited';
+        this.reactionTimer = 2.6;
+        this.reactionText = item.id === 'phone'
+          ? '찰칵! 반짝 스마트폰 너무 좋아! 📱♡'
+          : `짜잔! '${item.name}' 딱 어울려! ✨`;
+        if (item.id === 'phone') G.Audio.sfx.camera();
+        else G.Audio.sfx.buy();
+      } else if (tabId === 'books') {
+        s.ownedBooks.push(item.id);
+        s.smartLevel = Math.max(s.smartLevel, item.level);
+        s.showSmartGear = true;
+        s.maxEnergy += item.energyBonus;
+        s.energy = Math.min(s.maxEnergy, s.energy + item.energyBonus);
+        this.reactionExpr = 'aha';
+        this.reactionTimer = 3.5;
+        this.reactionText = item.ahaLine;
+        G.Audio.sfx.bookAha();
+        G.Input.vibrate(180, 0.3, 0.5);
+        G.UI.toast(`💡 지식 Lv.${s.smartLevel}! 최대 에너지 +${item.energyBonus} (${s.maxEnergy})`);
+      } else if (tabId === 'gear') {
+        if (item.id === 'star_gun') {
+          s.starAmmo += item.ammoPerBuy || 14;
+          s.weapon = 'star_gun';
+          this.reactionExpr = 'cheer';
+          this.reactionTimer = 2.5;
+          this.reactionText = `별빛 물총 14발 장착 완료! (현재 ${s.starAmmo}발) 🔫✨`;
+          G.Audio.sfx.buy();
+        } else if (item.id === 'bow') {
+          s.arrows += item.ammoPerBuy || 14;
+          s.weapon = 'bow';
+          this.reactionExpr = 'cheer';
+          this.reactionTimer = 2.5;
+          this.reactionText = `하트 활 + 반짝 화살 14발 장착! (현재 ${s.arrows}발) 🏹✨`;
+          G.Audio.sfx.buy();
+        } else if (item.id === 'medkit') {
+          s.medkits += 1;
+          this.reactionExpr = 'excited';
+          this.reactionTimer = 2.0;
+          this.reactionText = `구급상자 챙겼어요! (현재 ${s.medkits}개) 🧰`;
+          G.Audio.sfx.buy();
+        }
+      }
+
+      G.Data.saveState(s);
+      G.UI.updateHUD();
+      // Keep selection focused cleanly on the next available item or same item
+      this.renderOverlay();
+      const newIdx = this.orderedEntries.findIndex((e) => e.item.id === item.id);
+      if (newIdx >= 0 && newIdx !== this.selIdx) {
+        this.selIdx = newIdx;
+        this.renderOverlay();
+      }
+    },
+    renderTileHtml(entry, tabId) {
+      const { item, st, navIdx } = entry;
+      const worldLocked = tabId === 'books' && !st.owned && item.requiredWorld > 0 && !G.Data.isWorldCleared(G.state, item.requiredWorld);
+      const isBookLocked = tabId === 'books' && !st.owned && !worldLocked && item.level > G.state.smartLevel + 1;
+      const canBuy = tabId === 'craft'
+        ? !!st.canCraft
+        : (!st.owned && G.state.money >= item.price && !worldLocked && !isBookLocked);
+      const cls = ['shelf-tile'];
+      if (navIdx === this.selIdx) cls.push('selected');
+      if (st.equipped) cls.push('state-equipped');
+      else if (st.owned) cls.push('state-owned');
+      else if (canBuy) cls.push('state-canbuy');
+      else cls.push('state-locked');
+
+      let tagHtml = '';
+      if (tabId === 'craft') {
+        const gem = G.Data.WORLD_GEMS.find((g) => g.id === item.gemId);
+        if (st.equipped) {
+          tagHtml = '<span class="tile-tag tag-equipped">★ 착용 중</span>';
+        } else if (st.owned) {
+          tagHtml = '<span class="tile-tag tag-owned">✓ 제작 완료</span>';
+        } else if (st.canCraft) {
+          tagHtml = '<span class="tile-tag tag-craft">🔨 무료 제작!</span>';
+        } else if (!st.hasRecipe) {
+          tagHtml = '<span class="tile-tag tag-locked">❓ 뽑기 레시피</span>';
+        } else {
+          tagHtml = `<span class="tile-tag tag-locked">🔒 ${gem ? `${gem.emoji} ${gem.name}` : '보물'} 필요</span>`;
+        }
+      } else if (st.consumable) {
+        if (st.equipped) {
+          tagHtml = `<span class="tile-tag tag-equipped">★ 장착 · 🪙 ${item.price}원</span>`;
+        } else if (canBuy) {
+          tagHtml = `<span class="tile-tag tag-buy">🪙 ${item.price}원</span>`;
+        } else {
+          tagHtml = `<span class="tile-tag tag-locked">🔒 ${item.price}원</span>`;
+        }
+      } else if (st.equipped) {
+        tagHtml = '<span class="tile-tag tag-equipped">★ 착용 중</span>';
+      } else if (st.owned) {
+        tagHtml = `<span class="tile-tag tag-owned">${tabId === 'books' ? '✓ 읽음' : '✓ 보유'}</span>`;
+      } else if (worldLocked) {
+        tagHtml = `<span class="tile-tag tag-locked">🔒 ${item.requiredLabel}</span>`;
+      } else if (isBookLocked) {
+        tagHtml = `<span class="tile-tag tag-locked">🔒 Lv.${item.level - 1} 먼저</span>`;
+      } else if (canBuy) {
+        tagHtml = `<span class="tile-tag tag-buy">🪙 ${item.price}원</span>`;
+      } else {
+        tagHtml = `<span class="tile-tag tag-locked">🔒 ${item.price}원</span>`;
+      }
+
+      const gemMeta = tabId === 'craft' ? G.Data.WORLD_GEMS.find((g) => g.id === item.gemId) : null;
+      const qtyHtml = st.consumable
+        ? `<span class="tile-qty">보유 ${st.count}${item.id === 'medkit' ? '개' : '발'}</span>`
+        : gemMeta
+          ? `<span class="tile-qty">${gemMeta.emoji}</span>`
+          : '';
+
+      return `
+        <button class="${cls.join(' ')}" data-nav-idx="${navIdx}" type="button">
+          <div class="tile-top-row">${tagHtml}${qtyHtml}</div>
+          <canvas class="tile-thumb" id="shop-thumb-${navIdx}" width="160" height="120"></canvas>
+          <div class="tile-name">${item.name}</div>
+        </button>
+      `;
+    },
+    renderOverlay() {
+      const { tabId, unowned, owned, ordered } = this.buildOrderedSections();
+      if (this.selIdx >= ordered.length) this.selIdx = Math.max(0, ordered.length - 1);
+      const selEntry = ordered[this.selIdx];
+      const selItem = selEntry ? selEntry.item : null;
+      const selSt = selEntry ? selEntry.st : null;
+
+      // Action button state in left Fitting Room
+      let actionBtnCls = 'shop-cta-btn cta-buy';
+      let actionBtnTxt = '✕ 구매하기';
+      if (selItem && selSt) {
+        if (tabId === 'craft') {
+          const gem = G.Data.WORLD_GEMS.find((g) => g.id === selItem.gemId);
+          if (selSt.equipped) {
+            actionBtnCls = 'shop-cta-btn cta-equipped';
+            actionBtnTxt = '★ 현재 착용 중이에요';
+          } else if (selSt.owned) {
+            actionBtnCls = 'shop-cta-btn cta-owned';
+            actionBtnTxt = '✨ 바로 갈아입기 (✕)';
+          } else if (selSt.canCraft) {
+            actionBtnCls = 'shop-cta-btn cta-buy';
+            actionBtnTxt = `🔨 ${gem ? gem.emoji : '✨'} 무료로 만들기! (재료 유지 · ✕)`;
+          } else if (!selSt.hasRecipe) {
+            actionBtnCls = 'shop-cta-btn cta-locked';
+            actionBtnTxt = '❓ 뽑기에서 레시피를 뽑아보세요!';
+          } else {
+            actionBtnCls = 'shop-cta-btn cta-locked';
+            actionBtnTxt = `🔒 ${gem ? `${gem.world}세계 수문장 「${gem.emoji} ${gem.name}」` : '보물'} 필요`;
+          }
+        } else if (selSt.consumable) {
+          if (G.state.money >= selItem.price) {
+            actionBtnCls = 'shop-cta-btn cta-buy';
+            actionBtnTxt = selItem.ammoPerBuy
+              ? `🛒 ${selItem.price}원에 +${selItem.ammoPerBuy}발 사기! (✕)`
+              : `🛒 ${selItem.price}원에 사기! (✕)`;
+          } else {
+            actionBtnCls = 'shop-cta-btn cta-locked';
+            actionBtnTxt = `🔒 ${selItem.price - G.state.money}원 더 필요해요`;
+          }
+        } else if (selSt.equipped) {
+          actionBtnCls = 'shop-cta-btn cta-equipped';
+          actionBtnTxt = '★ 현재 착용 중이에요';
+        } else if (selSt.owned) {
+          actionBtnCls = 'shop-cta-btn cta-owned';
+          actionBtnTxt = tabId === 'books' ? '⚡ 진화 완료! (박사책으로 변신!)' : '✨ 바로 갈아입기 (✕)';
+        } else if (tabId === 'books' && selItem.requiredWorld > 0 && !G.Data.isWorldCleared(G.state, selItem.requiredWorld)) {
+          actionBtnCls = 'shop-cta-btn cta-locked';
+          actionBtnTxt = `🔒 ${selItem.requiredLabel}`;
+        } else if (tabId === 'books' && selItem.level > G.state.smartLevel + 1) {
+          actionBtnCls = 'shop-cta-btn cta-locked';
+          actionBtnTxt = `🔒 Lv.${selItem.level - 1} 책부터 읽어요`;
+        } else if (G.state.money >= selItem.price) {
+          actionBtnCls = 'shop-cta-btn cta-buy';
+          actionBtnTxt = `🛒 ${selItem.price}원에 사기! (✕)`;
+        } else {
+          actionBtnCls = 'shop-cta-btn cta-locked';
+          actionBtnTxt = `🔒 ${selItem.price - G.state.money}원 더 필요해요`;
+        }
+      }
+
+      const collectibleCount = ordered.filter((e) => !e.st.consumable).length;
+      const ownedCount = owned.length;
+      const crState = G.state.crafting || G.Data.createDefaultCrafting();
+      const countBadge = tabId === 'gear'
+        ? `🪙 내 돈: ${G.state.money}원`
+        : tabId === 'craft'
+          ? `보물 ${crState.ownedGems.length}/4 · 레시피 ${crState.unlockedRecipes.length}/12 · 완성 ${ownedCount}/12`
+          : `수집 ${ownedCount} / ${collectibleCount} · 🪙 ${G.state.money}원`;
+
+      const gemTrayHtml = tabId === 'craft' ? `
+        <div class="gem-tray">
+          <div class="gem-tray-title">✨ 내 영구 보물 재료 (한 번 얻으면 안 사라져요! 레시피만 있으면 무료 제작!)</div>
+          <div class="gem-chips">
+            ${G.Data.WORLD_GEMS.map((g) => {
+              const has = crState.ownedGems.includes(g.id);
+              return `<span class="gem-chip ${has ? 'owned' : 'locked'}">${g.emoji} ${g.name} ${has ? '✅' : `🔒(${g.world}세계)`}</span>`;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const html = `
+        <div class="ui-card shop-card">
+          <div class="ui-header">
+            <div class="ui-title">🛍️ 달수 상점 <span class="shop-count-pill">${countBadge}</span></div>
+            <div class="ui-tabs">
+              ${SHOP_TABS.map((tb, i) => `
+                <button class="ui-tab ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
+              `).join('')}
+            </div>
+            <button class="ui-close-btn" id="shop-close" type="button">○ 나가기</button>
+          </div>
+          <div class="ui-body shop-body">
+            <div class="preview-pane shop-preview">
+              <div class="preview-stage-title">${tabId === 'gear' ? '⛰️ 동굴 실전 미리보기 ⛰️' : tabId === 'books' ? '⚡ 슈퍼 박사 진화 미리보기 ⚡' : tabId === 'craft' ? '🔨 보물 공방 무료 제작 🔨' : '✨ 달수 피팅룸 ✨'}</div>
+              <canvas id="shop-preview-canvas" width="260" height="210"></canvas>
+              <div class="preview-detail-box">
+                <div class="preview-item-title">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
+                <div id="shop-preview-caption" class="preview-item-desc">
+                  ${this.reactionTimer > 0 && this.reactionText ? this.reactionText : (selItem ? selItem.desc : '')}
+                </div>
+              </div>
+              <button id="shop-buy-btn" class="${actionBtnCls}" type="button">${actionBtnTxt}</button>
+            </div>
+
+            <div class="shelf-scroll">
+              ${gemTrayHtml}
+              <div class="shelf-section">
+                <div class="shelf-section-head head-new">
+                  <span>${tabId === 'craft' ? '🔨 보물 제작 레시피 (뽑기에서 획득!)' : '🛍️ 상점 진열대 (새 상품)'}</span>
+                  <span class="shelf-sub-count">${unowned.length}개</span>
+                </div>
+                ${unowned.length > 0 ? `
+                  <div class="shelf-grid">
+                    ${unowned.map((e) => this.renderTileHtml(e, tabId)).join('')}
+                  </div>
+                ` : `
+                  <div class="shelf-all-done">🎉 이 코너의 상품을 모두 완성했어요! 최고예요! ✨</div>
+                `}
+              </div>
+
+              ${owned.length > 0 ? `
+                <div class="shelf-section">
+                  <div class="shelf-section-head head-owned">
+                    <span>${tabId === 'craft' ? '✅ 완성한 보물 아이템 (누르면 바로 착용!)' : '✅ 내가 가진 상품 (누르면 바로 착용!)'}</span>
+                    <span class="shelf-sub-count">${owned.length}개 보유</span>
+                  </div>
+                  <div class="shelf-grid">
+                    ${owned.map((e) => this.renderTileHtml(e, tabId)).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+      G.UI.showOverlay(html);
+      this.previewCanvas = document.getElementById('shop-preview-canvas');
+      this.previewCtx = this.previewCanvas ? this.previewCanvas.getContext('2d') : null;
+
+      // Render crisp miniature illustrations onto each shelf tile!
+      ordered.forEach((e) => {
+        const cv = document.getElementById(`shop-thumb-${e.navIdx}`);
+        if (cv) {
+          if (tabId === 'craft') {
+            const meta = G.Data.getCraftItemMeta(e.item) || { id: e.item.itemId, emoji: e.item.emoji };
+            G.Art.drawShopThumb(cv.getContext('2d'), e.item.slot, meta, this.time);
+          } else {
+            G.Art.drawShopThumb(cv.getContext('2d'), tabId, e.item, this.time);
+          }
+        }
+      });
+
+      document.getElementById('shop-close').onclick = () => {
+        G.Audio.sfx.uiBack();
+        G.switchScene('village', { spawnAt: 'shop' });
+      };
+      const buyBtn = document.getElementById('shop-buy-btn');
+      if (buyBtn) buyBtn.onclick = () => this.buyOrEquip();
+
+      document.querySelectorAll('.ui-tab[data-tab]').forEach((btn) => {
+        btn.onclick = () => {
+          this.tabIdx = Number(btn.dataset.tab);
+          this.selIdx = 0;
+          this.reactionTimer = 0;
+          G.Audio.sfx.uiMove();
+          this.renderOverlay();
+        };
+      });
+
+      document.querySelectorAll('.shelf-tile[data-nav-idx]').forEach((tile) => {
+        tile.onclick = () => {
+          const idx = Number(tile.dataset.navIdx);
+          if (this.selIdx === idx) {
+            this.buyOrEquip();
+          } else {
+            this.selIdx = idx;
+            this.reactionTimer = 0;
+            G.Audio.sfx.uiMove();
+            this.renderOverlay();
+          }
+        };
+      });
+
+      const activeTile = document.querySelector('.shelf-tile.selected');
+      if (activeTile) activeTile.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    },
+    moveSelection(dir) {
+      const total = this.orderedEntries.length;
+      if (total <= 1) return;
+      const next = navigateShelf2D(this.selIdx, dir, total);
+      if (next !== this.selIdx) {
+        this.selIdx = next;
+        this.reactionTimer = 0;
+        G.Audio.sfx.uiMove();
+        this.renderOverlay();
+      }
+    },
+    update(dt) {
+      this.time += dt;
+      if (this.reactionTimer > 0) this.reactionTimer -= dt;
+
+      if (G.Input.justPressed.prevTab) {
+        this.tabIdx = (this.tabIdx - 1 + SHOP_TABS.length) % SHOP_TABS.length;
+        this.selIdx = 0;
+        this.reactionTimer = 0;
+        G.Audio.sfx.uiMove();
+        this.renderOverlay();
+      } else if (G.Input.justPressed.nextTab) {
+        this.tabIdx = (this.tabIdx + 1) % SHOP_TABS.length;
+        this.selIdx = 0;
+        this.reactionTimer = 0;
+        G.Audio.sfx.uiMove();
+        this.renderOverlay();
+      } else if (G.Input.menuDir.left) {
+        this.moveSelection('left');
+      } else if (G.Input.menuDir.right) {
+        this.moveSelection('right');
+      } else if (G.Input.menuDir.down) {
+        this.moveSelection('down');
+      } else if (G.Input.menuDir.up) {
+        this.moveSelection('up');
+      } else if (G.Input.justPressed.confirm) {
+        this.buyOrEquip();
+      } else if (G.Input.justPressed.cancel) {
+        G.Audio.sfx.uiBack();
+        G.switchScene('village', { spawnAt: 'shop' });
+      }
+    },
+    draw(ctx) {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#fce7f3');
+      g.addColorStop(1, '#fef9c3');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      if (this.previewCtx) {
+        const pctx = this.previewCtx;
+        const tabId = SHOP_TABS[this.tabIdx].id;
+        const entry = this.getSelectedEntry();
+        const item = entry ? entry.item : null;
+
+        // Live Animated Cave Shooting / Healing Demo when previewing Gear (Star Gun, Bow, Arrows, Medkit)!
+        if (tabId === 'gear' && item) {
+          G.Art.drawGearCaveDemo(pctx, item.id, this.time, G.state);
+          return;
+        }
+        // Live Animated Super Professor Evolution Demo when previewing Books (Lv.1 ~ Lv.5)!
+        if (tabId === 'books' && item) {
+          G.Art.drawBookSuperDemo(pctx, item.level, this.time, G.state);
+          return;
+        }
+
+        pctx.clearRect(0, 0, pctx.canvas.width, pctx.canvas.height);
+        const previewOpts = {
+          time: this.time,
+          scale: 1.44,
+          facing: 1,
+          expression: this.reactionTimer > 0 ? this.reactionExpr : 'happy',
+          showWeapon: false
+        };
+        if (item) {
+          if (tabId === 'outfits') previewOpts.outfit = item.id;
+          else if (tabId === 'wings') previewOpts.wings = item.id;
+          else if (tabId === 'accessories') {
+            previewOpts.accessory = item.id;
+            if (item.id === 'phone' && this.reactionTimer <= 0) previewOpts.expression = 'phone';
+          } else if (tabId === 'craft') {
+            if (item.slot === 'outfits') previewOpts.outfit = item.itemId;
+            else if (item.slot === 'wings') previewOpts.wings = item.itemId;
+            else if (item.slot === 'accessories') previewOpts.accessory = item.itemId;
+          }
+        }
+        G.Art.drawDalsu(pctx, pctx.canvas.width / 2, 186, previewOpts);
+      }
+    }
+  };
+
+  /* =====================================================================
+   * 5. WARDROBE / DRESS-UP ROOM (꾸미기 거울 — 2D 상하좌우 + 미니 일러스트!)
+   * ===================================================================== */
+  const WARDROBE_TABS = [
+    { id: 'outfits', label: '👗 내 옷장' },
+    { id: 'wings', label: '🪽 내 날개' },
+    { id: 'accessories', label: '📱 내 악세서리' },
+    { id: 'weapons', label: '🔫 내 무기' }
+  ];
+
+  const WardrobeScene = {
+    time: 0,
+    tabIdx: 0,
+    selIdx: 0,
+    poseIdx: 0,
+    poses: [
+      { expr: 'happy', line: '윙크 달수! 어때요? >ω•' },
+      { expr: 'phone', line: '찰칵! 셀카 타임! 📱♡' },
+      { expr: 'aha', line: '아하!! 똑똑한 박사님 포즈! 💡' },
+      { expr: 'cheer', line: '만세!! 오늘 코디 최고! ✨' }
+    ],
+    previewCtx: null,
+    enter() {
+      this.time = 0;
+      this.tabIdx = 0;
+      this.selIdx = 0;
+      this.poseIdx = 0;
+      G.Audio.playBgm('shop');
+      this.renderOverlay();
+      G.UI.setHints([
+        { badge: 'L1/R1', cls: 'ds-dpad', label: '탭 전환 (Q/E)' },
+        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '상하좌우 선택' },
+        { badge: '✕', cls: 'ds-x', label: '갈아입기 (Enter/터치)' },
+        { badge: '□', cls: 'ds-sq', label: '포즈 바꾸기 (X)' },
+        { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
+      ]);
+    },
+    getOwnedItems() {
+      const id = WARDROBE_TABS[this.tabIdx].id;
+      const s = G.state;
+      if (id === 'outfits') return G.Data.OUTFITS.filter((o) => s.ownedOutfits.includes(o.id));
+      if (id === 'wings') return G.Data.WINGS.filter((w) => s.ownedWings.includes(w.id));
+      if (id === 'accessories') return G.Data.ACCESSORIES.filter((a) => s.ownedAccessories.includes(a.id));
+      const list = [
+        { id: 'weapon_none', name: '무기 내려놓기', emoji: '🙌', desc: '맨손으로 동굴 탐험!' }
+      ];
+      if (s.starAmmo > 0) {
+        list.push({ id: 'star_gun', name: `별빛 물총 (${s.starAmmo}발)`, emoji: '🔫', desc: `남은 별탄 ${s.starAmmo}발! 동굴·스키에서 □ 버튼으로 발사!` });
+      }
+      if (s.arrows > 0) {
+        list.push({ id: 'bow', name: `하트 활 (${s.arrows}발)`, emoji: '🏹', desc: `남은 하트 화살 ${s.arrows}발! 동굴·스키에서 □ 버튼으로 발사!` });
+      }
+      return list;
+    },
+    applySelected() {
+      const tabId = WARDROBE_TABS[this.tabIdx].id;
+      const items = this.getOwnedItems();
+      const item = items[this.selIdx];
+      if (!item) return;
+      const s = G.state;
+      if (tabId === 'outfits') s.outfit = item.id;
+      else if (tabId === 'wings') s.wings = item.id;
+      else if (tabId === 'accessories') s.accessory = item.id;
+      else if (tabId === 'weapons') {
+        if (item.id === 'toggle_smart') s.showSmartGear = !s.showSmartGear;
+        else if (item.id === 'weapon_none') s.weapon = 'none';
+        else s.weapon = item.id;
+      }
+      G.Data.saveState(s);
+      G.UI.updateHUD();
+      G.Audio.sfx.uiOk();
+      this.renderOverlay();
+    },
+    nextPose() {
+      this.poseIdx = (this.poseIdx + 1) % this.poses.length;
+      const p = this.poses[this.poseIdx];
+      if (p.expr === 'phone') G.Audio.sfx.camera();
+      else if (p.expr === 'aha') G.Audio.sfx.bookAha();
+      else G.Audio.sfx.jump();
+      const cap = document.getElementById('wardrobe-caption');
+      if (cap) cap.textContent = p.line;
+    },
+    renderOverlay() {
+      const tabId = WARDROBE_TABS[this.tabIdx].id;
+      const items = this.getOwnedItems();
+      if (this.selIdx >= items.length) this.selIdx = 0;
+      const s = G.state;
+      const selItem = items[this.selIdx];
+
+      const html = `
+        <div class="ui-card shop-card">
+          <div class="ui-header">
+            <div class="ui-title">✨ 달수의 꾸미기 거울</div>
+            <div class="ui-tabs">
+              ${WARDROBE_TABS.map((tb, i) => `
+                <button class="ui-tab ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
+              `).join('')}
+            </div>
+            <button class="ui-close-btn" id="wardrobe-close" type="button">○ 나가기</button>
+          </div>
+          <div class="ui-body shop-body">
+            <div class="preview-pane shop-preview">
+              <button id="btn-pose" class="shop-cta-btn cta-buy" type="button">📸 포즈 바꾸기 (□)</button>
+              <canvas id="wardrobe-preview-canvas" width="260" height="210"></canvas>
+              <div class="preview-detail-box">
+                <div class="preview-item-title">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
+                <div id="wardrobe-caption" class="preview-item-desc">${this.poses[this.poseIdx].line}</div>
+              </div>
+            </div>
+            <div class="shelf-scroll">
+              <div class="shelf-section">
+                <div class="shelf-section-head head-owned">
+                  <span>✨ 내가 보유한 아이템</span>
+                  <span class="shelf-sub-count">${items.length}개</span>
+                </div>
+                <div class="shelf-grid">
+                  ${items.map((item, i) => {
+                    let eq = false;
+                    if (tabId === 'outfits') eq = s.outfit === item.id;
+                    else if (tabId === 'wings') eq = s.wings === item.id;
+                    else if (tabId === 'accessories') eq = s.accessory === item.id;
+                    else if (item.id === 'weapon_none') eq = s.weapon === 'none';
+                    else if (item.id === 'toggle_smart') eq = s.showSmartGear;
+                    else eq = s.weapon === item.id;
+                    return `
+                      <button class="shelf-tile ${i === this.selIdx ? 'selected' : ''} ${eq ? 'state-equipped' : 'state-owned'}" data-nav-idx="${i}" type="button">
+                        <div class="tile-top-row">
+                          <span class="tile-tag ${eq ? 'tag-equipped' : 'tag-owned'}">${eq ? '★ 착용 중' : '✓ 보유'}</span>
+                        </div>
+                        <canvas class="tile-thumb" id="wardrobe-thumb-${i}" width="160" height="120"></canvas>
+                        <div class="tile-name">${item.name}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      G.UI.showOverlay(html);
+      const cv = document.getElementById('wardrobe-preview-canvas');
+      this.previewCtx = cv ? cv.getContext('2d') : null;
+
+      const thumbTab = tabId === 'weapons' ? 'gear' : tabId;
+      items.forEach((item, i) => {
+        const tcv = document.getElementById(`wardrobe-thumb-${i}`);
+        if (tcv) G.Art.drawShopThumb(tcv.getContext('2d'), thumbTab, item, this.time);
+      });
+
+      document.getElementById('wardrobe-close').onclick = () => {
+        G.Audio.sfx.uiBack();
+        G.switchScene('home', { fromWardrobe: true });
+      };
+      document.getElementById('btn-pose').onclick = () => this.nextPose();
+      document.querySelectorAll('.ui-tab[data-tab]').forEach((btn) => {
+        btn.onclick = () => {
+          this.tabIdx = Number(btn.dataset.tab);
+          this.selIdx = 0;
+          G.Audio.sfx.uiMove();
+          this.renderOverlay();
+        };
+      });
+      document.querySelectorAll('.shelf-tile[data-nav-idx]').forEach((card) => {
+        card.onclick = () => {
+          this.selIdx = Number(card.dataset.navIdx);
+          this.applySelected();
+        };
+      });
+      const activeTile = document.querySelector('.shelf-tile.selected');
+      if (activeTile) activeTile.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    },
+    moveSelection(dir) {
+      const items = this.getOwnedItems();
+      if (items.length <= 1) return;
+      const next = navigateShelf2D(this.selIdx, dir, items.length);
+      if (next !== this.selIdx) {
+        this.selIdx = next;
+        G.Audio.sfx.uiMove();
+        this.renderOverlay();
+      }
+    },
+    update(dt) {
+      this.time += dt;
+      if (G.Input.justPressed.prevTab) {
+        this.tabIdx = (this.tabIdx - 1 + WARDROBE_TABS.length) % WARDROBE_TABS.length;
+        this.selIdx = 0;
+        G.Audio.sfx.uiMove();
+        this.renderOverlay();
+      } else if (G.Input.justPressed.nextTab) {
+        this.tabIdx = (this.tabIdx + 1) % WARDROBE_TABS.length;
+        this.selIdx = 0;
+        G.Audio.sfx.uiMove();
+        this.renderOverlay();
+      } else if (G.Input.menuDir.left) {
+        this.moveSelection('left');
+      } else if (G.Input.menuDir.right) {
+        this.moveSelection('right');
+      } else if (G.Input.menuDir.down) {
+        this.moveSelection('down');
+      } else if (G.Input.menuDir.up) {
+        this.moveSelection('up');
+      } else if (G.Input.justPressed.confirm) {
+        this.applySelected();
+      } else if (G.Input.justPressed.action) {
+        this.nextPose();
+      } else if (G.Input.justPressed.cancel || G.Input.justPressed.special) {
+        G.Audio.sfx.uiBack();
+        G.switchScene('home', { fromWardrobe: true });
+      }
+    },
+    draw(ctx) {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#e0e7ff');
+      g.addColorStop(1, '#fce7f3');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      if (this.previewCtx) {
+        const pctx = this.previewCtx;
+        pctx.clearRect(0, 0, pctx.canvas.width, pctx.canvas.height);
+        const curExpr = this.poses[this.poseIdx].expr;
+        const isSuperPose = curExpr === 'aha';
+        G.Art.drawDalsu(pctx, pctx.canvas.width / 2, 186, {
+          time: this.time,
+          scale: 1.48,
+          facing: 1,
+          expression: curExpr,
+          superMode: isSuperPose && G.state.smartLevel > 0,
+          superLevel: Math.max(1, G.state.smartLevel),
+          forceSmartGear: isSuperPose,
+          showWeapon: !isSuperPose && G.state.weapon !== 'none'
+        });
+      }
+    }
+  };
+
+  G.Scenes = G.Scenes || {};
+  G.Scenes.title = TitleScene;
+  G.Scenes.village = VillageScene;
+  G.Scenes.hospital = HospitalScene;
+  G.Scenes.shop = ShopScene;
+  G.Scenes.wardrobe = WardrobeScene;
+})(window.DalsuGame);
