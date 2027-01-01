@@ -15,7 +15,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.UI.setHints([
         { badge: '◀▶', cls: 'ds-dpad', label: '난이도 선택 (🌱쉬움/⭐보통/🔥도전)' },
         { badge: '✕', cls: 'ds-x', label: '이어하기 / 시작 (Enter / 터치)' },
-        { badge: '△', cls: 'ds-tri', label: '저장 슬롯 선택 (C)' }
+        { badge: '△', cls: 'ds-tri', label: '저장 불러오기 (C)' }
       ]);
     },
     cycleDifficulty(delta) {
@@ -344,7 +344,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#1e293b';
       ctx.font = '900 22px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-      ctx.fillText('💾 저장 슬롯 (△)', 0, 8);
+      ctx.fillText('💾 저장 불러오기 (△)', 0, 8);
       ctx.restore();
 
       // Official Release Version Pill Badge on Main Title Screen (bottom-right!)
@@ -371,7 +371,7 @@ window.DalsuGame = window.DalsuGame || {};
   const VILLAGE_W = 2100;
   const LANDMARKS = [
     { id: 'interior', x: 240, short: '🛋️ 인테리어', label: '인테리어 가게', sub: '상담실 & 방 확장·꾸미기', action: () => G.switchScene('interior') },
-    { id: 'home', x: 620, short: '🏡 집', label: '달수의 집', sub: '2D 멀티 방 & 내 옷장', action: () => G.switchScene('home') },
+    { id: 'home', x: 620, short: '🏡 집', label: '달수의 집', sub: '우리 집 & 내 옷장', action: () => G.switchScene('home') },
     { id: 'cave', x: 1040, short: '🗺️ 보물모험', label: '보물찾기 모험', sub: '동굴·산·얼음·바다!', action: () => G.switchScene('worldmap') },
     { id: 'shop', x: 1420, short: '🛍️ 상점', label: '상점', sub: '옷·날개·책·반려펫·뽑기', action: () => G.switchScene('shop') },
     { id: 'hospital', x: 1790, short: '🏥 병원', label: '병원 +', sub: '치료 & 간호방 요리', action: () => G.switchScene('hospital') }
@@ -883,7 +883,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fill(); ctx.stroke();
       ctx.restore();
 
-      // ---- LANDMARK 2: DALSU'S HOUSE (🏡 달수의 집 — 2D 멀티 방 & 내 옷장!) ----
+      // ---- LANDMARK 2: DALSU'S HOUSE (🏡 달수의 집 — 우리 집 & 내 옷장!) ----
       ctx.save();
       ctx.translate(620, 548);
       ctx.strokeStyle = '#334155';
@@ -918,7 +918,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = '#be185d';
       ctx.font = '900 15.5px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(hRep ? `🏡 달수의 집 ${hRep.rank.emoji}Lv.${hRep.rank.lv} (${unlockedRoomCnt}룸)` : '🏡 달수의 집', 0, -260);
+      ctx.fillText(hRep ? `🏡 달수의 집 ${hRep.rank.emoji}Lv.${hRep.rank.lv} (방 ${unlockedRoomCnt}개)` : '🏡 달수의 집', 0, -260);
       // Flower windows & cozy front door
       ctx.fillStyle = '#bae6fd';
       G.Art.drawRoundedRect(ctx, -86, -124, 50, 44, 10); ctx.fill(); ctx.stroke();
@@ -2187,7 +2187,7 @@ window.DalsuGame = window.DalsuGame || {};
           </div>
           <div class="ui-body shop-body">
             <div class="preview-pane shop-preview">
-              <div class="preview-stage-title">${tabId === 'gear' ? '⛰️ 동굴 실전 미리보기 ⛰️' : tabId === 'books' ? '⚡ 슈퍼 박사 진화 미리보기 ⚡' : tabId === 'pets' ? '🐾 귀여운 반려 펫 친구 🐾' : tabId === 'gold_gacha' ? '🎰 황금 럭키 캡슐 머신 🎰' : tabId === 'craft' ? '🔨 보물 공방 무료 제작 🔨' : '✨ 달수 피팅룸 ✨'}</div>
+              <div class="preview-stage-title">${tabId === 'gear' ? '⛰️ 동굴에서 써보기 ⛰️' : tabId === 'books' ? '⚡ 슈퍼 박사 변신 보기 ⚡' : tabId === 'pets' ? '🐾 귀여운 반려 펫 친구 🐾' : tabId === 'gold_gacha' ? '🎰 황금 럭키 뽑기 🎰' : tabId === 'craft' ? '🔨 보물 공방 무료 제작 🔨' : '✨ 달수 입어보기 ✨'}</div>
               <canvas id="shop-preview-canvas" class="preview-canvas-dalsu" width="260" height="210"></canvas>
               <div class="preview-meta-col">
                 <div class="preview-detail-box">

@@ -2025,7 +2025,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fillStyle = '#fde047';
     ctx.font = '900 12px "Malgun Gothic", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('● 동굴 실전 미리보기', 20, 24);
+    ctx.fillText('● 동굴에서 써보기!', 20, 24);
 
     if (itemId === 'medkit') {
       // Animated First-Aid Kit Healing Demo inside Cave!
@@ -2693,7 +2693,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fillStyle = '#fde047';
     ctx.font = '900 12px "Malgun Gothic", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`⚡ 슈퍼 박사 Lv.${bookLevel} 미리보기`, 16, 24);
+    ctx.fillText(`⚡ 슈퍼 박사 Lv.${bookLevel} 변신!`, 16, 24);
 
     const loop = time % 2.1;
     const monsterX = 212 - Math.min(1, loop / 1.1) * 26;

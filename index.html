@@ -15,54 +15,42 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="icons/dalsu-icon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2" />
-  <link rel="stylesheet" href="css/style.css?v=1.1" />
+  <link rel="stylesheet" href="css/style.css?v=1.2" />
 </head>
 <body>
   <div id="app">
     <div id="stage-wrap">
       <canvas id="game-canvas" width="1280" height="720"></canvas>
 
-      <!-- Top-Left HUD (matches Jia's drawing #1: 돈 & 에너지 풀/15) -->
+      <!-- Top-Left Slim Single-Row HUD (matches Jia's drawing #1: 돈 & 에너지) -->
       <div id="hud-top-left" class="hud-panel">
-        <div class="hud-money">
-          <span class="coin-dot">🪙</span>
-          <span class="hud-label">돈</span>
-          <span id="hud-money-val" class="hud-value">0</span>
-        </div>
-        <div class="hud-energy">
-          <span class="hud-label">에너지</span>
-          <div class="energy-bar-wrap">
-            <canvas id="hud-energy-canvas" class="energy-bar-canvas" width="118" height="16"></canvas>
-            <div id="hud-energy-fill" class="energy-bar-fill hidden"></div>
+        <div class="hud-main-bar">
+          <div class="hud-money">
+            <span class="coin-dot">🪙</span>
+            <span id="hud-money-val" class="hud-value">0</span>
           </div>
-          <div class="energy-badge">
+          <span class="hud-sep" aria-hidden="true"></span>
+          <div class="hud-energy">
+            <span class="hud-label">에너지</span>
+            <div class="energy-bar-wrap">
+              <canvas id="hud-energy-canvas" class="energy-bar-canvas" width="96" height="14"></canvas>
+              <div id="hud-energy-fill" class="energy-bar-fill hidden"></div>
+            </div>
             <span id="hud-energy-state" class="energy-state">풀</span>
             <span id="hud-energy-num" class="energy-num">15/15</span>
           </div>
         </div>
         <div id="hud-extra-row" class="hud-extra-row">
-          <span id="hud-slot-pill" class="mini-pill" title="현재 저장 슬롯">👤 지아</span>
-          <span id="hud-diff-pill" class="mini-pill hidden" title="현재 난이도">🌱 쉬움</span>
-          <span id="hud-smart-pill" class="mini-pill" title="지식 레벨">💡 Lv.0</span>
           <span id="hud-weapon-pill" class="mini-pill hidden" title="장착 무기">⭐ 무기</span>
-          <span id="hud-medkit-pill" class="mini-pill hidden" title="휴대용 구급상자">🩹 0</span>
+          <span id="hud-medkit-pill" class="mini-pill hidden" title="구급상자">🩹 0</span>
           <span id="autosave-badge" class="mini-pill autosave-badge hidden">💾 저장됨</span>
         </div>
       </div>
 
-      <!-- Top-Right Quick Controls -->
+      <!-- Top-Right Minimal Corner Controls (Zero overlap, maximum immersion!) -->
       <div id="hud-top-right">
-        <div id="gamepad-status" class="status-chip disconnected" title="컨트롤러 연결 상태">
-          <span class="gp-dot"></span>
-          <span id="gamepad-status-text">키보드 / 터치</span>
-        </div>
-        <button id="btn-pause" class="icon-btn pause-btn hidden" type="button" title="모험 일시정지">⏸️</button>
-        <button id="btn-settings" class="icon-btn" type="button" title="설정 & 난이도 선택">⚙️</button>
-        <button id="btn-save" class="icon-btn" type="button" title="저장 슬롯 관리 (세이브/불러오기)">💾</button>
-        <button id="btn-sound" class="icon-btn" type="button" title="소리 켜기/끄기">🔊</button>
-        <button id="btn-pad-test" class="icon-btn" type="button" title="듀얼쇼크4 테스트 & 도움말">🎮</button>
-        <button id="btn-touch-toggle" class="icon-btn" type="button" title="터치 패드 표시/숨기기">📱</button>
-        <button id="btn-fullscreen" class="icon-btn" type="button" title="전체화면">⛶</button>
+        <button id="btn-pause" class="icon-btn pause-btn hidden" type="button" title="잠깐 멈추기">⏸️</button>
+        <button id="btn-settings" class="icon-btn menu-btn" type="button" title="메뉴 및 설정">⚙️</button>
       </div>
 
       <!-- Scene Banner / Toast -->
@@ -108,22 +96,22 @@
   </div>
 
   <!-- Scripts (regular tags so double-clicking index.html works without CORS issues) -->
-  <script defer src="js/data.js?v=1.1"></script>
-  <script defer src="js/audio.js?v=1.1"></script>
-  <script defer src="js/input.js?v=1.1"></script>
-  <script defer src="js/dalsu-renderer.js?v=1.1"></script>
-  <script defer src="js/home-renderer.js?v=1.1"></script>
-  <script defer src="js/world-art.js?v=1.1"></script>
-  <script defer src="js/save-ui.js?v=1.1"></script>
-  <script defer src="js/scenes-neighbors.js?v=1.1"></script>
-  <script defer src="js/scenes-village.js?v=1.1"></script>
-  <script defer src="js/scenes-home.js?v=1.1"></script>
-  <script defer src="js/scenes-cooking.js?v=1.1"></script>
-  <script defer src="js/scenes-worldmap.js?v=1.1"></script>
-  <script defer src="js/scenes-gatekeeper.js?v=1.1"></script>
-  <script defer src="js/scenes-adventure.js?v=1.1"></script>
-  <script defer src="js/scenes-worlds-extra.js?v=1.1"></script>
-  <script defer src="js/scenes-camping.js?v=1.1"></script>
-  <script defer src="js/main.js?v=1.1"></script>
+  <script defer src="js/data.js?v=1.2"></script>
+  <script defer src="js/audio.js?v=1.2"></script>
+  <script defer src="js/input.js?v=1.2"></script>
+  <script defer src="js/dalsu-renderer.js?v=1.2"></script>
+  <script defer src="js/home-renderer.js?v=1.2"></script>
+  <script defer src="js/world-art.js?v=1.2"></script>
+  <script defer src="js/save-ui.js?v=1.2"></script>
+  <script defer src="js/scenes-neighbors.js?v=1.2"></script>
+  <script defer src="js/scenes-village.js?v=1.2"></script>
+  <script defer src="js/scenes-home.js?v=1.2"></script>
+  <script defer src="js/scenes-cooking.js?v=1.2"></script>
+  <script defer src="js/scenes-worldmap.js?v=1.2"></script>
+  <script defer src="js/scenes-gatekeeper.js?v=1.2"></script>
+  <script defer src="js/scenes-adventure.js?v=1.2"></script>
+  <script defer src="js/scenes-worlds-extra.js?v=1.2"></script>
+  <script defer src="js/scenes-camping.js?v=1.2"></script>
+  <script defer src="js/main.js?v=1.2"></script>
 </body>
 </html>

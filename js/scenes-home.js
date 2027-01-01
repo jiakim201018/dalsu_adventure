@@ -491,7 +491,7 @@ window.DalsuGame = window.DalsuGame || {};
       const html = `
         <div class="ui-card" style="max-width:780px;">
           <div class="ui-header">
-            <div class="ui-title">🏆 ${G.state.slotName || '달수'}의 집 등급표 (${rep.score}점 · ${rep.unlockedRoomsCount}/4룸)</div>
+            <div class="ui-title">🏆 ${G.state.slotName || '달수'}의 집 등급표 (${rep.score}점 · 방 ${rep.unlockedRoomsCount}/4개)</div>
             <button class="ui-close-btn" id="rank-close" type="button">○ 닫기</button>
           </div>
           <div style="padding:14px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;">
@@ -536,13 +536,8 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     setRoomHints() {
-      G.UI.setHints([
-        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '2D 집안 자유 이동' },
-        { badge: '✕', cls: 'ds-x', label: '놀기 / 방 이동 / 옷장' },
-        { badge: '△', cls: 'ds-tri', label: '현재 방 꾸미기 (C)' },
-        { badge: '□', cls: 'ds-sq', label: '집 기념사진 (X)' },
-        { badge: 'L1/R1', cls: 'ds-dpad', label: '방 전환 (Q/E)' }
-      ]);
+      // Bottom room-switcher bar sits cleanly at y=670..712; keep bottom bar unobstructed!
+      G.UI.setHints([]);
     },
 
     getInteractiveHotspots() {
@@ -1016,19 +1011,19 @@ window.DalsuGame = window.DalsuGame || {};
         } else if (G.state.pet && G.state.pet !== 'none' && Math.hypot(this.x - this.petX, this.y - this.petY) < 92) {
           this.interactPet();
         } else {
-          G.UI.toast('침대, 가구, 옷장, 문 또는 옆 방 아치로 걸어가 보세요! (▲▼◀▶ 2D 이동)');
+          G.UI.toast('침대, 가구, 옷장이나 옆 방 문으로 걸어가 보세요!');
         }
       }
     },
 
     onCanvasClick(cx, cy) {
       if (this.decorOpen || this.rankModalOpen || this.expandModalRoom) return;
-      // Top-Center Pride & Action Bar: [🏆 등급표] [🛋️ 꾸미기] [🎉 홈파티] [📸 자랑]
+      // Top-Center Pride & Action Bar: [🏆 등급표] [🛋️ 꾸미기] [🎉 홈파티] [📸 찰칵]
       if (cy >= 10 && cy <= 64) {
-        if (cx >= 332 && cx <= 578) { G.Audio.sfx.uiOk(); this.openRankModal(); return; }
-        if (cx >= 584 && cx <= 706) { G.Audio.sfx.uiOk(); this.openDecorator(); return; }
-        if (cx >= 712 && cx <= 864) { this.hostHomeParty(); return; }
-        if (cx >= 870 && cx <= 968) { this.takeHousePhoto(); return; }
+        if (cx >= 352 && cx <= 596) { G.Audio.sfx.uiOk(); this.openRankModal(); return; }
+        if (cx >= 602 && cx <= 726) { G.Audio.sfx.uiOk(); this.openDecorator(); return; }
+        if (cx >= 732 && cx <= 884) { this.hostHomeParty(); return; }
+        if (cx >= 890 && cx <= 994) { this.takeHousePhoto(); return; }
       }
       // Bottom Room Floorplan Switcher Bar (y = 668..716, x = 250..1030)!
       if (cy >= 666 && cy <= 718 && cx >= 245 && cx <= 1035) {
@@ -1180,14 +1175,14 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       }
 
-      // ---- TOP-CENTER HOUSE PRIDE & ACTION BAR ----
+      // ---- TOP-CENTER HOUSE PRIDE & ACTION BAR (Generous space from left HUD & right menu!) ----
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 253, 247, 0.96)'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
-      G.Art.drawRoundedRect(ctx, 332, 12, 246, 48, 24); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.94)'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+      G.Art.drawRoundedRect(ctx, 352, 12, 244, 48, 24); ctx.fill(); ctx.stroke();
       ctx.fillStyle = rep.rank.badgeColor; ctx.font = '900 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`${rep.rank.emoji} ${rep.rank.name} · ${rep.score}점`, 455, 34);
+      ctx.fillText(`${rep.rank.emoji} ${rep.rank.name} · ${rep.score}점`, 474, 34);
       ctx.fillStyle = '#475569'; ctx.font = '800 11.5px "Malgun Gothic", sans-serif';
-      ctx.fillText(`🏆 등급표 (${rep.unlockedRoomsCount}/4룸 · 터치)`, 455, 51);
+      ctx.fillText(`🏆 등급표 (방 ${rep.unlockedRoomsCount}/4개)`, 474, 51);
 
       const drawTopPill = (x, w, bg, col, label) => {
         ctx.fillStyle = bg; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.8;
@@ -1195,17 +1190,20 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fillStyle = col; ctx.font = '900 13.5px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(label, x + w / 2, 41);
       };
-      drawTopPill(584, 122, '#fce7f3', '#be185d', '🛋️ 꾸미기(△)');
-      drawTopPill(712, 152, '#dcfce7', '#166534', '🎉 홈파티(120원)');
-      drawTopPill(870, 98, '#fef3c7', '#b45309', '📸 자랑');
+      drawTopPill(602, 124, '#fce7f3', '#be185d', '🛋️ 꾸미기(△)');
+      drawTopPill(732, 152, '#dcfce7', '#166534', '🎉 홈파티(120원)');
+      drawTopPill(890, 104, '#fef3c7', '#b45309', '📸 찰칵(□)');
       ctx.restore();
 
-      // ---- BOTTOM MULTI-ROOM FLOORPLAN SWITCHER BAR ----
+      // ---- BOTTOM MULTI-ROOM FLOORPLAN SWITCHER BAR (Clean, zero overlap with hints!) ----
       ctx.save();
       const rooms = G.Data.HOUSE_ROOMS;
       const unlocked = (G.state.house && Array.isArray(G.state.house.unlockedRooms)) ? G.state.house.unlockedRooms : ['living'];
       ctx.fillStyle = 'rgba(255, 253, 247, 0.95)'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
-      G.Art.drawRoundedRect(ctx, 245, 670, 790, 42, 21); ctx.fill(); ctx.stroke();
+      G.Art.drawRoundedRect(ctx, 210, 670, 860, 42, 21); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.font = '900 11.5px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('L1', 230, 695);
+      ctx.fillText('R1', 1050, 695);
       const segW = 790 / rooms.length;
       rooms.forEach((rm, i) => {
         const bx = 250 + i * segW;
@@ -1500,7 +1498,7 @@ window.DalsuGame = window.DalsuGame || {};
           </div>
           <div class="ui-body shop-body">
             <div class="preview-pane shop-preview interior-left-pane">
-              <div class="preview-stage-title">${this.consultPreviewTitle || '🏡 2D 달수의 집 미리보기'}</div>
+              <div class="preview-stage-title">${this.consultPreviewTitle || '🏡 우리 집 구경하기'}</div>
               ${roomPickHtml}
               <canvas id="int-room-preview" class="preview-canvas-room" width="260" height="146"></canvas>
 
@@ -1528,7 +1526,7 @@ window.DalsuGame = window.DalsuGame || {};
             <div class="shelf-scroll">
               <div class="shelf-section">
                 <div class="shelf-section-head head-new">
-                  <span>${tab.id === 'rooms' ? '🏗️ 확장할 수 있는 새 방' : '🛋️ 인테리어 쇼룸 (새 상품)'}</span>
+                  <span>${tab.id === 'rooms' ? '🏗️ 새로 열 수 있는 방' : '🛋️ 새로 꾸밀 물건'}</span>
                   <span class="shelf-sub-count">${unowned.length}개</span>
                 </div>
                 ${unowned.length > 0 ? `

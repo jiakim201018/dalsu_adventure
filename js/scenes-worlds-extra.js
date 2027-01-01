@@ -1125,7 +1125,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.shakeTimer = 0.5;
         this.bossBannerTimer = 3.2;
         this.bossBannerText = en.isFinalKraken
-          ? '🔥 심해 대왕 크라켄 2페이즈 분노!! 거대 촉수 폭풍 주의!! 🐙'
+          ? '🔥 심해 대왕 크라켄이 화가 났어요!! 거대 촉수 조심!! 🐙'
           : '🔥 아기 크라켄 대장이 화났다!! 촉수를 피해요!! 🐙';
         G.Audio.sfx.ambulance();
         G.Input.vibrate(320, 0.7, 0.85);

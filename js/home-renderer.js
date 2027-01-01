@@ -1194,13 +1194,13 @@ window.DalsuGame = window.DalsuGame || {};
 
       // === 1-HOP HUB DOORS: WEST (주방) · EAST (놀이방) · SOUTH (하늘 정원)! ===
       props.push({ id: 'arch_west', x: 108, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 108, 502, 'left', '🍳 햇살 주방', !kitchenUnlocked, 320, t) });
-      hotspots.push({ id: 'arch_west', x: 148, y: 502, radius: 74, label: kitchenUnlocked ? '← 🍳 햇살 주방 (1홉!)' : '🏗️ 햇살 주방 확장 (320원)', targetRoom: 'kitchen', spawnSide: 'east' });
+      hotspots.push({ id: 'arch_west', x: 148, y: 502, radius: 74, label: kitchenUnlocked ? '← 🍳 햇살 주방' : '🏗️ 햇살 주방 열기 (320원)', targetRoom: 'kitchen', spawnSide: 'east' });
 
       props.push({ id: 'arch_east', x: 1172, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 1172, 502, 'right', '🧸 별빛 놀이방', !playUnlocked, 620, t) });
-      hotspots.push({ id: 'arch_east', x: 1132, y: 502, radius: 74, label: playUnlocked ? '🧸 별빛 놀이방 (1홉!) →' : '🏗️ 별빛 놀이방 확장 (620원)', targetRoom: 'playroom', spawnSide: 'west' });
+      hotspots.push({ id: 'arch_east', x: 1132, y: 502, radius: 74, label: playUnlocked ? '🧸 별빛 놀이방 →' : '🏗️ 별빛 놀이방 열기 (620원)', targetRoom: 'playroom', spawnSide: 'west' });
 
       props.push({ id: 'arch_south', x: 640, y: 650, r: 52, solid: false, draw: (ctx, t) => drawNorthSouthArchway(ctx, 640, 650, 'south', '🌸 하늘 정원', !gardenUnlocked, 1000, t) });
-      hotspots.push({ id: 'arch_south', x: 640, y: 626, radius: 76, label: gardenUnlocked ? '⬇ 🌸 하늘 정원 (1홉!)' : '🏗️ 하늘 정원 확장 (1,000원)', targetRoom: 'garden', spawnSide: 'north' });
+      hotspots.push({ id: 'arch_south', x: 640, y: 626, radius: 76, label: gardenUnlocked ? '⬇ 🌸 하늘 정원' : '🏗️ 하늘 정원 열기 (1,000원)', targetRoom: 'garden', spawnSide: 'north' });
     } else if (rid === 'kitchen') {
       // West Wing: East Door goes 1-hop directly back to Living Room!
       props.push({ id: 'arch_east', x: 1172, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 1172, 502, 'right', '🛏️ 침실·거실', false, 0, t) });

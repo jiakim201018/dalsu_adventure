@@ -3,7 +3,7 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '1.1';
+  const APP_VERSION = '1.2';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
   const DEFAULT_SLOT_NAMES = ['달수 1', '달수 2', '달수 3'];
@@ -344,7 +344,7 @@ window.DalsuGame = window.DalsuGame || {};
       emoji: '🧸',
       price: 620,
       color: '#8b5cf6',
-      desc: '보물 전시관·아지트 텐트·럭키 놀이대가 있는 신나는 2D 비밀 아지트 방!',
+      desc: '보물 전시관·아지트 텐트·럭키 놀이대가 있는 신나는 비밀 아지트 방!',
       defaults: { wallpaper: 'sky_cloud', floor: 'cloud_rug', bed: 'cloud_bed', window: 'rainbow_win', furniture: 'game_tv', decor: 'teddy', light: 'rainbow_flags', wallart: 'plush_shelf' }
     },
     {
@@ -353,7 +353,7 @@ window.DalsuGame = window.DalsuGame || {};
       emoji: '🌸',
       price: 1000,
       color: '#10b981',
-      desc: '소원 분수·나비 꽃밭·그네·야외 홈파티 테이블이 있는 꿈의 2D 옥상 테라스!',
+      desc: '소원 분수·나비 꽃밭·그네·야외 파티 테이블이 있는 꿈의 하늘 정원!',
       defaults: { wallpaper: 'sakura_palace', floor: 'flower_lawn', bed: 'swan_carriage_bed', window: 'rainbow_win', furniture: 'dessert_bar', decor: 'star_fountain', light: 'golden_lanterns', wallart: 'royal_mirror' }
     }
   ];
@@ -389,7 +389,7 @@ window.DalsuGame = window.DalsuGame || {};
       themeHouse: { wallpaper: 'mint_garden', floor: 'pastel_tile', bed: 'cat_sofa_bed', window: 'basic_win', furniture: 'mini_bookshelf', decor: 'cat_tower' }
     },
     {
-      title: '👑 황금 궁전 스페셜 룸!',
+      title: '👑 황금 궁전 멋진 방!',
       line: '핑크 골드 궁전 벽지 + 샹들리에 + 딸기 케이크 침대 + 황금 장식장!',
       themeHouse: { wallpaper: 'royal_gold', floor: 'star_marble', bed: 'berry_bed', window: 'chandelier', furniture: 'berry_table', decor: 'trophy_shelf' }
     }
@@ -1013,7 +1013,7 @@ window.DalsuGame = window.DalsuGame || {};
     { lv: 4, minScore: 520,  name: '꿈꾸는 동화별장',     emoji: '🎀', reward: 60,  badgeColor: '#ec4899' },
     { lv: 5, minScore: 740,  name: '환상의 드림캐슬',     emoji: '🏰', reward: 90,  badgeColor: '#a855f7' },
     { lv: 6, minScore: 950,  name: '전설의 별빛 대저택',   emoji: '👑', reward: 130, badgeColor: '#eab308' },
-    { lv: 7, minScore: 1280, name: '반짝 멀티룸 스위트',   emoji: '💎', reward: 170, badgeColor: '#0284c7' },
+    { lv: 7, minScore: 1280, name: '반짝 큰 저택',   emoji: '💎', reward: 170, badgeColor: '#0284c7' },
     { lv: 8, minScore: 1620, name: '무지개 로열 드림팰리스', emoji: '🌟', reward: 250, badgeColor: '#db2777' }
   ];
 
