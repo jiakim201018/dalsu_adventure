@@ -5,7 +5,7 @@ window.DalsuGame = window.DalsuGame || {};
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
-  const DEFAULT_SLOT_NAMES = ['지아', '슬롯 2', '슬롯 3'];
+  const DEFAULT_SLOT_NAMES = ['달수 1', '달수 2', '달수 3'];
   let onSaveListener = null;
   let lanSyncAvailable = null;
 
@@ -862,7 +862,7 @@ window.DalsuGame = window.DalsuGame || {};
     };
   }
 
-  function createDefaultState(slotName = '지아') {
+  function createDefaultState(slotName = '달수 1') {
     const now = Date.now();
     return {
       schemaVersion: SCHEMA_VERSION,
@@ -1070,6 +1070,19 @@ window.DalsuGame = window.DalsuGame || {};
     return getSaveStore().slots.some(Boolean);
   }
 
+  function peekState() {
+    const store = getSaveStore();
+    const cur = store.slots[store.activeSlot];
+    if (cur) return migrateState(cur, DEFAULT_SLOT_NAMES[store.activeSlot]);
+    const firstIdx = store.slots.findIndex(Boolean);
+    if (firstIdx >= 0) {
+      store.activeSlot = firstIdx;
+      writeSaveStore(store);
+      return migrateState(store.slots[firstIdx], DEFAULT_SLOT_NAMES[firstIdx]);
+    }
+    return createDefaultState(DEFAULT_SLOT_NAMES[0]);
+  }
+
   function loadState(slotIdx) {
     const store = getSaveStore();
     const idx = slotIdx !== undefined
@@ -1136,6 +1149,10 @@ window.DalsuGame = window.DalsuGame || {};
     const store = getSaveStore();
     const idx = Math.max(0, Math.min(SLOT_COUNT - 1, Number(slotIdx) || 0));
     store.slots[idx] = null;
+    if (store.activeSlot === idx) {
+      const nextFilled = store.slots.findIndex(Boolean);
+      store.activeSlot = nextFilled >= 0 ? nextFilled : 0;
+    }
     return writeSaveStore(store);
   }
 
@@ -1362,6 +1379,7 @@ window.DalsuGame = window.DalsuGame || {};
     getActiveSlotIndex,
     getAllSlots,
     hasAnySave,
+    peekState,
     loadState,
     saveState,
     renameSlot,

@@ -3,6 +3,7 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   let open = false;
   let selectedSlot = 0;
+  let confirmDeleteSlot = -1;
   let lanReady = false;
   let animRaf = null;
   let animTime = 0;
@@ -68,7 +69,7 @@ window.DalsuGame = window.DalsuGame || {};
     const selData = slots[selectedSlot];
 
     const slotCardsHtml = slots.map((st, idx) => {
-      const isAct = idx === activeIdx;
+      const isAct = !!st && idx === activeIdx;
       const isSel = idx === selectedSlot;
       const dressCount = st
         ? (st.ownedOutfits.length - 1) + (st.ownedWings.length - 1) + (st.ownedAccessories.length - 1)
@@ -123,7 +124,7 @@ window.DalsuGame = window.DalsuGame || {};
               <button class="ui-tab" id="save-act-write" type="button">💾 슬롯 ${selectedSlot + 1}에 지금 상태 저장 (□)</button>
               <button class="ui-tab" id="save-act-rename" type="button">✏️ 이름 바꾸기</button>
               ${selData ? '<button class="ui-tab" id="save-act-copy" type="button">📋 다른 슬롯에 복사</button>' : ''}
-              ${selData ? '<button class="ui-close-btn" id="save-act-delete" type="button">🗑️ 슬롯 비우기</button>' : ''}
+              ${selData ? `<button class="ui-close-btn" id="save-act-delete" type="button" ${confirmDeleteSlot === selectedSlot ? 'style="background:#dc2626;color:#fff;border-color:#7f1d1d;"' : ''}>${confirmDeleteSlot === selectedSlot ? '⚠️ 정말 삭제? (한 번 더 누르기!)' : '🗑️ 슬롯 비우기'}</button>` : ''}
             </div>
 
             <div class="save-transfer-bar">
@@ -170,6 +171,7 @@ window.DalsuGame = window.DalsuGame || {};
           playSelectedSlot();
         } else {
           selectedSlot = idx;
+          confirmDeleteSlot = -1;
           G.Audio.sfx.uiMove();
           render();
         }
@@ -223,17 +225,21 @@ window.DalsuGame = window.DalsuGame || {};
       delBtn.onclick = () => {
         const cur = G.Data.getAllSlots()[selectedSlot];
         if (!cur) return;
-        if (!window.confirm(`정말로 슬롯 ${selectedSlot + 1} (${cur.slotName}) 기록을 삭제할까요?`)) return;
-        const wasActive = selectedSlot === G.Data.getActiveSlotIndex();
+        // Two-tap in-app confirmation (100% reliable in KakaoTalk webview, iOS PWA, Chrome & PC!)
+        if (confirmDeleteSlot !== selectedSlot) {
+          confirmDeleteSlot = selectedSlot;
+          G.Audio.sfx.uiMove();
+          G.UI.toast(`⚠️ 슬롯 ${selectedSlot + 1} (${cur.slotName})을 정말 삭제하려면 버튼을 한 번 더 누르세요!`);
+          render();
+          return;
+        }
+        confirmDeleteSlot = -1;
         G.Data.deleteSlot(selectedSlot);
         G.Audio.sfx.uiBack();
-        if (wasActive) {
-          G.state = G.Data.loadState(selectedSlot);
-          G.UI.updateHUD();
-          G.UI.toast(`🗑️ 슬롯 ${selectedSlot + 1}을 초기화했어요!`);
-        } else {
-          G.UI.toast(`🗑️ 슬롯 ${selectedSlot + 1}을 비웠어요!`);
-        }
+        // Keep the deleted slot genuinely EMPTY! Switch to remaining slot or clean in-memory state.
+        G.state = G.Data.peekState();
+        G.UI.updateHUD();
+        G.UI.toast(`🗑️ 슬롯 ${selectedSlot + 1}을 깨끗하게 비웠어요!`);
         render();
       };
     }
@@ -405,6 +411,7 @@ window.DalsuGame = window.DalsuGame || {};
 
   function openManager(closeCb) {
     open = true;
+    confirmDeleteSlot = -1;
     onCloseCallback = closeCb || null;
     selectedSlot = G.Data.getActiveSlotIndex();
     render();
@@ -434,10 +441,12 @@ window.DalsuGame = window.DalsuGame || {};
     if (!open) return;
     if (G.Input.menuDir.left) {
       selectedSlot = (selectedSlot - 1 + G.Data.SLOT_COUNT) % G.Data.SLOT_COUNT;
+      confirmDeleteSlot = -1;
       G.Audio.sfx.uiMove();
       render();
     } else if (G.Input.menuDir.right) {
       selectedSlot = (selectedSlot + 1) % G.Data.SLOT_COUNT;
+      confirmDeleteSlot = -1;
       G.Audio.sfx.uiMove();
       render();
     } else if (G.Input.justPressed.confirm) {

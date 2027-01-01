@@ -25,7 +25,7 @@ window.DalsuGame = window.DalsuGame || {};
     const weaponEl = document.getElementById('hud-weapon-pill');
     const medkitEl = document.getElementById('hud-medkit-pill');
 
-    if (slotEl) slotEl.textContent = `👤 ${s.slotName || '지아'}`;
+    if (slotEl) slotEl.textContent = `👤 ${s.slotName || '달수'}`;
 
     if (moneyEl) moneyEl.textContent = `${s.money}`;
     const pct = Math.max(0, Math.min(100, (s.energy / s.maxEnergy) * 100));
@@ -483,7 +483,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   function boot() {
-    G.state = G.Data.loadState();
+    G.state = G.Data.peekState();
     G.Data.setOnSaveListener((slotIdx, saved, manual) => {
       flashAutoSave(manual);
     });
@@ -494,12 +494,12 @@ window.DalsuGame = window.DalsuGame || {};
     setupTopButtons();
     updateHUD();
 
-    // Protect progress when closing tab or switching apps on iPhone/Android
+    // Protect progress when closing tab or switching apps on iPhone/Android (only if actively saved!)
     window.addEventListener('beforeunload', () => {
-      if (G.state) G.Data.saveState(G.state, { silent: true });
+      if (G.state && currentSceneName !== 'title' && G.Data.hasAnySave()) G.Data.saveState(G.state, { silent: true });
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden' && G.state) {
+      if (document.visibilityState === 'hidden' && G.state && currentSceneName !== 'title' && G.Data.hasAnySave()) {
         G.Data.saveState(G.state, { silent: true });
       }
     });

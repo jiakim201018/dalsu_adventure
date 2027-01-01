@@ -23,6 +23,7 @@ window.DalsuGame = window.DalsuGame || {};
       if (G.Input.justPressed.confirm || G.Input.justPressed.action) {
         G.Audio.unlock();
         G.Audio.sfx.uiOk();
+        if (!G.Data.hasAnySave()) G.Data.saveState(G.state, { slotIdx: 0, silent: true });
         G.switchScene('village');
       } else if (G.Input.justPressed.special) {
         G.Audio.unlock();
@@ -39,6 +40,7 @@ window.DalsuGame = window.DalsuGame || {};
         return;
       }
       G.Audio.sfx.uiOk();
+      if (!G.Data.hasAnySave()) G.Data.saveState(G.state, { slotIdx: 0, silent: true });
       G.switchScene('village');
     },
     draw(ctx) {
@@ -104,7 +106,7 @@ window.DalsuGame = window.DalsuGame || {};
       // Start / Continue button pill + Save Slot button pill
       const pulse = 1 + Math.sin(t * 5) * 0.035;
       const hasSave = G.Data.hasAnySave();
-      const slotLabel = (G.state && G.state.slotName) ? G.state.slotName : '지아';
+      const slotLabel = (G.state && G.state.slotName) ? G.state.slotName : '달수 1';
       const startText = hasSave ? `▶ 이어하기 (${slotLabel})` : '▶ 모험 시작하기';
 
       ctx.save();

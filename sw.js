@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dalsu-adventure-v19';
+const CACHE_NAME = 'dalsu-adventure-v20';
 const ASSETS = [
   './',
   './index.html',
