@@ -386,12 +386,15 @@ window.DalsuGame = window.DalsuGame || {};
 
     if (soundBtn) {
       soundBtn.onclick = () => {
-        G.Audio.unlock();
         const next = !G.Audio.isEnabled();
         G.Audio.setEnabled(next);
         G.state.soundOn = next;
         G.Data.saveState(G.state);
         syncSoundIcon();
+        if (next) {
+          G.Audio.unlock();
+          G.Audio.sfx.uiOk();
+        }
         toast(next ? '🔊 소리가 켜졌어요!' : '🔇 소리가 꺼졌어요!');
       };
     }

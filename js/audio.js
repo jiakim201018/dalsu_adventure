@@ -2,36 +2,115 @@ window.DalsuGame = window.DalsuGame || {};
 
 (function (G) {
   let ctx = null;
+  let masterGain = null;
   let enabled = true;
   let currentBgm = null;
   let bgmTimer = null;
   let bgmStep = 0;
+  let iosMediaUnlocked = false;
+  let silentAudioEl = null;
+
+  // Tiny 0.05s silent PCM WAV data URI: playing this once on user gesture switches iOS WebKit
+  // from 'ambient' (muted by ringer switch) to 'playback' (game/YouTube audio channel)!
+  const SILENT_WAV_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+  function activateIOSPlaybackSession() {
+    try {
+      if (navigator && navigator.audioSession && navigator.audioSession.type !== 'playback') {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (e) {}
+
+    if (iosMediaUnlocked) return;
+    try {
+      if (!silentAudioEl && typeof Audio !== 'undefined') {
+        silentAudioEl = new Audio(SILENT_WAV_URI);
+        silentAudioEl.setAttribute('playsinline', '');
+        silentAudioEl.playsInline = true;
+        silentAudioEl.volume = 0.01;
+      }
+      if (silentAudioEl) {
+        const p = silentAudioEl.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            iosMediaUnlocked = true;
+            try { silentAudioEl.pause(); silentAudioEl.currentTime = 0; } catch (e) {}
+          }).catch(() => {});
+        } else {
+          iosMediaUnlocked = true;
+        }
+      }
+    } catch (e) {}
+  }
 
   function ensureContext() {
     if (!enabled) return null;
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      ctx = new AC();
+      try {
+        ctx = new AC();
+        masterGain = ctx.createGain();
+        // Gentle boost for mobile speakers while keeping plenty of headroom
+        masterGain.gain.value = 1.25;
+        masterGain.connect(ctx.destination);
+      } catch (e) {
+        return null;
+      }
     }
-    if (ctx.state === 'suspended') {
+    if (ctx.state && ctx.state !== 'running') {
       ctx.resume().catch(() => {});
     }
     return ctx;
   }
 
   function unlock() {
-    ensureContext();
+    if (!enabled) return;
+    activateIOSPlaybackSession();
+    const c = ensureContext();
+    if (!c) return;
+    if (c.state && c.state !== 'running') {
+      c.resume().catch(() => {});
+    }
+    // Play a 1-sample silent Web Audio buffer synchronously inside the user gesture (iOS Safari requirement!)
+    try {
+      const buf = c.createBuffer(1, 1, 22050);
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      src.connect(masterGain || c.destination);
+      src.start(0);
+    } catch (e) {}
+  }
+
+  // Global capture-phase gesture unlockers so ANY tap anywhere on iPhone/Android unlocks sound immediately!
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    const gestureUnlock = () => { if (enabled) unlock(); };
+    ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'click', 'keydown'].forEach((evName) => {
+      window.addEventListener(evName, gestureUnlock, { capture: true, passive: true });
+    });
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && enabled && ctx && ctx.state !== 'running') {
+          ctx.resume().catch(() => {});
+        }
+      });
+    }
+    window.addEventListener('pageshow', () => {
+      if (enabled && ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+    });
   }
 
   function setEnabled(flag) {
     enabled = !!flag;
     if (!enabled) {
       stopBgm();
-    } else if (currentBgm) {
-      const name = currentBgm;
-      currentBgm = null;
-      playBgm(name);
+    } else {
+      unlock();
+      if (currentBgm) {
+        const name = currentBgm;
+        currentBgm = null;
+        playBgm(name);
+      }
     }
   }
 
@@ -54,7 +133,7 @@ window.DalsuGame = window.DalsuGame || {};
     g.gain.linearRampToValueAtTime(gainVal, t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
     osc.connect(g);
-    g.connect(c.destination);
+    g.connect(masterGain || c.destination);
     osc.start(t0);
     osc.stop(t0 + duration + 0.02);
   }
@@ -75,7 +154,7 @@ window.DalsuGame = window.DalsuGame || {};
     g.gain.setValueAtTime(gainVal, t0);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
     src.connect(g);
-    g.connect(c.destination);
+    g.connect(masterGain || c.destination);
     src.start(t0);
   }
 
@@ -277,7 +356,7 @@ window.DalsuGame = window.DalsuGame || {};
       const freq = pat.notes[bgmStep % pat.notes.length];
       bgmStep++;
       if (freq > 0) {
-        tone(freq, pat.tempo / 1000 * 0.72, 'sine', 0.036);
+        tone(freq, pat.tempo / 1000 * 0.72, 'triangle', 0.062);
       }
     }, pat.tempo);
   }
