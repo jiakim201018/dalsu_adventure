@@ -567,42 +567,70 @@ window.DalsuGame = window.DalsuGame || {};
         // Warm illustrated stationery paper in center!
         const pop = Math.min(1, this.actTimer * 4);
         ctx.save();
-        ctx.translate(675, 310);
+        ctx.translate(675, 315);
         ctx.scale(pop, pop);
         ctx.fillStyle = '#fffdf7';
         ctx.strokeStyle = '#f472b6';
         ctx.lineWidth = 6;
-        G.Art.drawRoundedRect(ctx, -310, -210, 620, 400, 28);
+        G.Art.drawRoundedRect(ctx, -330, -238, 660, 476, 28);
         ctx.fill(); ctx.stroke();
-        // Decorative corners
-        G.Art.drawHeart(ctx, -268, -168, 14, '#fb7185');
-        G.Art.drawHeart(ctx, 268, -168, 14, '#fb7185');
+
+        // Soft inner stationery frame
+        ctx.save();
+        ctx.strokeStyle = '#fbcfe8';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]);
+        G.Art.drawRoundedRect(ctx, -314, -222, 628, 444, 20);
+        ctx.stroke();
+        ctx.restore();
+
+        // Decorative corner hearts
+        G.Art.drawHeart(ctx, -282, -190, 13, '#fb7185');
+        G.Art.drawHeart(ctx, 282, -190, 13, '#fb7185');
 
         ctx.textAlign = 'center';
         ctx.fillStyle = '#be185d';
-        ctx.font = '900 28px "Malgun Gothic", sans-serif';
-        ctx.fillText(`💌 사랑하는 우리 ${G.state.slotName || '달수'}에게`, 0, -142);
+        ctx.font = '900 27px "Malgun Gothic", sans-serif';
+        ctx.fillText(`💌 사랑하는 우리 ${G.state.slotName || '달수'}에게`, 0, -172);
 
-        ctx.fillStyle = '#334155';
-        ctx.font = '800 20px "Malgun Gothic", sans-serif';
-        const lines = [
+        // Gentle header divider
+        ctx.strokeStyle = '#fbcfe8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(-220, -146); ctx.lineTo(220, -146); ctx.stroke();
+
+        // Paragraph 1 (spacious 34px line height)
+        const para1 = [
           '어두운 동굴도, 높은 산길도,',
           '차가운 얼음왕국과 넓은 바다까지',
           '끝까지 용기 내서 건너온 우리 달수,',
-          '정말 대단하고 너무너무 자랑스러워!',
-          '',
+          '정말 대단하고 너무너무 자랑스러워!'
+        ];
+        ctx.font = '800 20px "Malgun Gothic", sans-serif';
+        ctx.fillStyle = '#334155';
+        para1.forEach((ln, i) => {
+          ctx.fillText(ln, 0, -104 + i * 34);
+        });
+
+        // Paragraph 2 (clear stanza break + warm emphasis)
+        const para2 = [
           '세상에서 제일 빛나는 진짜 보물은',
           '진주도, 반짝이는 보석도 아니라…',
           '바로 사랑스러운 우리 달수란다! ♥'
         ];
-        lines.forEach((ln, i) => {
-          ctx.fillStyle = i >= 6 ? '#e11d48' : '#334155';
-          ctx.fillText(ln, 0, -82 + i * 33);
+        para2.forEach((ln, i) => {
+          ctx.font = i === 2 ? '900 22px "Malgun Gothic", sans-serif' : '800 20px "Malgun Gothic", sans-serif';
+          ctx.fillStyle = i >= 1 ? '#e11d48' : '#334155';
+          ctx.fillText(ln, 0, 44 + i * 36);
         });
 
+        // Generous breathing space + signature line (76px below last body line!)
+        ctx.strokeStyle = '#e9d5ff';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-190, 152); ctx.lineTo(190, 152); ctx.stroke();
+
         ctx.fillStyle = '#7c3aed';
-        ctx.font = '900 20px "Malgun Gothic", sans-serif';
-        ctx.fillText('— 세상에서 제일 사랑하는 엄마, 아빠가 ♥ —', 0, 166);
+        ctx.font = '900 21px "Malgun Gothic", sans-serif';
+        ctx.fillText('— 세상에서 제일 사랑하는 엄마, 아빠가 ♥ —', 0, 194);
         ctx.restore();
 
         // Continue button
