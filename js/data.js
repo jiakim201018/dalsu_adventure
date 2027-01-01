@@ -920,7 +920,10 @@ window.DalsuGame = window.DalsuGame || {};
     m.playTimeSec = Math.max(0, Math.floor(Number(m.playTimeSec) || 0));
     m.money = Math.max(0, Math.floor(Number(m.money) || 0));
     m.maxEnergy = Math.max(15, Math.min(200, Math.floor(Number(m.maxEnergy) || 15)));
-    m.energy = Math.max(1, Math.min(m.maxEnergy, Math.floor(Number(m.energy) || m.maxEnergy)));
+    const rawEnergy = Number(m.energy);
+    m.energy = Number.isFinite(rawEnergy)
+      ? Math.max(1, Math.min(m.maxEnergy, Math.floor(rawEnergy)))
+      : m.maxEnergy;
     m.smartLevel = Math.max(0, Math.min(20, Math.floor(Number(m.smartLevel) || 0)));
     // Migrate previously purchased infinite star_gun into 14 shots cleanly
     if (raw.starAmmo === undefined && Array.isArray(raw.ownedWeapons) && raw.ownedWeapons.includes('star_gun')) {

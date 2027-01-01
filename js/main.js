@@ -29,13 +29,23 @@ window.DalsuGame = window.DalsuGame || {};
 
     if (moneyEl) moneyEl.textContent = `${s.money}`;
     const pct = Math.max(0, Math.min(100, (s.energy / s.maxEnergy) * 100));
+    const isFull = s.energy >= s.maxEnergy;
     if (fillEl) {
       fillEl.style.width = `${pct}%`;
-      fillEl.classList.remove('mid', 'low');
-      if (pct <= 35) fillEl.classList.add('low');
-      else if (pct <= 65) fillEl.classList.add('mid');
+      fillEl.classList.remove('hurt1', 'mid', 'low');
+      if (pct <= 35) {
+        fillEl.classList.add('low');
+        fillEl.style.background = 'linear-gradient(90deg, #fb7185, #e11d48)';
+      } else if (pct <= 69) {
+        fillEl.classList.add('mid');
+        fillEl.style.background = 'linear-gradient(90deg, #fb923c, #f97316)';
+      } else if (!isFull) {
+        fillEl.classList.add('hurt1');
+        fillEl.style.background = 'linear-gradient(90deg, #a3e635, #facc15)';
+      } else {
+        fillEl.style.background = 'linear-gradient(90deg, #22c55e, #10b981)';
+      }
     }
-    const isFull = s.energy >= s.maxEnergy;
     if (stateEl) {
       stateEl.textContent = isFull ? '풀' : '밴드';
       stateEl.classList.toggle('hurt', !isFull);
