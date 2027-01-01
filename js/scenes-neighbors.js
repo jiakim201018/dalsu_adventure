@@ -195,7 +195,7 @@ window.DalsuGame = window.DalsuGame || {};
     const roll = Math.random();
     let msg = '';
     if (roll < 0.45) {
-      const coins = 15 + hearts * 5;
+      const coins = 8 + hearts * 2;
       s.money += coins;
       msg = `달수야 반가워! 이웃 응원 용돈 +${coins}원 챙겨가~ 예쁜 옷이나 가구 사! 🪙✨`;
     } else if (roll < 0.80) {

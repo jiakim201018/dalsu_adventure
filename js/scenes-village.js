@@ -346,6 +346,21 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.font = '900 22px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
       ctx.fillText('💾 저장 슬롯 (△)', 0, 8);
       ctx.restore();
+
+      // Official Release Version Pill Badge on Main Title Screen (bottom-right!)
+      const verStr = `v${(G.Data && G.Data.APP_VERSION) || '1.0'}`;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.92)';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      G.Art.drawRoundedRect(ctx, 1146, 656, 112, 38, 19);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#be185d';
+      ctx.font = '900 17px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`✨ ${verStr}`, 1202, 681);
+      ctx.restore();
+
       ctx.restore();
     }
   };
@@ -1704,9 +1719,9 @@ window.DalsuGame = window.DalsuGame || {};
 
   const GOLD_GACHA_ITEM = {
     id: 'gold_capsule',
-    name: '황금 럭키 캡슐 (300원)',
+    name: '황금 럭키 캡슐 (140원)',
     emoji: '🎁',
-    price: 300,
+    price: 140,
     desc: '모은 돈으로 바로 뽑기! 희귀 보물공방·요리 레시피, 고급 요리재료 x3, 슈퍼 탐험 보급 팩이 나와요!'
   };
 
@@ -1766,7 +1781,7 @@ window.DalsuGame = window.DalsuGame || {};
         return { owned: ownedPets.includes(item.id), equipped: (s.pet || 'none') === item.id, consumable: false };
       }
       if (tabId === 'gold_gacha') {
-        return { owned: false, equipped: false, consumable: true, count: Math.floor((s.money || 0) / 300) };
+        return { owned: false, equipped: false, consumable: true, count: Math.floor((s.money || 0) / 140) };
       }
       if (tabId === 'craft') {
         const cr = s.crafting || G.Data.createDefaultCrafting();
@@ -2103,7 +2118,7 @@ window.DalsuGame = window.DalsuGame || {};
           if (G.state.money >= selItem.price) {
             actionBtnCls = 'shop-cta-btn cta-buy';
             actionBtnTxt = tabId === 'gold_gacha'
-              ? `🎰 300원으로 황금 캡슐 뽑기! (✕)`
+              ? `🎰 140원으로 황금 캡슐 뽑기! (✕)`
               : selItem.ammoPerBuy
                 ? `🛒 ${selItem.price}원에 +${selItem.ammoPerBuy}발 사기! (✕)`
                 : `🛒 ${selItem.price}원에 사기! (✕)`;

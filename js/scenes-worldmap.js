@@ -400,10 +400,10 @@ window.DalsuGame = window.DalsuGame || {};
         { badge: '✕', cls: 'ds-x', label: '보물 상자 열기 / 다음 (Enter/터치)' }
       ]);
 
-      // First-time completion reward (+500원 + cooking ingredients & recipe!)
+      // First-time completion reward (+150원 + cooking ingredients & recipe!)
       if (!G.state.adventure.endingSeen) {
         G.state.adventure.endingSeen = true;
-        G.state.money += 500;
+        G.state.money += 150;
         G.Data.rollCookingGachaBonus(G.state);
         G.Data.saveState(G.state, { manual: true });
         G.UI.updateHUD();
@@ -701,7 +701,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fillText(
           this.isReplay
             ? '언제든 다시 놀러 오세요! 지아의 달수 이야기는 계속됩니다 ✨'
-            : '💎 보물 상자 보상 +500원 지급! 마을로 돌아가서 계속 꾸미고 놀 수 있어요! ✨',
+            : '💎 보물 상자 보상 +150원 지급! 마을로 돌아가서 계속 꾸미고 놀 수 있어요! ✨',
           640, 144
         );
 

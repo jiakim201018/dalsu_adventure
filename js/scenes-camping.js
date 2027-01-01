@@ -203,7 +203,7 @@ window.DalsuGame = window.DalsuGame || {};
       if (this.rewardGiven) return;
       this.rewardGiven = true;
       G.state.energy = G.state.maxEnergy;
-      G.state.money += 25;
+      G.state.money += 10;
       G.Data.saveState(G.state);
       G.UI.updateHUD();
     },
@@ -239,7 +239,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.Audio.sfx.morningChime();
         G.Input.vibrate(180, 0.35, 0.5);
         this.spawnSparkles(640, 420, 32);
-        G.UI.toast('☀️ 꿀잠 자고 에너지 풀 회복 + 아침 보너스 +25원!! 모험 출발!', 3200);
+        G.UI.toast('☀️ 꿀잠 자고 에너지 풀 회복 + 아침 보너스 +10원!! 모험 출발!', 3200);
       } else if (this.phase === 'morning') {
         this.finishAndDepart();
       }
@@ -366,7 +366,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.grantCampingBenefit();
         G.Audio.sfx.morningChime();
         this.spawnSparkles(640, 420, 26);
-        G.UI.toast('☀️ 꿀잠 자고 에너지 풀 회복 + 아침 보너스 +25원!!', 2800);
+        G.UI.toast('☀️ 꿀잠 자고 에너지 풀 회복 + 아침 보너스 +10원!!', 2800);
         return;
       }
 
@@ -839,7 +839,7 @@ window.DalsuGame = window.DalsuGame || {};
 
         ctx.fillStyle = '#0f766e';
         ctx.font = '900 17px "Malgun Gothic", sans-serif';
-        ctx.fillText(`✨ 오늘의 특식: ${th.dishEmoji} ${th.dishName}  ·  ❤️ 에너지 풀 회복 + 🪙 +25원!`, 640, 266);
+        ctx.fillText(`✨ 오늘의 특식: ${th.dishEmoji} ${th.dishName}  ·  ❤️ 에너지 풀 회복 + 🪙 +10원!`, 640, 266);
         ctx.restore();
 
         // Two Big Tactile Choice Buttons cleanly inside bottom of Card!
@@ -915,7 +915,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.strokeStyle = '#10b981'; ctx.lineWidth = 4.5;
         G.Art.drawRoundedRect(ctx, 370, 622, 540, 58, 29); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#047857'; ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('❤️ 에너지 풀 회복!  ·  🪙 +25원!  →  모험 출발! (✕)', 640, 658);
+        ctx.fillText('❤️ 에너지 풀 회복!  ·  🪙 +10원!  →  모험 출발! (✕)', 640, 658);
         ctx.restore();
       }
 

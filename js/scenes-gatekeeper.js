@@ -150,7 +150,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.isFinalFirstClear = st.id === '4-2' && !G.state.adventure.endingSeen;
         G.Data.markStageCleared(G.state, st.id);
         this.newlyGotGem = G.Data.grantWorldGem(G.state, this.gk.gemId);
-        const clearBonus = (st.clearBonus || 85) + (this.newlyGotGem ? 0 : 50);
+        const clearBonus = (st.clearBonus || 40) + (this.newlyGotGem ? 0 : 20);
         this.totalRewardCoins = this.coinsEarned + clearBonus;
         G.state.money += this.totalRewardCoins;
         G.Data.saveState(G.state, { manual: true });

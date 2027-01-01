@@ -378,7 +378,7 @@ window.DalsuGame = window.DalsuGame || {};
     const html = `
       <div class="ui-card" style="max-width:740px;">
         <div class="ui-header">
-          <div class="ui-title">⚙️ 게임 설정 & 난이도 선택</div>
+          <div class="ui-title">⚙️ 게임 설정 & 난이도 선택 <span class="shop-count-pill">v${(G.Data && G.Data.APP_VERSION) || '1.0'}</span></div>
           <button class="ui-close-btn" id="settings-close" type="button">닫기</button>
         </div>
         <div style="padding:14px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;">
@@ -413,6 +413,9 @@ window.DalsuGame = window.DalsuGame || {};
             <button id="set-save-btn" class="ui-tab" type="button">💾 저장 슬롯 관리</button>
             ${inAdv ? '<button id="set-village-btn" class="ui-tab" style="background:#dcfce7;border-color:#16a34a;color:#166534;" type="button">🏡 포기하고 마을로</button>' : ''}
             ${currentSceneName !== 'title' ? '<button id="set-title-btn" class="ui-tab" style="background:#fef3c7;border-color:#d97706;color:#92400e;" type="button">🏠 메인화면으로</button>' : ''}
+          </div>
+          <div style="text-align:right;font-size:12px;font-weight:900;color:#64748b;">
+            🌟 달수의 모험 v${(G.Data && G.Data.APP_VERSION) || '1.0'} · 정식 릴리즈 (v1.0+ 세이브 연동)
           </div>
         </div>
       </div>
@@ -884,6 +887,9 @@ window.DalsuGame = window.DalsuGame || {};
     G.Input.init(updateGamepadStatusChip);
     setupTopButtons();
     updateHUD();
+    if (G.Data.consumePreV1MigrationNotice && G.Data.consumePreV1MigrationNotice()) {
+      toast(`✨ 달수의 모험 v${G.Data.APP_VERSION} 정식 업데이트! 새로운 돈 밸런스에 맞춰 기존 보유 돈이 200원으로 초기화되었어요!`, 4600);
+    }
 
     // Protect progress when closing tab or switching apps on iPhone/Android (only if actively saved!)
     window.addEventListener('beforeunload', () => {

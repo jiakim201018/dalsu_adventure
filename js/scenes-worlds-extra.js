@@ -242,14 +242,14 @@ window.DalsuGame = window.DalsuGame || {};
     smashObstacleSuper(ob, label, color = '#fde047', isZap = false) {
       if (!ob.alive) return;
       ob.alive = false;
-      this.coinsEarned += 15;
+      this.coinsEarned += 4;
       this.shakeTimer = Math.max(this.shakeTimer, 0.11);
       if (isZap) G.Audio.sfx.zap();
       else G.Audio.sfx.superSmash();
       G.Input.vibrate(85, 0.35, 0.5);
       const sx = RUNNER_PLAYER_X + (ob.worldX - this.distance);
       this.spawnBurst(sx, ob.y - 35, color, 12);
-      this.addPop(sx, ob.y - 80, label || '💥 박사 피버 격파! +15원!', color);
+      this.addPop(sx, ob.y - 80, label || '💥 박사 피버 격파! +4원!', color);
     },
 
     runSuperSkills(dt) {
@@ -528,13 +528,13 @@ window.DalsuGame = window.DalsuGame || {};
           const sx = RUNNER_PLAYER_X + (ob.worldX - this.distance);
           if (Math.abs(pr.x - sx) < 62 && Math.abs(pr.y - (ob.y - 30)) < 68) {
             if (pr.kind !== 'star' && pr.kind !== 'arrow') {
-              this.smashObstacleSuper(ob, pr.kind === 'comet' ? '🌌 유성 격파! +15원' : '💡 박사빔! +15원', '#fde047');
+              this.smashObstacleSuper(ob, pr.kind === 'comet' ? '🌌 유성 격파! +4원' : '💡 박사빔! +4원', '#fde047');
               if (pr.kind !== 'comet') pr.dead = true;
             } else if (ob.kind === 'monster' || ob.kind === 'low_spike') {
               ob.alive = false; pr.dead = true;
-              this.coinsEarned += 10; G.Audio.sfx.monsterDefeat();
+              this.coinsEarned += 4; G.Audio.sfx.monsterDefeat();
               this.spawnBurst(sx, ob.y - 30, '#fde047', 10);
-              this.addPop(sx, ob.y - 68, '눈괴물 뿅! +10원 ✨', '#fde047');
+              this.addPop(sx, ob.y - 68, '눈괴물 뿅! +4원 ✨', '#fde047');
             }
           }
         }
@@ -560,9 +560,9 @@ window.DalsuGame = window.DalsuGame || {};
           if (Math.abs(sx - RUNNER_PLAYER_X) < 38 && pBot > ob.y - 54) {
             if (ob.kind === 'monster' && this.vy > 60 && pBot < ob.y - 18) {
               ob.alive = false; this.vy = -520; this.jumpsLeft = 2;
-              this.coinsEarned += 10; G.Audio.sfx.monsterDefeat();
+              this.coinsEarned += 4; G.Audio.sfx.monsterDefeat();
               this.spawnBurst(sx, ob.y - 30, '#fde047', 10);
-              this.addPop(sx, ob.y - 70, '폴짝 격파! +10원!', '#fde047');
+              this.addPop(sx, ob.y - 70, '폴짝 격파! +4원!', '#fde047');
               continue;
             }
             hit = true;
@@ -571,7 +571,7 @@ window.DalsuGame = window.DalsuGame || {};
 
         if (hit) {
           if (this.superTimer > 0) {
-            this.smashObstacleSuper(ob, '💥 박사 피버 돌파! +15원!', '#fde047');
+            this.smashObstacleSuper(ob, '💥 박사 피버 돌파! +4원!', '#fde047');
           } else {
             ob.alive = false;
             this.hurtDalsu(3, ob.kind === 'high_gate' ? '아야! 고드름엔 ▼ 숙이기 슬라이드! 🩹' : '아야! 얼음 장애물 조심! 🩹');
@@ -607,16 +607,16 @@ window.DalsuGame = window.DalsuGame || {};
             G.Data.saveState(G.state); G.UI.updateHUD(); G.Audio.sfx.peach();
             this.addPop(sx, it.y - 30, `🍑 신비의 복숭아! +${healAmt}!`, '#fbcfe8');
           } else if (it.kind === 'big_star') {
-            this.coinsEarned += 15; this.combo += 1; this.comboTimer = 2.6;
+            this.coinsEarned += 5; this.combo += 1; this.comboTimer = 2.6;
             if (G.Audio.sfx.bigStar) G.Audio.sfx.bigStar(); else G.Audio.sfx.peach();
             this.spawnBurst(sx, it.y, '#fde047', 10);
-            this.addPop(sx, it.y - 26, '🌟 대왕 별코인 +15원!', '#fde047');
+            this.addPop(sx, it.y - 26, '🌟 대왕 별코인 +5원!', '#fde047');
           } else {
-            this.coinsEarned += 3; this.combo += 1; this.comboTimer = 2.4;
+            this.coinsEarned += 1; this.combo += 1; this.comboTimer = 2.4;
             if (G.Audio.sfx.starCandy) G.Audio.sfx.starCandy(this.combo); else G.Audio.sfx.coin();
             if (this.combo > 0 && this.combo % 20 === 0) {
-              this.coinsEarned += 20;
-              this.addPop(RUNNER_PLAYER_X, this.playerY - 105, `🔥 ${this.combo} 콤보 보너스 +20원!!`, '#fb7185');
+              this.coinsEarned += 8;
+              this.addPop(RUNNER_PLAYER_X, this.playerY - 105, `🔥 ${this.combo} 콤보 보너스 +8원!!`, '#fb7185');
             }
           }
         }
@@ -952,8 +952,8 @@ window.DalsuGame = window.DalsuGame || {};
     },
     {
       id: 'ocean_peach', emoji: '🍑', name: '바다 신비 복숭아', maxLv: 99, color: '#fb7185',
-      desc: '즉시 에너지 +6 회복 & 보너스 용돈 +30원!',
-      tiers: ['즉시 에너지 +6 회복 & 보너스 +30원!']
+      desc: '즉시 에너지 +6 회복 & 보너스 용돈 +10원!',
+      tiers: ['즉시 에너지 +6 회복 & 보너스 +10원!']
     }
   ];
 
@@ -1150,7 +1150,9 @@ window.DalsuGame = window.DalsuGame || {};
       if (en.hp <= 0) {
         en.alive = false;
         this.kills += 1;
-        this.coinsEarned += en.isKraken ? (en.isFinalKraken ? 150 : 75) : en.boss ? 50 : 2;
+        if (en.isKraken) this.coinsEarned += en.isFinalKraken ? 60 : 30;
+        else if (en.boss) this.coinsEarned += 20;
+        else if (this.kills % 4 === 0) this.coinsEarned += 1;
         this.spawnBurst(en.x, en.y, hitColor, en.isKraken ? 44 : en.boss ? 24 : 8);
         if (en.isKraken) {
           this.tentacleSlams = [];
@@ -1158,7 +1160,7 @@ window.DalsuGame = window.DalsuGame || {};
           this.shakeTimer = 0.65;
           G.Audio.sfx.endingFanfare();
           G.Input.vibrate(420, 0.8, 0.9);
-          this.addPop(en.x, en.y - 80, en.isFinalKraken ? '👑 심해 대왕 크라켄 완전 격파!! +150원!! 💎' : '🐙 크라켄 대장 격파!! +75원!! 💎', '#fde047');
+          this.addPop(en.x, en.y - 80, en.isFinalKraken ? '👑 심해 대왕 크라켄 완전 격파!! +60원!! 💎' : '🐙 크라켄 대장 격파!! +30원!! 💎', '#fde047');
           for (let i = 0; i < 16; i++) {
             const a = (Math.PI * 2 * i) / 16;
             this.gems.push({ x: en.x + Math.cos(a) * 52, y: en.y + Math.sin(a) * 52, val: 2, color: '#facc15' });
@@ -1488,10 +1490,10 @@ window.DalsuGame = window.DalsuGame || {};
       if (!card) return;
       if (card.id === 'ocean_peach') {
         G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + 6);
-        this.coinsEarned += 30;
+        this.coinsEarned += 10;
         G.Data.saveState(G.state); G.UI.updateHUD();
         G.Audio.sfx.peach();
-        this.addPop(this.px, this.py - 70, '🍑 에너지 +6 & +30원!!', '#fbcfe8');
+        this.addPop(this.px, this.py - 70, '🍑 에너지 +6 & +10원!!', '#fbcfe8');
       } else {
         this.upgrades[card.id] = (this.upgrades[card.id] || 0) + 1;
         // Reset upgraded weapon cooldown to 0 so player IMMEDIATELY sees the dramatic new evolution fire!

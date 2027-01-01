@@ -234,7 +234,7 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     hostHomeParty() {
-      const COST = 250;
+      const COST = 120;
       if (G.state.money < COST) {
         G.Audio.sfx.error();
         G.UI.toast(`🎉 주민 전원 홈파티는 🪙 ${COST}원이 필요해요! (현재 ${G.state.money}원)`);
@@ -304,7 +304,7 @@ window.DalsuGame = window.DalsuGame || {};
       if (!v.gifted) {
         v.gifted = true;
         const rep = G.Data.getHouseReport(G.state.house, G.state);
-        const giftCoins = 15 + rep.rank.lv * 5;
+        const giftCoins = 8 + rep.rank.lv * 2;
         G.state.money += giftCoins;
         G.Neighbors.addHeart(G.state, nb.id);
         G.Data.saveState(G.state);
@@ -336,8 +336,8 @@ window.DalsuGame = window.DalsuGame || {};
       const pet = G.Data.PETS.find((p) => p.id === petId);
       this.petHappyTimer = 3.0;
       const curH = (G.state.petHearts && G.state.petHearts[petId]) || 1;
-      if (G.state.money >= 50 && curH < 5) {
-        G.state.money -= 50;
+      if (G.state.money >= 20 && curH < 5) {
+        G.state.money -= 20;
         if (!G.state.petHearts) G.state.petHearts = {};
         G.state.petHearts[petId] = Math.min(5, curH + 1);
         G.Data.saveState(G.state);
@@ -346,7 +346,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.spawnCelebration(this.petX, this.petY - 30, 22);
         this.reactTimer = 2.8;
         this.reactExpr = 'cheer';
-        this.reactBubble = `${pet ? pet.sound : '멍멍!'} (간식 -50원 · 애정도 ♥${G.state.petHearts[petId]}/5!)`;
+        this.reactBubble = `${pet ? pet.sound : '멍멍!'} (간식 -20원 · 애정도 ♥${G.state.petHearts[petId]}/5!)`;
         G.UI.toast(`🍖 ${pet ? pet.name : '펫'}에게 맛있는 간식을 줬어요! (애정도 ♥${G.state.petHearts[petId]}/5)`);
       } else {
         G.Audio.sfx.jump();
@@ -1122,7 +1122,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fillText(label, x + w / 2, 41);
       };
       drawTopPill(584, 122, '#fce7f3', '#be185d', '🛋️ 꾸미기(△)');
-      drawTopPill(712, 152, '#dcfce7', '#166534', '🎉 홈파티(250원)');
+      drawTopPill(712, 152, '#dcfce7', '#166534', '🎉 홈파티(120원)');
       drawTopPill(870, 98, '#fef3c7', '#b45309', '📸 자랑');
       ctx.restore();
 

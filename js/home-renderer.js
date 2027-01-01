@@ -1131,8 +1131,8 @@ window.DalsuGame = window.DalsuGame || {};
       hotspots.push({ id: 'pet_bed', x: 245, y: 582, radius: 66, label: (G.state && G.state.pet && G.state.pet !== 'none') ? '펫 쓰다듬기 · 간식 🐾' : '반려 펫 구경하기 🐾' });
 
       // Right Archway -> Room 2: Kitchen!
-      props.push({ id: 'arch_right', x: 1172, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 1172, 502, 'right', '🍳 햇살 주방', !kitchenUnlocked, 700, t) });
-      hotspots.push({ id: 'arch_right', x: 1132, y: 502, radius: 74, label: kitchenUnlocked ? '🍳 햇살 주방으로 이동 →' : '🏗️ 햇살 주방 확장 (700원)', targetRoom: 'kitchen' });
+      props.push({ id: 'arch_right', x: 1172, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 1172, 502, 'right', '🍳 햇살 주방', !kitchenUnlocked, 320, t) });
+      hotspots.push({ id: 'arch_right', x: 1132, y: 502, radius: 74, label: kitchenUnlocked ? '🍳 햇살 주방으로 이동 →' : '🏗️ 햇살 주방 확장 (320원)', targetRoom: 'kitchen' });
     } else if (rid === 'kitchen') {
       props.push({ id: 'arch_left', x: 108, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 108, 502, 'left', '🛏️ 침실·거실', false, 0, t) });
       hotspots.push({ id: 'arch_left', x: 148, y: 502, radius: 74, label: '← 🛏️ 침실·거실로 이동', targetRoom: 'living' });
@@ -1149,8 +1149,8 @@ window.DalsuGame = window.DalsuGame || {};
       props.push({ id: 'decor', x: 985, y: 585, r: 44, solid: true, hw: 44, hh: 22, draw: (ctx, t) => drawDecor(ctx, cfg.decor, 985, 585, t, 0.88) });
       hotspots.push({ id: 'decor', x: 985, y: 585, radius: 76, label: '주방 소품 구경하기 ✨' });
 
-      props.push({ id: 'arch_right', x: 1172, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 1172, 502, 'right', '🧸 별빛 놀이방', !playUnlocked, 1400, t) });
-      hotspots.push({ id: 'arch_right', x: 1132, y: 502, radius: 74, label: playUnlocked ? '🧸 별빛 놀이방으로 →' : '🏗️ 별빛 놀이방 확장 (1,400원)', targetRoom: 'playroom' });
+      props.push({ id: 'arch_right', x: 1172, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 1172, 502, 'right', '🧸 별빛 놀이방', !playUnlocked, 620, t) });
+      hotspots.push({ id: 'arch_right', x: 1132, y: 502, radius: 74, label: playUnlocked ? '🧸 별빛 놀이방으로 →' : '🏗️ 별빛 놀이방 확장 (620원)', targetRoom: 'playroom' });
     } else if (rid === 'playroom') {
       props.push({ id: 'arch_left', x: 108, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 108, 502, 'left', '🍳 햇살 주방', false, 0, t) });
       hotspots.push({ id: 'arch_left', x: 148, y: 502, radius: 74, label: '← 🍳 햇살 주방으로 이동', targetRoom: 'kitchen' });
@@ -1167,8 +1167,8 @@ window.DalsuGame = window.DalsuGame || {};
       props.push({ id: 'furniture', x: 640, y: 516, r: 68, solid: true, hw: 68, hh: 28, draw: (ctx, t) => drawFurniture(ctx, cfg.furniture, 640, 516, t, 0.98) });
       hotspots.push({ id: 'furniture', x: 640, y: 516, radius: 98, label: '놀이방 가구 즐기기 🎮' });
 
-      props.push({ id: 'arch_right', x: 1172, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 1172, 502, 'right', '🌸 하늘 정원', !gardenUnlocked, 2400, t) });
-      hotspots.push({ id: 'arch_right', x: 1132, y: 502, radius: 74, label: gardenUnlocked ? '🌸 하늘 정원으로 →' : '🏗️ 하늘 정원 확장 (2,400원)', targetRoom: 'garden' });
+      props.push({ id: 'arch_right', x: 1172, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 1172, 502, 'right', '🌸 하늘 정원', !gardenUnlocked, 1000, t) });
+      hotspots.push({ id: 'arch_right', x: 1132, y: 502, radius: 74, label: gardenUnlocked ? '🌸 하늘 정원으로 →' : '🏗️ 하늘 정원 확장 (1,000원)', targetRoom: 'garden' });
     } else {
       // Room 4: Sky Garden Terrace!
       props.push({ id: 'arch_left', x: 108, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 108, 502, 'left', '🧸 별빛 놀이방', false, 0, t) });
@@ -1184,7 +1184,7 @@ window.DalsuGame = window.DalsuGame || {};
       hotspots.push({ id: 'furniture', x: 955, y: 374, radius: 90, label: '테라스 티파티 즐기기 🧁' });
 
       props.push({ id: 'party_spot', x: 960, y: 580, r: 44, solid: false, draw: (ctx, t) => drawDecor(ctx, 'balloons', 960, 580, t, 0.85) });
-      hotspots.push({ id: 'party_spot', x: 960, y: 580, radius: 78, label: '🎉 주민 전원 홈파티 열기 (250원)' });
+      hotspots.push({ id: 'party_spot', x: 960, y: 580, radius: 78, label: '🎉 주민 전원 홈파티 열기 (120원)' });
     }
 
     return { roomId: rid, cfg, props, hotspots };
