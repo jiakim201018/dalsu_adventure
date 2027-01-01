@@ -13,14 +13,36 @@ window.DalsuGame = window.DalsuGame || {};
       this.time = 0;
       G.UI.hideOverlay();
       G.UI.setHints([
+        { badge: '◀▶', cls: 'ds-dpad', label: '난이도 선택 (🌱쉬움/⭐보통/🔥도전)' },
         { badge: '✕', cls: 'ds-x', label: '이어하기 / 시작 (Enter / 터치)' },
-        { badge: '△', cls: 'ds-tri', label: '저장 슬롯 선택 (C)' },
-        { badge: '🎮', cls: 'ds-dpad', label: '듀얼쇼크4 지원' }
+        { badge: '△', cls: 'ds-tri', label: '저장 슬롯 선택 (C)' }
       ]);
+    },
+    cycleDifficulty(delta) {
+      const list = G.Data.DIFFICULTIES || [];
+      if (!list.length) return;
+      const curIdx = Math.max(0, list.findIndex((d) => d.id === (G.state.difficulty || 'normal')));
+      const next = list[(curIdx + delta + list.length) % list.length];
+      this.selectDifficulty(next.id);
+    },
+    selectDifficulty(id) {
+      if (!G.Data.DIFFICULTIES || !G.Data.DIFFICULTIES.some((d) => d.id === id)) return;
+      G.state.difficulty = id;
+      if (G.Data.hasAnySave()) G.Data.saveState(G.state, { silent: true });
+      G.UI.updateHUD();
+      const cfg = G.Data.getDifficultyConfig(G.state);
+      G.Audio.sfx.uiOk();
+      G.UI.toast(`${cfg.emoji} 난이도: ${cfg.name} 선택!`);
     },
     update(dt) {
       this.time += dt;
-      if (G.Input.justPressed.confirm || G.Input.justPressed.action) {
+      if (G.Input.menuDir.left || G.Input.justPressed.prevTab) {
+        G.Audio.unlock();
+        this.cycleDifficulty(-1);
+      } else if (G.Input.menuDir.right || G.Input.justPressed.nextTab) {
+        G.Audio.unlock();
+        this.cycleDifficulty(1);
+      } else if (G.Input.justPressed.confirm || G.Input.justPressed.action) {
         G.Audio.unlock();
         G.Audio.sfx.uiOk();
         if (!G.Data.hasAnySave()) G.Data.saveState(G.state, { slotIdx: 0, silent: true });
@@ -33,6 +55,13 @@ window.DalsuGame = window.DalsuGame || {};
     },
     onCanvasClick(cx, cy) {
       G.Audio.unlock();
+      // 3-Button Easy Difficulty Picker Bar right below badges (y = 274..322)!
+      if (cy >= 270 && cy <= 326 && cx >= 375 && cx <= 905) {
+        if (cx < 550) this.selectDifficulty('easy');
+        else if (cx < 728) this.selectDifficulty('normal');
+        else this.selectDifficulty('hard');
+        return;
+      }
       // Right pill = Save Slot Manager!
       if (cx >= 725 && cx <= 1015 && cy >= 605 && cy <= 685) {
         G.Audio.sfx.uiOk();
@@ -259,10 +288,33 @@ window.DalsuGame = window.DalsuGame || {};
       ];
       badges.forEach((b) => {
         ctx.fillStyle = b.bg; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.8;
-        G.Art.drawRoundedRect(ctx, b.x - 98, 232, 196, 36, 18); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = b.col; ctx.font = '900 15px "Malgun Gothic", sans-serif';
-        ctx.fillText(b.text, b.x, 256);
+        G.Art.drawRoundedRect(ctx, b.x - 98, 226, 196, 34, 17); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = b.col; ctx.font = '900 14.5px "Malgun Gothic", sans-serif';
+        ctx.fillText(b.text, b.x, 248);
       });
+
+      // ---- 5.5 EASY 1-TAP DIFFICULTY PICKER BAR RIGHT ON MAIN SCREEN! ----
+      const curDiff = (G.state && G.state.difficulty) || 'normal';
+      const diffBtns = [
+        { id: 'easy', x: 382, w: 168, label: '🌱 쉬움 (어린이)', activeBg: '#22c55e', activeBd: '#14532d' },
+        { id: 'normal', x: 558, w: 164, label: '⭐ 보통 (기본)', activeBg: '#3b82f6', activeBd: '#1e3a8a' },
+        { id: 'hard', x: 730, w: 168, label: '🔥 도전 (고수)', activeBg: '#ef4444', activeBd: '#7f1d1d' }
+      ];
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.88)';
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+      G.Art.drawRoundedRect(ctx, 372, 270, 536, 52, 26); ctx.fill(); ctx.stroke();
+      diffBtns.forEach((db) => {
+        const isAct = db.id === curDiff;
+        ctx.fillStyle = isAct ? db.activeBg : '#f8fafc';
+        ctx.strokeStyle = isAct ? db.activeBd : '#cbd5e1';
+        ctx.lineWidth = isAct ? 3.5 : 2;
+        G.Art.drawRoundedRect(ctx, db.x, 276, db.w, 40, 20); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = isAct ? '#ffffff' : '#334155';
+        ctx.font = '900 15px "Malgun Gothic", sans-serif';
+        ctx.fillText(isAct ? `✓ ${db.label}` : db.label, db.x + db.w / 2, 301);
+      });
+      ctx.restore();
 
       // ---- 6. PULSING START / CONTINUE CTA & SAVE SLOT BUTTON ----
       const pulse = 1 + Math.sin(t * 5) * 0.035;

@@ -1,4 +1,6 @@
 :root {
+  color-scheme: light only;
+  forced-color-adjust: none;
   --bg-deep: #1e293b;
   --panel-bg: rgba(255, 253, 247, 0.94);
   --panel-border: #334155;
@@ -30,6 +32,8 @@ html, body {
   background: #0f172a;
   font-family: var(--font-main);
   color: var(--text-main);
+  color-scheme: light only;
+  forced-color-adjust: none;
   touch-action: none;
   overscroll-behavior: none;
 }
@@ -148,6 +152,19 @@ html, body {
   border: 2.5px solid #334155;
   border-radius: 999px;
   overflow: hidden;
+  forced-color-adjust: none;
+  position: relative;
+}
+
+.energy-bar-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.energy-bar-canvas.low-pulse {
+  animation: energy-low-pulse 0.7s ease-in-out infinite alternate;
 }
 
 .energy-bar-fill {
@@ -439,7 +456,9 @@ html, body {
   display: flex;
   align-items: center;
   gap: 6px;
-  z-index: 30;
+  z-index: 42;
+  pointer-events: auto;
+  touch-action: manipulation;
 }
 
 .status-chip {
@@ -475,8 +494,8 @@ html, body {
 }
 
 .icon-btn {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 12px;
   border: 2.5px solid var(--panel-border);
   background: var(--panel-bg);
@@ -487,6 +506,13 @@ html, body {
   justify-content: center;
   box-shadow: 0 3px 0 rgba(51, 65, 85, 0.25);
   transition: transform 0.1s ease;
+  touch-action: manipulation;
+  forced-color-adjust: none;
+}
+
+.icon-btn.pause-btn {
+  background: #fef08a;
+  border-color: #b45309;
 }
 
 .icon-btn:active {
@@ -570,12 +596,13 @@ html, body {
 .ui-overlay {
   position: absolute;
   inset: 0;
-  z-index: 35;
+  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 62px 20px 54px;
   pointer-events: auto;
+  forced-color-adjust: none;
 }
 
 .ui-card {

@@ -653,12 +653,16 @@ window.DalsuGame = window.DalsuGame || {};
         this.ambulanceRescue.timer += dt;
         this.ambulanceRescue.x += 480 * dt;
         if (this.ambulanceRescue.timer >= 2.2) {
-          G.state.energy = 2; // Recover slightly at hospital arrival, still visibly bandaged!
-          G.state.money += this.coinsEarned;
-          G.state.arrivedByAmbulance = true;
-          G.Data.saveState(G.state);
-          G.UI.updateHUD();
-          G.switchScene('hospital');
+          if (G.handleAdventureDefeat) {
+            G.handleAdventureDefeat(this.stage, this.coinsEarned);
+          } else {
+            G.state.energy = 2;
+            G.state.money += this.coinsEarned;
+            G.state.arrivedByAmbulance = true;
+            G.Data.saveState(G.state);
+            G.UI.updateHUD();
+            G.switchScene('hospital');
+          }
         }
         return;
       }
@@ -1851,12 +1855,16 @@ window.DalsuGame = window.DalsuGame || {};
         this.ambulanceRescue.timer += dt;
         this.ambulanceRescue.x += 500 * dt;
         if (this.ambulanceRescue.timer >= 2.2) {
-          G.state.energy = 2;
-          G.state.money += this.coinsEarned;
-          G.state.arrivedByAmbulance = true;
-          G.Data.saveState(G.state);
-          G.UI.updateHUD();
-          G.switchScene('hospital');
+          if (G.handleAdventureDefeat) {
+            G.handleAdventureDefeat(this.stage, this.coinsEarned);
+          } else {
+            G.state.energy = 2;
+            G.state.money += this.coinsEarned;
+            G.state.arrivedByAmbulance = true;
+            G.Data.saveState(G.state);
+            G.UI.updateHUD();
+            G.switchScene('hospital');
+          }
         }
         return;
       }

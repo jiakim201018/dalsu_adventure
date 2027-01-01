@@ -441,6 +441,7 @@ window.DalsuGame = window.DalsuGame || {};
     if (st.index + 1 > state.adventure.highestUnlocked && st.index + 1 < STAGES.length) {
       state.adventure.highestUnlocked = st.index + 1;
     }
+    if (G.stageFailCounts && stageId) G.stageFailCounts[stageId] = 0;
     state.cavesCleared = (state.cavesCleared || 0) + 1;
   }
 

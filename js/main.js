@@ -13,7 +13,47 @@ window.DalsuGame = window.DalsuGame || {};
   let padModalOpen = false;
   let padModalTimer = null;
   let settingsModalOpen = false;
+  let pauseModalOpen = false;
+  let defeatAdviceOpen = false;
   let localDevMode = false;
+
+  G.stageFailCounts = {};
+
+  function isAdventureScene(name) {
+    return name === 'cave' || name === 'ride' || name === 'ski' || name === 'boat';
+  }
+
+  function drawCanvasEnergyBar(pct, isFull) {
+    const cv = document.getElementById('hud-energy-canvas');
+    if (!cv || !cv.getContext) return;
+    const c = cv.getContext('2d');
+    const w = cv.width || 118;
+    const h = cv.height || 16;
+    c.clearRect(0, 0, w, h);
+
+    // Light slate track (rendered in canvas pixels so mobile Force Dark NEVER turns it black!)
+    c.fillStyle = '#e2e8f0';
+    c.fillRect(0, 0, w, h);
+
+    const fillW = Math.max(0, Math.min(w, (pct / 100) * w));
+    if (fillW > 0.5) {
+      let c1 = '#22c55e', c2 = '#10b981';
+      if (pct <= 35) { c1 = '#fb7185'; c2 = '#e11d48'; }
+      else if (pct <= 69) { c1 = '#fb923c'; c2 = '#f97316'; }
+      else if (!isFull) { c1 = '#a3e635'; c2 = '#facc15'; }
+
+      const grad = c.createLinearGradient(0, 0, w, 0);
+      grad.addColorStop(0, c1);
+      grad.addColorStop(1, c2);
+      c.fillStyle = grad;
+      c.fillRect(0, 0, fillW, h);
+
+      // Glossy top shine strip
+      c.fillStyle = 'rgba(255, 255, 255, 0.34)';
+      c.fillRect(0, 1, fillW, Math.max(3, h * 0.32));
+    }
+    cv.classList.toggle('low-pulse', pct <= 35);
+  }
 
   function updateHUD() {
     const s = G.state;
@@ -44,6 +84,7 @@ window.DalsuGame = window.DalsuGame || {};
     if (moneyEl) moneyEl.textContent = `${s.money}`;
     const pct = Math.max(0, Math.min(100, (s.energy / s.maxEnergy) * 100));
     const isFull = s.energy >= s.maxEnergy;
+    drawCanvasEnergyBar(pct, isFull);
     if (fillEl) {
       fillEl.style.width = `${pct}%`;
       fillEl.classList.remove('hurt1', 'mid', 'low');
@@ -158,6 +199,8 @@ window.DalsuGame = window.DalsuGame || {};
   function openSaveManager() {
     closePadModal(true);
     closeSettingsModal(true);
+    closePauseModal(true);
+    closeDefeatAdviceModal(true);
     if (G.SaveUI) {
       G.SaveUI.open(() => restoreSceneOverlay());
     }
@@ -165,14 +208,172 @@ window.DalsuGame = window.DalsuGame || {};
 
   G.openSaveManager = openSaveManager;
 
+  function openPauseModal() {
+    if (!isAdventureScene(currentSceneName)) return;
+    closePadModal(true);
+    closeSettingsModal(true);
+    if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
+    pauseModalOpen = true;
+    const dc = G.Data.getDifficultyConfig(G.state);
+    const html = `
+      <div class="ui-card" style="max-width:520px;">
+        <div class="ui-header">
+          <div class="ui-title">⏸️ 모험 일시정지</div>
+          <button class="ui-close-btn" id="pause-resume-x" type="button">계속</button>
+        </div>
+        <div style="padding:18px 20px;display:flex;flex-direction:column;gap:10px;">
+          <div style="font-size:14px;font-weight:800;color:#475569;text-align:center;">
+            잠깐 쉬어가요! (현재 난이도: <b>${dc.emoji} ${dc.name}</b>)
+          </div>
+          <button id="pause-resume-btn" class="shop-cta-btn cta-owned" style="font-size:17px;padding:12px;" type="button">
+            ▶ 계속 모험하기!
+          </button>
+          <button id="pause-settings-btn" class="shop-cta-btn cta-buy" style="font-size:15px;padding:10px;" type="button">
+            ⚙️ 난이도 · 설정 바꾸기
+          </button>
+          <button id="pause-giveup-btn" class="ui-close-btn" style="font-size:15px;padding:10px;text-align:center;" type="button">
+            🏡 포기하고 마을로 돌아가기
+          </button>
+        </div>
+      </div>
+    `;
+    showOverlay(html);
+    document.getElementById('pause-resume-x').onclick = () => { G.Audio.sfx.uiOk(); closePauseModal(); };
+    document.getElementById('pause-resume-btn').onclick = () => { G.Audio.sfx.uiOk(); closePauseModal(); };
+    document.getElementById('pause-settings-btn').onclick = () => { G.Audio.sfx.uiOk(); openSettingsModal(); };
+    document.getElementById('pause-giveup-btn').onclick = () => {
+      G.Audio.sfx.uiBack();
+      closePauseModal(true);
+      G.Data.saveState(G.state);
+      switchScene('village', { spawnAt: 'cave' });
+      toast('🏡 모험을 멈추고 마을로 돌아왔어요! 언제든 다시 도전해요!');
+    };
+  }
+
+  function closePauseModal(silent = false) {
+    if (!pauseModalOpen) return;
+    pauseModalOpen = false;
+    hideOverlay();
+    if (!silent) restoreSceneOverlay();
+  }
+
+  G.openPauseModal = openPauseModal;
+
+  function openDefeatAdviceModal(stage, failCount) {
+    closePadModal(true);
+    closeSettingsModal(true);
+    closePauseModal(true);
+    defeatAdviceOpen = true;
+    const curDiff = (G.state && G.state.difficulty) || 'normal';
+    const stageName = (stage && stage.name) ? stage.name : '이 스테이지';
+    const isEasyAlready = curDiff === 'easy';
+
+    const html = `
+      <div class="ui-card" style="max-width:580px;">
+        <div class="ui-header">
+          <div class="ui-title">🚑 ${isEasyAlready ? '조금만 더 힘내봐요!' : '난이도를 조금 낮춰볼까요?'}</div>
+        </div>
+        <div style="padding:18px 20px;display:flex;flex-direction:column;gap:12px;">
+          <div style="background:#fffbeb;border:2.5px solid #f59e0b;border-radius:16px;padding:12px 14px;font-size:15px;font-weight:800;color:#1e293b;line-height:1.5;">
+            ${isEasyAlready
+              ? `🩹 <b>${stageName}</b>에서 벌써 <b>${failCount}번</b> 병원에 실려 왔어요.<br/>병원에서 에너지를 꽉 채우고 상점에서 🔫 별빛 물총·🧰 구급상자를 챙겨가면 훨씬 쉬워져요! 💖`
+              : `🩹 <b>${stageName}</b>에서 같은 스테이지 <b>${failCount}번</b> 병원에 실려 왔어요!<br/><b>🌱 쉬움 (어린이 추천)</b>으로 낮추면 괴물 피해가 절반으로 줄고 속도가 부드러워져서 훨씬 재미있게 깰 수 있어요! ✨`}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${!isEasyAlready ? `
+              <button id="advice-easy-btn" class="shop-cta-btn cta-owned" style="font-size:16px;padding:12px;" type="button">
+                🌱 쉬움 (어린이 추천)으로 바꾸고 병원 가기!
+              </button>
+            ` : ''}
+            ${curDiff === 'hard' ? `
+              <button id="advice-normal-btn" class="shop-cta-btn cta-buy" style="font-size:15px;padding:10px;" type="button">
+                ⭐ 보통 난이도로 낮추고 병원 가기
+              </button>
+            ` : ''}
+            <button id="advice-keep-btn" class="ui-tab" style="font-size:14.5px;padding:10px;text-align:center;" type="button">
+              ${isEasyAlready ? '🏥 병원에서 치료받기!' : '💪 지금 난이도 그대로 병원 가기'}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    showOverlay(html);
+
+    const finishToHospital = () => {
+      closeDefeatAdviceModal(true);
+      restoreSceneOverlay();
+    };
+    const easyBtn = document.getElementById('advice-easy-btn');
+    if (easyBtn) {
+      easyBtn.onclick = () => {
+        G.state.difficulty = 'easy';
+        if (stage && stage.id) G.stageFailCounts[stage.id] = 0;
+        G.Data.saveState(G.state, { manual: true });
+        updateHUD();
+        G.Audio.sfx.buy();
+        toast('🌱 쉬움 (어린이 추천) 난이도로 변경했어요! 병원 치료 후 다시 출발해요!');
+        finishToHospital();
+      };
+    }
+    const normBtn = document.getElementById('advice-normal-btn');
+    if (normBtn) {
+      normBtn.onclick = () => {
+        G.state.difficulty = 'normal';
+        if (stage && stage.id) G.stageFailCounts[stage.id] = 0;
+        G.Data.saveState(G.state, { manual: true });
+        updateHUD();
+        G.Audio.sfx.uiOk();
+        toast('⭐ 보통 난이도로 낮췄어요! 병원 치료 후 다시 도전해요!');
+        finishToHospital();
+      };
+    }
+    const keepBtn = document.getElementById('advice-keep-btn');
+    if (keepBtn) {
+      keepBtn.onclick = () => {
+        G.Audio.sfx.uiOk();
+        finishToHospital();
+      };
+    }
+  }
+
+  function closeDefeatAdviceModal(silent = false) {
+    if (!defeatAdviceOpen) return;
+    defeatAdviceOpen = false;
+    hideOverlay();
+    if (!silent) restoreSceneOverlay();
+  }
+
+  function handleAdventureDefeat(stage, coinsEarned = 0) {
+    G.state.energy = 2;
+    G.state.money += (coinsEarned || 0);
+    G.state.arrivedByAmbulance = true;
+    G.Data.saveState(G.state);
+    updateHUD();
+
+    const stId = (stage && stage.id) || 'unknown';
+    G.stageFailCounts[stId] = (G.stageFailCounts[stId] || 0) + 1;
+    const count = G.stageFailCounts[stId];
+
+    switchScene('hospital');
+    if (count >= 2) {
+      openDefeatAdviceModal(stage, count);
+    }
+  }
+
+  G.handleAdventureDefeat = handleAdventureDefeat;
+
   function openSettingsModal() {
     closePadModal(true);
+    closePauseModal(true);
+    closeDefeatAdviceModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     settingsModalOpen = true;
     const curDiff = (G.state && G.state.difficulty) || 'normal';
     const soundOn = G.Audio.isEnabled();
     const touchEl = document.getElementById('touch-controls');
     const touchShown = touchEl && !touchEl.classList.contains('hidden');
+    const diffList = (G.Data && G.Data.DIFFICULTIES) ? G.Data.DIFFICULTIES : [];
+    const inAdv = isAdventureScene(currentSceneName);
 
     const html = `
       <div class="ui-card" style="max-width:740px;">
@@ -184,7 +385,7 @@ window.DalsuGame = window.DalsuGame || {};
           <div>
             <div style="font-size:15px;font-weight:900;color:#1e293b;margin-bottom:8px;">🎯 모험 난이도 선택 (언제든 바꿀 수 있어요!)</div>
             <div class="diff-grid">
-              ${G.Data.DIFFICULTIES.map((d) => {
+              ${diffList.map((d) => {
                 const active = d.id === curDiff;
                 return `
                   <button class="diff-card ${active ? 'active' : ''}" data-diff="${d.id}" type="button"
@@ -210,6 +411,8 @@ window.DalsuGame = window.DalsuGame || {};
             </button>
             <button id="set-pad-btn" class="ui-tab" type="button">🎮 듀얼쇼크4 설정</button>
             <button id="set-save-btn" class="ui-tab" type="button">💾 저장 슬롯 관리</button>
+            ${inAdv ? '<button id="set-village-btn" class="ui-tab" style="background:#dcfce7;border-color:#16a34a;color:#166534;" type="button">🏡 포기하고 마을로</button>' : ''}
+            ${currentSceneName !== 'title' ? '<button id="set-title-btn" class="ui-tab" style="background:#fef3c7;border-color:#d97706;color:#92400e;" type="button">🏠 메인화면으로</button>' : ''}
           </div>
         </div>
       </div>
@@ -221,7 +424,8 @@ window.DalsuGame = window.DalsuGame || {};
       btn.onclick = () => {
         const nextId = btn.dataset.diff;
         G.state.difficulty = nextId;
-        G.Data.saveState(G.state, { manual: true });
+        if (nextId === 'easy') G.stageFailCounts = {};
+        if (G.Data.hasAnySave()) G.Data.saveState(G.state, { manual: true });
         updateHUD();
         const cfg = G.Data.getDifficultyConfig(G.state);
         G.Audio.sfx.buy();
@@ -246,6 +450,24 @@ window.DalsuGame = window.DalsuGame || {};
     };
     document.getElementById('set-pad-btn').onclick = () => { G.Audio.sfx.uiOk(); openPadModal(); };
     document.getElementById('set-save-btn').onclick = () => { G.Audio.sfx.uiOk(); openSaveManager(); };
+    const vilBtn = document.getElementById('set-village-btn');
+    if (vilBtn) {
+      vilBtn.onclick = () => {
+        G.Audio.sfx.uiBack();
+        closeSettingsModal(true);
+        G.Data.saveState(G.state);
+        switchScene('village', { spawnAt: 'cave' });
+      };
+    }
+    const titleBtn = document.getElementById('set-title-btn');
+    if (titleBtn) {
+      titleBtn.onclick = () => {
+        G.Audio.sfx.uiBack();
+        closeSettingsModal(true);
+        if (G.Data.hasAnySave()) G.Data.saveState(G.state, { silent: true });
+        switchScene('title');
+      };
+    }
   }
 
   function closeSettingsModal(silent = false) {
@@ -262,10 +484,14 @@ window.DalsuGame = window.DalsuGame || {};
     if (!next) return;
     closePadModal(true);
     closeSettingsModal(true);
+    closePauseModal(true);
+    closeDefeatAdviceModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     if (G.Input && G.Input.set360Mode) G.Input.set360Mode(false);
     currentSceneName = name;
     currentScene = next;
+    const pauseBtn = document.getElementById('btn-pause');
+    if (pauseBtn) pauseBtn.classList.toggle('hidden', !isAdventureScene(name));
     updateHUD();
     if (typeof currentScene.enter === 'function') {
       currentScene.enter(opts || {});
@@ -471,7 +697,26 @@ window.DalsuGame = window.DalsuGame || {};
     if (!silent) restoreSceneOverlay();
   }
 
+  function bindHudTap(el, handler) {
+    if (!el) return;
+    let lastTap = 0;
+    const fire = (ev) => {
+      const now = Date.now();
+      if (now - lastTap < 280) return;
+      lastTap = now;
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      G.Audio.unlock();
+      handler();
+    };
+    el.addEventListener('touchend', (ev) => {
+      if (ev.cancelable) ev.preventDefault();
+      fire(ev);
+    }, { passive: false });
+    el.addEventListener('click', fire);
+  }
+
   function setupTopButtons() {
+    const pauseBtn = document.getElementById('btn-pause');
     const settingsBtn = document.getElementById('btn-settings');
     const saveBtn = document.getElementById('btn-save');
     const soundBtn = document.getElementById('btn-sound');
@@ -480,21 +725,20 @@ window.DalsuGame = window.DalsuGame || {};
     const fsBtn = document.getElementById('btn-fullscreen');
     const touchEl = document.getElementById('touch-controls');
 
-    if (settingsBtn) {
-      settingsBtn.onclick = () => {
-        G.Audio.unlock();
-        if (settingsModalOpen) closeSettingsModal();
-        else openSettingsModal();
-      };
-    }
+    bindHudTap(pauseBtn, () => {
+      if (pauseModalOpen) closePauseModal();
+      else openPauseModal();
+    });
 
-    if (saveBtn) {
-      saveBtn.onclick = () => {
-        G.Audio.unlock();
-        if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close();
-        else openSaveManager();
-      };
-    }
+    bindHudTap(settingsBtn, () => {
+      if (settingsModalOpen) closeSettingsModal();
+      else openSettingsModal();
+    });
+
+    bindHudTap(saveBtn, () => {
+      if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close();
+      else openSaveManager();
+    });
 
     const syncSoundIcon = () => {
       if (soundBtn) soundBtn.textContent = G.Audio.isEnabled() ? '🔊' : '🔇';
@@ -592,12 +836,15 @@ window.DalsuGame = window.DalsuGame || {};
 
     if (G.Input.justPressed.pause) {
       if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close();
+      else if (defeatAdviceOpen) closeDefeatAdviceModal();
+      else if (pauseModalOpen) closePauseModal();
       else if (settingsModalOpen) closeSettingsModal();
       else if (padModalOpen) closePadModal();
+      else if (isAdventureScene(currentSceneName)) openPauseModal();
       else openSettingsModal();
     }
 
-    const modalBlocking = padModalOpen || settingsModalOpen || (G.SaveUI && G.SaveUI.isOpen());
+    const modalBlocking = padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || (G.SaveUI && G.SaveUI.isOpen());
     if (G.SaveUI && G.SaveUI.isOpen()) {
       G.SaveUI.updateInput();
     } else if (!modalBlocking && currentScene) {
@@ -651,7 +898,7 @@ window.DalsuGame = window.DalsuGame || {};
     // Pointer / tap support on canvas
     canvas.addEventListener('pointerdown', (ev) => {
       G.Audio.unlock();
-      if (padModalOpen || settingsModalOpen || (G.SaveUI && G.SaveUI.isOpen())) return;
+      if (padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || (G.SaveUI && G.SaveUI.isOpen())) return;
       const rect = canvas.getBoundingClientRect();
       const cx = ((ev.clientX - rect.left) / rect.width) * canvas.width;
       const cy = ((ev.clientY - rect.top) / rect.height) * canvas.height;

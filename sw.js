@@ -1,30 +1,30 @@
-const CACHE_NAME = 'dalsu-adventure-v33';
+const CACHE_NAME = 'dalsu-adventure-v34';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/style.css',
+  './css/style.css?v=34',
   './icons/dalsu-icon.svg',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './js/data.js',
-  './js/audio.js',
-  './js/input.js',
-  './js/dalsu-renderer.js',
-  './js/home-renderer.js',
-  './js/world-art.js',
-  './js/save-ui.js',
-  './js/scenes-neighbors.js',
-  './js/scenes-village.js',
-  './js/scenes-home.js',
-  './js/scenes-cooking.js',
-  './js/scenes-worldmap.js',
-  './js/scenes-gatekeeper.js',
-  './js/scenes-adventure.js',
-  './js/scenes-worlds-extra.js',
-  './js/scenes-camping.js',
-  './js/main.js'
+  './js/data.js?v=34',
+  './js/audio.js?v=34',
+  './js/input.js?v=34',
+  './js/dalsu-renderer.js?v=34',
+  './js/home-renderer.js?v=34',
+  './js/world-art.js?v=34',
+  './js/save-ui.js?v=34',
+  './js/scenes-neighbors.js?v=34',
+  './js/scenes-village.js?v=34',
+  './js/scenes-home.js?v=34',
+  './js/scenes-cooking.js?v=34',
+  './js/scenes-worldmap.js?v=34',
+  './js/scenes-gatekeeper.js?v=34',
+  './js/scenes-adventure.js?v=34',
+  './js/scenes-worlds-extra.js?v=34',
+  './js/scenes-camping.js?v=34',
+  './js/main.js?v=34'
 ];
 
 self.addEventListener('install', (event) => {
@@ -45,9 +45,12 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const fetchReq = event.request.mode === 'navigate'
+    ? new Request(event.request, { cache: 'no-cache' })
+    : event.request;
   event.respondWith(
     caches.match(event.request).then((cached) =>
-      fetch(event.request)
+      fetch(fetchReq)
         .then((res) => {
           const clone = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
