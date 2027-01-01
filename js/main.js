@@ -159,7 +159,7 @@ window.DalsuGame = window.DalsuGame || {};
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     padModalOpen = true;
     const isDinput = G.Input.isDinputMode();
-    const inAdventure = currentSceneName === 'cave' || currentSceneName === 'ride' || currentSceneName === 'ski';
+    const inAdventure = currentSceneName === 'cave' || currentSceneName === 'ride' || currentSceneName === 'ski' || currentSceneName === 'boat';
     const html = `
       <div class="ui-card" style="max-width:720px;">
         <div class="ui-header">
@@ -287,10 +287,12 @@ window.DalsuGame = window.DalsuGame || {};
         closePadModal(true);
         if (currentSceneName === 'cave' && G.Scenes.cave.triggerSuperCutin) {
           G.Scenes.cave.triggerSuperCutin();
-        } else if (currentSceneName === 'ride' || currentSceneName === 'ski') {
+        } else if (currentSceneName === 'ride' || currentSceneName === 'ski' || currentSceneName === 'boat') {
           const evolved = G.state.smartLevel;
-          G.Scenes.ride.seatbeltCutin = null;
-          G.Scenes.ride.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: evolved >= 1 ? 20 : 15 };
+          const sc = G.Scenes[currentSceneName];
+          if (sc.seatbeltCutin !== undefined) sc.seatbeltCutin = null;
+          if (sc.levelUpCards !== undefined) sc.levelUpCards = null;
+          sc.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: evolved >= 1 ? 20 : 15 };
           G.Audio.sfx.superTransform();
           G.Input.vibrate(420, 0.75, 0.9);
         }

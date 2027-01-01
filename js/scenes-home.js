@@ -133,7 +133,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.reactTimer = 2.6;
       if (id === 'game_tv') {
         this.reactExpr = 'excited';
-        this.reactBubble = '우와! 집에서 듀얼쇼크 게임한다! 🎮✨';
+        this.reactBubble = '우와! 집에서 신나게 게임한다! 🎮✨';
         G.Audio.sfx.coin();
       } else if (id === 'berry_table') {
         this.reactExpr = 'eating';

@@ -254,7 +254,7 @@ window.DalsuGame = window.DalsuGame || {};
       { id: 'berry_table', name: '딸기 티타임 테이블', emoji: '🍰', price: 100, desc: '달콤한 케이크와 주스가 놓인 아기자기한 테이블!' },
       { id: 'pink_vanity', name: '반짝 핑크 화장대', emoji: '🪞', price: 150, desc: '하트 거울과 리본이 달린 공주님 화장대!' },
       { id: 'mini_bookshelf', name: '달수의 미니 책장', emoji: '📚', price: 175, desc: '알록달록 동화책과 박사책이 가득 꽂힌 책장!' },
-      { id: 'game_tv', name: '듀얼쇼크 게임기 TV', emoji: '🎮', price: 260, desc: '집에서도 신나게 게임을 즐길 수 있는 레트로 TV 세트!' }
+      { id: 'game_tv', name: '반짝 게임기 TV', emoji: '🎮', price: 260, desc: '집에서도 신나게 게임을 즐길 수 있는 레트로 TV 세트!' }
     ],
     decor: [
       { id: 'none', name: '소품 비워두기', emoji: '✨', price: 0, desc: '깔끔한 방!' },
@@ -386,33 +386,33 @@ window.DalsuGame = window.DalsuGame || {};
     },
     {
       index: 2, id: '2-1', world: 2, theme: 'mountain', mode: 'car', subTheme: 'sunny',
-      name: '2-1 햇살 산길 레이싱', desc: '안전벨트 딸깍! 3차선 산악 고속도로에서 터보 패드를 밟고 낙석 바위를 피해 질주해요!',
-      clearBonus: 80, length: 10800, speed: 410, difficulty: 2, swarmAt: -1, guaranteeBook: false, mapX: 395, mapY: 430
+      name: '2-1 햇살 산길 점프 레이싱', desc: '안전벨트 딸깍! 자동차 점프대로 360° 스턴트하고 터보로 산괴물 떼를 뚫어요!',
+      clearBonus: 85, length: 12200, speed: 425, difficulty: 2, swarmAt: 0.62, guaranteeBook: true, mapX: 395, mapY: 430
     },
     {
       index: 3, id: '2-2', world: 2, theme: 'mountain', mode: 'car', subTheme: 'sunset',
-      name: '2-2 구름 고개 터보 질주', desc: '거친 낙석과 산괴물 떼를 터보 돌진과 슈퍼 박사모드로 뚫고 다람쥐 대장을 만나요!',
-      clearBonus: 95, length: 14800, speed: 465, difficulty: 3, swarmAt: 0.56, guaranteeBook: true, mapX: 525, mapY: 315
+      name: '2-2 구름 고개 스턴트 대격돌', desc: '쏟아지는 산괴물 군단과 낙석! 자동차 점프와 슈퍼 박사모드로 시원하게 날려버려요!',
+      clearBonus: 105, length: 16200, speed: 475, difficulty: 3, swarmAt: 0.50, guaranteeBook: true, mapX: 525, mapY: 315
     },
     {
       index: 4, id: '3-1', world: 3, theme: 'ice', mode: 'ski', subTheme: 'day',
-      name: '3-1 눈꽃 프리스타일 스키', desc: '눈 점프대로 360° 공중 회전! 빙판 가속과 눈괴물 편대를 뚫고 활강해요!',
-      clearBonus: 110, length: 13800, speed: 455, difficulty: 3, swarmAt: 0.58, guaranteeBook: true, mapX: 670, mapY: 410
+      name: '3-1 눈꽃 하이 스피드 스키 런', desc: '2단 점프와 숙이기 슬라이드로 고드름 관문을 통과하며 반짝 코인 콤보를 이어가요!',
+      clearBonus: 120, length: 19200, speed: 495, difficulty: 3, swarmAt: 0.58, guaranteeBook: true, mapX: 670, mapY: 410
     },
     {
       index: 5, id: '3-2', world: 3, theme: 'ice', mode: 'ski', subTheme: 'aurora',
-      name: '3-2 오로라 눈보라 빙하', desc: '눈보라 속 V자 눈괴물 대군단과 굴러오는 거대 눈덩이! 슈퍼 박사 번개로 돌파해요!',
-      clearBonus: 130, length: 18600, speed: 515, difficulty: 4, swarmAt: 0.50, guaranteeBook: true, mapX: 795, mapY: 295
+      name: '3-2 오로라 빙하 폭풍 질주', desc: '길고 아찔한 오로라 얼음 트랙! 점프·슬라이드 콤보와 슈퍼 박사 피버 질주로 돌파해요!',
+      clearBonus: 145, length: 25600, speed: 545, difficulty: 4, swarmAt: 0.50, guaranteeBook: true, mapX: 795, mapY: 295
     },
     {
       index: 6, id: '4-1', world: 4, theme: 'ocean', mode: 'boat', subTheme: 'day',
-      name: '4-1 파도 소용돌이 항해', desc: '출렁이는 파도를 타고 소용돌이·돌진 상어·먹물 문어 떼를 물리치며 항해해요!',
-      clearBonus: 150, length: 16800, speed: 480, difficulty: 4, swarmAt: 0.52, guaranteeBook: true, mapX: 930, mapY: 420
+      name: '4-1 산호 바다 대항해 서바이벌', desc: '360° 바다에서 자동 무기들을 진화시키며 몰려오는 바다 괴물 군단을 쓸어버려요!',
+      clearBonus: 165, length: 48, speed: 340, difficulty: 4, swarmAt: 0.55, guaranteeBook: true, mapX: 930, mapY: 420
     },
     {
       index: 7, id: '4-2', world: 4, theme: 'ocean', mode: 'boat', subTheme: 'sunset',
-      name: '4-2 전설의 보물섬 대격돌', desc: '바다 괴물 대군단의 총공격! 슈퍼 박사 풀파워로 돌파해 울보 조개와 최종 보물을 만나요!',
-      clearBonus: 200, length: 22400, speed: 540, difficulty: 5, swarmAt: 0.45, guaranteeBook: true, mapX: 1055, mapY: 325
+      name: '4-2 전설의 보물섬 최종 대격돌', desc: '최종 대미! 레벨업 무기 진화 + 슈퍼 박사모드 풀파워로 끝없는 바다 대군단을 격파해요!',
+      clearBonus: 220, length: 62, speed: 360, difficulty: 5, swarmAt: 0.45, guaranteeBook: true, mapX: 1055, mapY: 325
     }
   ];
 

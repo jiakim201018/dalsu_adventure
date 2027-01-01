@@ -11,6 +11,9 @@ window.DalsuGame = window.DalsuGame || {};
   const justPressed = {};
   const repeatTimers = {};
   const menuDir = { left: false, right: false, up: false, down: false };
+  const touchStick = { x: 0, y: 0 };
+  const padStick = { x: 0, y: 0 };
+  const stick = { x: 0, y: 0 };
 
   let activeGamepadIndex = -1;
   let activeGamepadName = '';
@@ -160,18 +163,27 @@ window.DalsuGame = window.DalsuGame || {};
         const deadZone = Math.max(12, rect.width * 0.11);
 
         if (dist < deadZone) {
+          touchStick.x = 0;
+          touchStick.y = 0;
           setJoyDirs(false, false, false, false);
-        } else if (Math.abs(dx) >= Math.abs(dy)) {
-          // Pure horizontal slide (never leaks into up/down!)
-          setJoyDirs(dx < 0, dx > 0, false, false);
         } else {
-          // Pure vertical slide (never leaks into left/right!)
-          setJoyDirs(false, false, dy < 0, dy > 0);
+          // Smooth 360° analog vector (used by World 4 Ocean Arena!)
+          touchStick.x = dx / dist;
+          touchStick.y = dy / dist;
+          if (Math.abs(dx) >= Math.abs(dy)) {
+            // Pure horizontal slide for menus/Village/Cave/Car/Ski (never leaks into up/down!)
+            setJoyDirs(dx < 0, dx > 0, false, false);
+          } else {
+            // Pure vertical slide (never leaks into left/right!)
+            setJoyDirs(false, false, dy < 0, dy > 0);
+          }
         }
       };
 
       const resetJoystick = () => {
         joyPid = null;
+        touchStick.x = 0;
+        touchStick.y = 0;
         joyBase.classList.remove('active');
         setJoyDirs(false, false, false, false);
       };
@@ -228,6 +240,8 @@ window.DalsuGame = window.DalsuGame || {};
       }
     }
     if (!gp || !gp.connected) {
+      padStick.x = 0;
+      padStick.y = 0;
       lastRawPad = { buttons: [], axes: [] };
       return;
     }
@@ -236,6 +250,9 @@ window.DalsuGame = window.DalsuGame || {};
     const ax0 = gp.axes[0] || 0;
     const ax1 = gp.axes[1] || 0;
     const dead = 0.35;
+    const mag = Math.hypot(ax0, ax1);
+    padStick.x = mag > 0.22 ? ax0 : 0;
+    padStick.y = mag > 0.22 ? ax1 : 0;
 
     lastRawPad = {
       id: gp.id,
@@ -314,6 +331,23 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
     });
+
+    // Combine keyboard, gamepad stick, and circular touch pad into smooth 360° vector (stick.x, stick.y)
+    let sx = (keyState.right ? 1 : 0) - (keyState.left ? 1 : 0);
+    let sy = (keyState.down ? 1 : 0) - (keyState.up ? 1 : 0);
+    if (sx === 0 && sy === 0) {
+      if (Math.hypot(touchStick.x, touchStick.y) > 0.15) {
+        sx = touchStick.x; sy = touchStick.y;
+      } else if (Math.hypot(padStick.x, padStick.y) > 0.15) {
+        sx = padStick.x; sy = padStick.y;
+      } else {
+        sx = (padState.right ? 1 : 0) - (padState.left ? 1 : 0);
+        sy = (padState.down ? 1 : 0) - (padState.up ? 1 : 0);
+      }
+    }
+    const sm = Math.hypot(sx, sy);
+    stick.x = sm > 1 ? sx / sm : sx;
+    stick.y = sm > 1 ? sy / sm : sy;
   }
 
   function vibrate(durationMs = 120, weak = 0.4, strong = 0.4) {
@@ -359,6 +393,7 @@ window.DalsuGame = window.DalsuGame || {};
     held,
     justPressed,
     menuDir,
+    stick,
     vibrate,
     setDinputMode,
     isDinputMode,

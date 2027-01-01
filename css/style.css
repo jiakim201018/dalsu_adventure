@@ -1020,7 +1020,7 @@ html, body {
   box-shadow: 0 3px 0 rgba(37, 99, 235, 0.28);
 }
 
-/* Bold Nintendo-style Active Cursor Ring */
+/* Bold Active Cursor Ring */
 .shelf-tile.selected,
 .shelf-tile:hover {
   opacity: 1;

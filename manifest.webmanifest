@@ -1,7 +1,7 @@
 {
   "name": "달수의 모험 — 지아의 게임",
   "short_name": "달수의 모험",
-  "description": "지아가 구상한 날개 달린 달수의 동굴 어드벤처, 스키 탈출, 아스트로봇 뽑기, 마을 병원 & 옷 꾸미기 게임!",
+  "description": "지아가 구상한 날개 달린 달수의 4세계 보물찾기, 대형 캡슐 뽑기, 마을 병원 & 집·옷 꾸미기 게임!",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "landscape",

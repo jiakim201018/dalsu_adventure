@@ -81,6 +81,12 @@ window.DalsuGame = window.DalsuGame || {};
       const stage = G.Data.STAGES[this.selIdx];
       if (stage.mode === 'walk') {
         G.switchScene('cave', { stage });
+      } else if (stage.mode === 'car') {
+        G.switchScene('ride', { stage });
+      } else if (stage.mode === 'ski') {
+        G.switchScene('ski', { stage });
+      } else if (stage.mode === 'boat') {
+        G.switchScene('boat', { stage });
       } else {
         G.switchScene('ride', { stage });
       }

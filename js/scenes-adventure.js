@@ -50,6 +50,8 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.restore();
   }
 
+  G.SharedAdventure = { drawSuperTimerBar };
+
   /* =====================================================================
    * 1. CAVE PLATFORMER SCENE (동굴 어드벤처 — Photo #1 + 슈퍼 박사 진화!)
    * ===================================================================== */
@@ -910,7 +912,7 @@ window.DalsuGame = window.DalsuGame || {};
             // INVINCIBLE RAM-SMASH!
             this.smashMonsterSuper(m, '💥 무적 돌진 처치! +15원!', '#fde047');
           } else if (p.vy > 40 && p.y < m.y - 16) {
-            // Mario-style stomp from above!
+            // Classic stomp from above!
             m.alive = false;
             p.vy = -490;
             p.canDoubleJump = true;
@@ -1442,8 +1444,8 @@ window.DalsuGame = window.DalsuGame || {};
       if (this.stage.mode === 'car') {
         G.UI.setHints([
           { badge: '▲▼', cls: 'ds-dpad', label: '3차선 차선 변경' },
-          { badge: '✕', cls: 'ds-x', label: '자동차 점프 (Space)' },
-          { badge: '⚡', cls: 'ds-sq', label: '노랑 터보패드 무적 돌진! / 무기(□)' },
+          { badge: '✕', cls: 'ds-x', label: '자동차 점프 / 점프대 360° 스턴트!' },
+          { badge: '⚡', cls: 'ds-sq', label: '터보패드 무적 돌진! / 무기(□)' },
           { badge: '△', cls: 'ds-tri', label: '구급상자 (C)' }
         ]);
       } else if (this.stage.mode === 'boat') {
@@ -1602,30 +1604,45 @@ window.DalsuGame = window.DalsuGame || {};
       const baseSpd = this.speed;
 
       if (mode === 'car') {
-        // ---- WORLD 2: 3-LANE MOUNTAIN HIGHWAY RACING ----
+        // ---- WORLD 2: 3-LANE MOUNTAIN HIGHWAY STUNT JUMP & MONSTER SWARM RACING ----
         const roll = Math.random();
-        if (roll < (inSwarm ? 0.38 : 0.28)) {
-          // Right-edge warning -> Fast Rolling Mountain Boulder!
+        if (roll < (inSwarm ? 0.25 : 0.22)) {
           const lane = Math.floor(Math.random() * 3);
           this.warnings.push({ y: CAR_LANES[lane], timer: 0.65, kind: 'boulder', label: '⚠️ 낙석!' });
-        } else if (inSwarm || (diff >= 3 && roll < 0.68)) {
-          // 2-lane mountain monster barricade (leaves 1 open lane or smashable with Turbo / Super!)
+          const otherLane = (lane + 1) % 3;
+          this.obstacles.push({
+            x: W + 115, y: CAR_LANES[otherLane],
+            vx: -(baseSpd + 60 + diff * 18), kind: 'monster', alive: true
+          });
+        } else if (inSwarm) {
+          // MASSIVE MOUNTAIN MONSTER PARADE (4~6 monsters across lanes!)
+          const rows = diff >= 3 ? 2 : 1;
+          for (let r = 0; r < rows; r++) {
+            const openLane = Math.floor(Math.random() * 3);
+            [0, 1, 2].forEach((ln) => {
+              if (ln !== openLane || (rows === 2 && r === 1 && Math.random() < 0.45)) {
+                this.obstacles.push({
+                  x: W + 85 + r * 145 + (ln * 24), y: CAR_LANES[ln],
+                  vx: -(baseSpd + 55 + diff * 20), kind: 'monster', alive: true
+                });
+              }
+            });
+          }
+        } else if (roll < 0.72) {
           const openLane = Math.floor(Math.random() * 3);
           [0, 1, 2].forEach((ln) => {
             if (ln !== openLane) {
               this.obstacles.push({
-                x: W + 90 + (ln * 35), y: CAR_LANES[ln],
-                vx: -(baseSpd + 55 + diff * 18), kind: 'monster', alive: true
+                x: W + 90 + (ln * 30), y: CAR_LANES[ln],
+                vx: -(baseSpd + 58 + diff * 18), kind: 'monster', alive: true
               });
             }
           });
         } else {
-          // Single mountain monster patrolling a lane
-          const lane = Math.floor(Math.random() * 3);
-          this.obstacles.push({
-            x: W + 85, y: CAR_LANES[lane],
-            vx: -(baseSpd + 70 + Math.random() * 75), kind: 'monster', alive: true
-          });
+          const l1 = Math.floor(Math.random() * 3);
+          const l2 = (l1 + 1 + Math.floor(Math.random() * 2)) % 3;
+          this.obstacles.push({ x: W + 85, y: CAR_LANES[l1], vx: -(baseSpd + 72), kind: 'monster', alive: true });
+          this.obstacles.push({ x: W + 195, y: CAR_LANES[l2], vx: -(baseSpd + 88), kind: 'monster', alive: true });
         }
       } else if (mode === 'ski') {
         // ---- WORLD 3: ICE KINGDOM FREESTYLE DOWNHILL SKI ----
@@ -1697,9 +1714,18 @@ window.DalsuGame = window.DalsuGame || {};
     spawnModeGimmick() {
       const mode = this.stage.mode;
       if (mode === 'car') {
-        // Yellow Turbo Boost Pad on one of the 3 highway lanes!
         const lane = Math.floor(Math.random() * 3);
-        this.gimmicks.push({ x: W + 100, y: CAR_LANES[lane], kind: 'turbo_pad', used: false });
+        const isRamp = Math.random() < 0.56;
+        const gy = CAR_LANES[lane];
+        this.gimmicks.push({ x: W + 100, y: gy, kind: isRamp ? 'car_ramp' : 'turbo_pad', used: false });
+        if (isRamp) {
+          for (let i = 0; i < 3; i++) {
+            this.items.push({ x: W + 235 + i * 74, y: gy, z: 100, kind: 'coin', got: false });
+          }
+          this.obstacles.push({
+            x: W + 285, y: gy, vx: -(this.speed + 40), kind: 'monster', alive: true
+          });
+        }
       } else if (mode === 'ski') {
         const isRamp = Math.random() < 0.62;
         const gy = 300 + Math.random() * 285;
@@ -1953,7 +1979,7 @@ window.DalsuGame = window.DalsuGame || {};
       // Spawn Mode-Specific Gimmicks (Turbo Pads / Ski Ramps / Ice Patches / Whirlpools!)
       this.gimmickTimer -= dt;
       if (this.gimmickTimer <= 0 && this.distance < this.goalDist - 900) {
-        this.gimmickTimer = mode === 'car' ? 2.6 : mode === 'ski' ? 2.8 : 3.0;
+        this.gimmickTimer = mode === 'car' ? 2.15 : mode === 'ski' ? 2.8 : 3.0;
         this.spawnModeGimmick();
       }
 
@@ -2009,6 +2035,14 @@ window.DalsuGame = window.DalsuGame || {};
             G.Audio.sfx.carStart();
             G.Input.vibrate(180, 0.4, 0.6);
             this.addPop(280, this.playerY - 82, '⚡ 터보 부스트!! 무적 돌진!! 💨', '#fde047');
+          } else if (gm.kind === 'car_ramp') {
+            this.jumpZ = Math.max(this.jumpZ, 10);
+            this.jumpVz = 860;
+            this.spinTimer = 0.92;
+            this.coinsEarned += 20;
+            G.Audio.sfx.skiStart();
+            G.Input.vibrate(170, 0.35, 0.55);
+            this.addPop(280, this.playerY - 96, '🚗 360° 자동차 스턴트 점프!! +20원 ✨', '#fde047');
           } else if (gm.kind === 'ski_ramp') {
             this.jumpZ = Math.max(this.jumpZ, 8);
             this.jumpVz = 830;
@@ -2276,6 +2310,13 @@ window.DalsuGame = window.DalsuGame || {};
             const ax = -30 + i * 26 + ((t * 40) % 10);
             ctx.beginPath(); ctx.moveTo(ax - 8, -12); ctx.lineTo(ax + 6, 0); ctx.lineTo(ax - 8, 12); ctx.stroke();
           }
+        } else if (gm.kind === 'car_ramp') {
+          ctx.fillStyle = '#fb923c'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(-54, 22); ctx.lineTo(48, -24); ctx.lineTo(48, 22); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.font = '900 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('JUMP! ↗', 4, 15);
         } else if (gm.kind === 'ski_ramp') {
           ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5;
           ctx.beginPath(); ctx.moveTo(-48, 18); ctx.lineTo(42, -22); ctx.lineTo(42, 18); ctx.closePath();
@@ -2439,10 +2480,14 @@ window.DalsuGame = window.DalsuGame || {};
             const isSuper = this.superTimer > 0;
             const expr = this.finished ? 'cheer' : isSuper ? 'aha' : this.hurtTimer > 0 ? 'hurt' : 'excited';
             if (mode === 'car') {
-              G.WorldArt.drawDalsuCar(ctx, 280, this.playerY - this.jumpZ, t, {
+              ctx.save();
+              ctx.translate(280, this.playerY - this.jumpZ - 26);
+              if (this.spinTimer > 0) ctx.rotate((1 - this.spinTimer / 0.92) * Math.PI * 2);
+              G.WorldArt.drawDalsuCar(ctx, 0, 26, t, {
                 scale: 1.15, expression: expr, superMode: isSuper || this.turboTimer > 0,
                 superLevel: isSuper ? this.superLevel : 2, showWeapon: G.state.weapon !== 'none'
               });
+              ctx.restore();
             } else if (mode === 'boat') {
               G.WorldArt.drawDalsuBoat(ctx, 280, this.playerY - this.jumpZ + Math.sin(t * 5) * 4, t, {
                 scale: 1.12, expression: expr, superMode: isSuper, superLevel: this.superLevel, showWeapon: G.state.weapon !== 'none'
@@ -2595,7 +2640,7 @@ window.DalsuGame = window.DalsuGame || {};
   };
 
   /* =====================================================================
-   * 3. ASTRO BOT STYLE GIANT GACHA MACHINE SCENE (보상 뽑기 — Photo #2!)
+   * 3. GIANT CAPSULE GACHA MACHINE SCENE (보상 뽑기 — Photo #2!)
    * ===================================================================== */
   const GachaScene = {
     time: 0,
@@ -2804,7 +2849,7 @@ window.DalsuGame = window.DalsuGame || {};
 
     draw(ctx) {
       const t = this.time;
-      // Bright Astro Bot celebration sky/plaza background!
+      // Bright celebration sky/plaza background!
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, '#1d4ed8');
       bg.addColorStop(0.55, '#60a5fa');

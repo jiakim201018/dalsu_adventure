@@ -1,0 +1,1817 @@
+window.DalsuGame = window.DalsuGame || {};
+
+(function (G) {
+  const W = 1280;
+  const H = 720;
+
+  /* =====================================================================
+   * 1. WORLD 3 — HIGH-SPEED SIDE-VIEW SKI RUNNER SCENE (고속 스키 런 & 슬라이드!)
+   *    - 2-Step Jump (✕ / Space) + Hold Slide/Duck (▼ / ○ / Shift) under Icicle Gates!
+   *    - Rhythmic Pastel Star-Coin Arcs, Combo Counter, Crevasse Double-Jumps!
+   *    - Guaranteed Radiant Professor Book -> 20s Super Professor Fever Mega-Dash!
+   * ===================================================================== */
+  const RUNNER_GROUND_Y = 572;
+  const RUNNER_PLAYER_X = 250;
+
+  const SkiRunnerScene = {
+    stage: null,
+    time: 0,
+    distance: 0,
+    goalDist: 19200,
+    baseSpeed: 495,
+    playerY: RUNNER_GROUND_Y,
+    vy: 0,
+    jumpsLeft: 2,
+    spinTimer: 0,
+    sliding: false,
+    invuln: 0,
+    hurtTimer: 0,
+    shootCd: 0,
+    combo: 0,
+    comboTimer: 0,
+    coinsEarned: 0,
+    gaps: [],
+    obstacles: [],
+    items: [],
+    projectiles: [],
+    particles: [],
+    popTexts: [],
+    snowflakes: [],
+    lightningFx: [],
+    laserFx: null,
+    patternCursor: 1100,
+    bookDists: [],
+    swarmAnnounced: false,
+    swarmBannerTimer: 0,
+    finished: false,
+    finishTimer: 0,
+    ambulanceRescue: null,
+    cutin: null,
+    superTimer: 0,
+    superMax: 20,
+    superLevel: 1,
+    superSkillCd: 0,
+    superLaserCd: 0,
+    shakeTimer: 0,
+
+    enter(opts = {}) {
+      this.stage = (opts && opts.stage) || G.Data.STAGES[4];
+      this.time = 0;
+      this.distance = 0;
+      this.goalDist = this.stage.length || 19200;
+      this.baseSpeed = this.stage.speed || 495;
+      this.playerY = RUNNER_GROUND_Y;
+      this.vy = 0;
+      this.jumpsLeft = 2;
+      this.spinTimer = 0;
+      this.sliding = false;
+      this.invuln = 0.7;
+      this.hurtTimer = 0;
+      this.shootCd = 0;
+      this.combo = 0;
+      this.comboTimer = 0;
+      this.coinsEarned = 0;
+      this.gaps = [];
+      this.obstacles = [];
+      this.items = [];
+      this.projectiles = [];
+      this.particles = [];
+      this.popTexts = [];
+      this.lightningFx = [];
+      this.laserFx = null;
+      this.patternCursor = 1050;
+      this.swarmAnnounced = false;
+      this.swarmBannerTimer = 0;
+      this.finished = false;
+      this.finishTimer = 0;
+      this.ambulanceRescue = null;
+      this.cutin = null;
+      this.superTimer = 0;
+      this.superMax = 20;
+      this.superLevel = Math.max(1, G.state.smartLevel);
+      this.superSkillCd = 0;
+      this.superLaserCd = 0;
+      this.shakeTimer = 0;
+
+      // Schedule Radiant Professor Book(s) on the long snowy track!
+      this.bookDists = this.stage.id === '3-2'
+        ? [this.goalDist * 0.44, this.goalDist * 0.76]
+        : [this.goalDist * 0.54];
+
+      this.snowflakes = Array.from({ length: this.stage.id === '3-2' ? 75 : 46 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 2 + Math.random() * 4,
+        spd: 180 + Math.random() * 260
+      }));
+
+      // Seed welcoming opening star-coin ribbon!
+      for (let i = 0; i < 8; i++) {
+        this.items.push({ worldX: 480 + i * 68, y: RUNNER_GROUND_Y - 46, kind: 'candy', colorIdx: i % 5, got: false });
+      }
+      this.ensureTrackGenerated();
+
+      G.UI.hideOverlay();
+      G.Audio.playBgm('ski');
+      G.UI.setHints([
+        { badge: '✕', cls: 'ds-x', label: '점프 / 2단 공중회전 (Space)' },
+        { badge: '▼/○', cls: 'ds-o', label: '숙이기 슬라이드 (고드름 통과!)' },
+        { badge: '□', cls: 'ds-sq', label: '무기 발사 (X)' },
+        { badge: '△', cls: 'ds-tri', label: '구급상자 (C)' }
+      ]);
+      G.UI.toast(`⛷️ ${this.stage.name} 출발! 2단 점프와 ▼ 숙이기 슬라이드로 질주해요!`);
+    },
+
+    addPop(x, y, text, color = '#fef08a') {
+      this.popTexts.push({ x, y, text, color, life: 1.15 });
+    },
+
+    spawnBurst(x, y, color = '#fde047', count = 10) {
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const spd = 70 + Math.random() * 170;
+        this.particles.push({
+          x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 60, color, life: 0.55 + Math.random() * 0.3
+        });
+      }
+    },
+
+    ensureTrackGenerated() {
+      const isAurora = this.stage && this.stage.id === '3-2';
+      while (this.patternCursor < this.distance + W + 1100 && this.patternCursor < this.goalDist - 950) {
+        const wx = this.patternCursor;
+        const prog = wx / this.goalDist;
+        const inRush = this.stage.swarmAt > 0 && prog >= this.stage.swarmAt;
+        const roll = Math.random();
+
+        // Drop scheduled Radiant Professor Book cleanly along the track!
+        if (this.bookDists.length > 0 && wx >= this.bookDists[0]) {
+          this.bookDists.shift();
+          this.items.push({ worldX: wx + 120, y: RUNNER_GROUND_Y - 125, kind: 'super_book', got: false });
+          this.patternCursor += 420;
+          continue;
+        }
+
+        // Occasional Mystic Peach for mid-run bandage healing!
+        if (Math.random() < 0.24) {
+          this.items.push({ worldX: wx + 190, y: RUNNER_GROUND_Y - 140, kind: 'peach', got: false });
+        }
+
+        if (roll < 0.26) {
+          // PATTERN 1: Slide-Under Hanging Crystal Icicle Gate + Low Star-Coin Ribbon!
+          const gateW = isAurora ? 320 : 270;
+          this.obstacles.push({
+            worldX: wx + 140, w: gateW, y: RUNNER_GROUND_Y - 58, kind: 'high_gate', alive: true
+          });
+          for (let i = 0; i < 6; i++) {
+            this.items.push({ worldX: wx + 100 + i * 58, y: RUNNER_GROUND_Y - 26, kind: 'candy', colorIdx: i % 5, got: false });
+          }
+          this.patternCursor += gateW + (isAurora ? 340 : 410);
+        } else if (roll < 0.50) {
+          // PATTERN 2: Double-Jump Icy Crevasse Gap + High Rainbow Star-Coin Arc!
+          const gapW = isAurora ? 245 : 210;
+          this.gaps.push({ startX: wx + 150, endX: wx + 150 + gapW });
+          for (let i = 0; i < 7; i++) {
+            const p = i / 6;
+            const ay = RUNNER_GROUND_Y - 75 - Math.sin(p * Math.PI) * 165;
+            this.items.push({
+              worldX: wx + 100 + i * 58,
+              y: ay,
+              kind: i === 3 ? 'big_star' : 'candy',
+              colorIdx: i % 5,
+              got: false
+            });
+          }
+          this.patternCursor += gapW + (isAurora ? 380 : 450);
+        } else if (roll < 0.74) {
+          // PATTERN 3: Rhythmic Low Ice Spikes + Jump Arc + Optional Slide Follow-up!
+          this.obstacles.push({ worldX: wx + 140, w: 58, y: RUNNER_GROUND_Y, kind: 'low_spike', alive: true });
+          for (let i = 0; i < 5; i++) {
+            const p = i / 4;
+            this.items.push({ worldX: wx + 55 + i * 54, y: RUNNER_GROUND_Y - 60 - Math.sin(p * Math.PI) * 115, kind: 'candy', colorIdx: i % 5, got: false });
+          }
+          if (isAurora || inRush) {
+            // Rhythm combo: Jump spike -> Slide under Icicle Gate!
+            this.obstacles.push({ worldX: wx + 500, w: 260, y: RUNNER_GROUND_Y - 58, kind: 'high_gate', alive: true });
+            for (let i = 0; i < 5; i++) {
+              this.items.push({ worldX: wx + 490 + i * 56, y: RUNNER_GROUND_Y - 26, kind: 'candy', colorIdx: i % 5, got: false });
+            }
+            this.patternCursor += 920;
+          } else {
+            this.patternCursor += 560;
+          }
+        } else {
+          // PATTERN 4: Marching Snow Monster Parade (great for stomp, shoot, or Super Professor Fever!)
+          const count = inRush ? (isAurora ? 5 : 4) : (isAurora ? 3 : 2);
+          for (let i = 0; i < count; i++) {
+            this.obstacles.push({
+              worldX: wx + 150 + i * 115,
+              w: 54,
+              y: RUNNER_GROUND_Y,
+              kind: 'monster',
+              alive: true
+            });
+            this.items.push({
+              worldX: wx + 150 + i * 115,
+              y: RUNNER_GROUND_Y - 145,
+              kind: i === Math.floor(count / 2) ? 'big_star' : 'candy',
+              colorIdx: i % 5,
+              got: false
+            });
+          }
+          this.patternCursor += count * 115 + (inRush ? 340 : 440);
+        }
+      }
+    },
+
+    isOverGap(worldX) {
+      for (const g of this.gaps) {
+        if (worldX > g.startX + 14 && worldX < g.endX - 14) return true;
+      }
+      return false;
+    },
+
+    smashObstacleSuper(ob, label, color = '#fde047', isZap = false) {
+      if (!ob.alive) return;
+      ob.alive = false;
+      this.coinsEarned += 15;
+      this.shakeTimer = Math.max(this.shakeTimer, 0.11);
+      if (isZap) G.Audio.sfx.zap();
+      else G.Audio.sfx.superSmash();
+      G.Input.vibrate(85, 0.35, 0.5);
+      const sx = RUNNER_PLAYER_X + (ob.worldX - this.distance);
+      this.spawnBurst(sx, ob.y - 35, color, 12);
+      this.addPop(sx, ob.y - 80, label || '💥 박사 피버 격파! +15원!', color);
+    },
+
+    runSuperSkills(dt) {
+      const lvl = this.superLevel;
+      this.superSkillCd -= dt;
+      this.superLaserCd -= dt;
+
+      if (lvl >= 5 && this.superLaserCd <= 0) {
+        this.superLaserCd = 1.5;
+        this.laserFx = { timer: 0.4, max: 0.4, y: this.playerY - 42 };
+        this.shakeTimer = 0.22;
+        G.Audio.sfx.superLaser();
+        G.Input.vibrate(220, 0.6, 0.8);
+        for (const ob of this.obstacles) {
+          const sx = RUNNER_PLAYER_X + (ob.worldX - this.distance);
+          if (ob.alive && sx > RUNNER_PLAYER_X && sx < W + 40) {
+            this.smashObstacleSuper(ob, '👑 하이퍼 레이저!! +15원!', '#38bdf8');
+          }
+        }
+      }
+
+      if (this.superSkillCd > 0) return;
+      if (lvl >= 3) {
+        this.superSkillCd = lvl >= 5 ? 0.24 : 0.32;
+        const targets = this.obstacles
+          .filter((ob) => {
+            if (!ob.alive) return false;
+            const sx = RUNNER_PLAYER_X + (ob.worldX - this.distance);
+            return sx > RUNNER_PLAYER_X + 20 && sx < RUNNER_PLAYER_X + 560;
+          })
+          .slice(0, lvl >= 5 ? 3 : 2);
+        if (targets.length > 0) {
+          targets.forEach((ob, i) => {
+            const sx = RUNNER_PLAYER_X + (ob.worldX - this.distance);
+            this.lightningFx.push({
+              x1: RUNNER_PLAYER_X + 24, y1: this.playerY - 40, x2: sx, y2: ob.y - 30,
+              life: 0.25, max: 0.25,
+              color: lvl >= 5 ? '#f472b6' : i % 2 === 0 ? '#38bdf8' : '#fde047',
+              seed: Math.floor(this.time * 40) + i * 7
+            });
+            this.smashObstacleSuper(ob, '⚡ 썬더 피버 번개! +15원!', '#38bdf8', true);
+          });
+        } else {
+          this.projectiles.push({ x: RUNNER_PLAYER_X + 35, y: this.playerY - 42, vx: 820, vy: 0, kind: 'elec_orb' });
+        }
+        if (lvl >= 4) {
+          this.projectiles.push({ x: RUNNER_PLAYER_X + 280 + Math.random() * 340, y: 80, vx: 180, vy: 560, kind: 'comet' });
+        }
+      } else {
+        this.superSkillCd = 0.36;
+        G.Audio.sfx.shoot();
+        this.projectiles.push({ x: RUNNER_PLAYER_X + 35, y: this.playerY - 42, vx: 760, vy: 0, kind: 'super_star' });
+      }
+    },
+
+    shootWeapon() {
+      if (this.shootCd > 0) return;
+      if (G.state.weapon === 'none') {
+        if (G.state.starAmmo > 0) G.state.weapon = 'star_gun';
+        else if (G.state.arrows > 0) G.state.weapon = 'bow';
+      }
+      const w = G.state.weapon;
+      if (w === 'bow' && G.state.arrows > 0) {
+        G.state.arrows -= 1;
+        if (G.state.arrows <= 0) G.state.weapon = G.state.starAmmo > 0 ? 'star_gun' : 'none';
+        G.Data.saveState(G.state); G.UI.updateHUD(); G.Audio.sfx.arrow();
+        this.projectiles.push({ x: RUNNER_PLAYER_X + 34, y: this.playerY - 36, vx: 760, vy: 0, kind: 'arrow' });
+        this.shootCd = 0.32;
+      } else if (w === 'star_gun' && G.state.starAmmo > 0) {
+        G.state.starAmmo -= 1;
+        if (G.state.starAmmo <= 0) G.state.weapon = G.state.arrows > 0 ? 'bow' : 'none';
+        G.Data.saveState(G.state); G.UI.updateHUD(); G.Audio.sfx.shoot();
+        this.projectiles.push({ x: RUNNER_PLAYER_X + 34, y: this.playerY - 36, vx: 680, vy: 0, kind: 'star' });
+        this.shootCd = 0.32;
+      }
+    },
+
+    hurtDalsu(dmg, line) {
+      if (this.invuln > 0 || this.superTimer > 0) return;
+      G.state.energy = Math.max(0, G.state.energy - dmg);
+      G.Data.saveState(G.state);
+      G.UI.updateHUD();
+      this.invuln = 1.45;
+      this.hurtTimer = 0.6;
+      this.combo = 0;
+      this.shakeTimer = 0.16;
+      G.Audio.sfx.hurt();
+      G.Input.vibrate(190, 0.65, 0.75);
+      this.addPop(RUNNER_PLAYER_X, this.playerY - 95, line || '아야!! 얼음에 부딪혔어! 🩹', '#fda4af');
+      if (G.state.energy <= 0) {
+        this.ambulanceRescue = { timer: 0, x: -100 };
+        G.Audio.sfx.ambulance();
+        G.UI.toast('🚑 구급차가 출동했어요! 병원으로 이동합니다!');
+      }
+    },
+
+    update(dt) {
+      this.time += dt;
+      if (this.cutin) {
+        this.cutin.timer += dt;
+        if (this.cutin.timer >= this.cutin.duration) {
+          this.superLevel = this.cutin.level;
+          this.superMax = this.cutin.nextDuration;
+          this.superTimer = this.cutin.nextDuration;
+          this.superSkillCd = 0.05;
+          this.superLaserCd = 0.35;
+          this.cutin = null;
+          G.Audio.playBgm('super');
+          this.addPop(RUNNER_PLAYER_X, this.playerY - 105, `⚡ 슈퍼 박사 Lv.${this.superLevel} 피버 질주!!`, '#fde047');
+        }
+        return;
+      }
+
+      if (this.shakeTimer > 0) this.shakeTimer -= dt;
+      if (this.swarmBannerTimer > 0) this.swarmBannerTimer -= dt;
+      if (this.spinTimer > 0) this.spinTimer -= dt;
+      if (this.comboTimer > 0) {
+        this.comboTimer -= dt;
+        if (this.comboTimer <= 0) this.combo = 0;
+      }
+      this.lightningFx.forEach((l) => { l.life -= dt; });
+      this.lightningFx = this.lightningFx.filter((l) => l.life > 0);
+      if (this.laserFx) {
+        this.laserFx.timer -= dt;
+        if (this.laserFx.timer <= 0) this.laserFx = null;
+      }
+
+      for (const s of this.snowflakes) {
+        s.x -= (s.spd + this.baseSpeed * 0.7) * dt;
+        s.y += 75 * dt;
+        if (s.x < -10) { s.x = W + 10; s.y = Math.random() * H; }
+        if (s.y > H + 10) s.y = -10;
+      }
+      this.particles.forEach((pt) => { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 380 * dt; pt.life -= dt; });
+      this.particles = this.particles.filter((pt) => pt.life > 0);
+      this.popTexts.forEach((tx) => { tx.y -= 44 * dt; tx.life -= dt; });
+      this.popTexts = this.popTexts.filter((tx) => tx.life > 0);
+
+      if (this.ambulanceRescue) {
+        this.ambulanceRescue.timer += dt;
+        this.ambulanceRescue.x += 500 * dt;
+        if (this.ambulanceRescue.timer >= 2.2) {
+          G.state.energy = 2; G.state.money += this.coinsEarned; G.state.arrivedByAmbulance = true;
+          G.Data.saveState(G.state); G.UI.updateHUD(); G.switchScene('hospital');
+        }
+        return;
+      }
+
+      if (this.finished) {
+        this.finishTimer += dt;
+        if (this.finishTimer >= 1.55) {
+          const st = this.stage;
+          if (G.Data.GATEKEEPERS && G.Data.GATEKEEPERS[st.id]) {
+            G.switchScene('gatekeeper', { stage: st, coinsEarned: this.coinsEarned });
+          } else {
+            const bonus = st.clearBonus || 120;
+            G.Data.markStageCleared(G.state, st.id);
+            G.state.money += this.coinsEarned + bonus;
+            G.Data.saveState(G.state); G.UI.updateHUD();
+            G.switchScene('gacha', { earnedSoFar: this.coinsEarned + bonus, clearedStage: st });
+          }
+        }
+        return;
+      }
+
+      if (this.superTimer > 0) {
+        this.superTimer -= dt;
+        this.runSuperSkills(dt);
+        if (this.superTimer <= 0) {
+          this.superTimer = 0;
+          G.Audio.sfx.superEnd();
+          G.Audio.playBgm('ski');
+          this.addPop(RUNNER_PLAYER_X, this.playerY - 95, '슈퍼 박사 피버 종료! ✨', '#e2e8f0');
+        }
+      }
+
+      if (this.invuln > 0) this.invuln -= dt;
+      if (this.hurtTimer > 0) this.hurtTimer -= dt;
+      if (this.shootCd > 0) this.shootCd -= dt;
+
+      // Speed climbs smoothly with distance + blazing boost during Super Professor Fever!
+      const speed = this.baseSpeed + Math.min(95, (this.distance / this.goalDist) * 85) + (this.superTimer > 0 ? 185 : 0);
+      this.distance += speed * dt;
+      this.ensureTrackGenerated();
+
+      // Climax rush alert!
+      const prog = this.distance / this.goalDist;
+      if (!this.swarmAnnounced && this.stage.swarmAt > 0 && prog >= this.stage.swarmAt) {
+        this.swarmAnnounced = true;
+        this.swarmBannerTimer = 2.8;
+        G.UI.toast('🔥 얼음왕국 폭풍 질주 구간!! 점프·슬라이드 & 박사모드로 돌파해요! ⚡', 3200);
+      }
+
+      // ---- CONTROLS: Double Jump (✕ / Space) & Hold Slide/Duck (▼ / ○ / Shift)! ----
+      const onGround = this.playerY >= RUNNER_GROUND_Y - 1 && !this.isOverGap(this.distance);
+      if (onGround) this.jumpsLeft = 2;
+
+      this.sliding = onGround && (G.Input.held.down || G.Input.held.cancel);
+      if (!onGround && (G.Input.held.down || G.Input.held.cancel) && this.vy < 480) {
+        this.vy += 1250 * dt; // Crisp fast-fall so jumping a spike into an icicle slide feels snappy!
+      }
+
+      if (G.Input.justPressed.confirm && this.jumpsLeft > 0) {
+        if (this.jumpsLeft === 2) {
+          this.vy = -665;
+          G.Audio.sfx.jump();
+        } else {
+          this.vy = -600;
+          this.spinTimer = 0.48;
+          G.Audio.sfx.flutter();
+          this.spawnBurst(RUNNER_PLAYER_X, this.playerY - 10, '#bae6fd', 8);
+        }
+        this.jumpsLeft -= 1;
+        this.sliding = false;
+      }
+
+      if (G.Input.justPressed.action) this.shootWeapon();
+      if (G.Input.justPressed.special && G.state.medkits > 0 && G.state.energy < G.state.maxEnergy) {
+        G.state.medkits -= 1;
+        G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + 8);
+        G.Data.saveState(G.state); G.UI.updateHUD(); G.Audio.sfx.peach();
+        this.addPop(RUNNER_PLAYER_X, this.playerY - 90, '🧰 구급상자! +8 에너지!', '#86efac');
+      }
+
+      // Gravity & Ground / Gap Physics (Super Professor floats cleanly over gaps!)
+      const prevY = this.playerY;
+      this.vy += 1780 * dt;
+      this.playerY += this.vy * dt;
+      const overGap = this.isOverGap(this.distance);
+      if ((!overGap || this.superTimer > 0) && prevY <= RUNNER_GROUND_Y + 14 && this.playerY >= RUNNER_GROUND_Y && this.vy >= 0) {
+        this.playerY = RUNNER_GROUND_Y;
+        this.vy = 0;
+        this.jumpsLeft = 2;
+      }
+      // Gentle wing rescue from icy crevasse!
+      if (this.playerY > H + 60) {
+        this.playerY = RUNNER_GROUND_Y - 150;
+        this.vy = -340;
+        this.jumpsLeft = 1;
+        this.hurtDalsu(2, '아야! 날개로 얼음 틈에서 올라왔어! 🪽');
+      }
+
+      // Projectiles hitting monsters / low spikes
+      for (const pr of this.projectiles) {
+        pr.x += pr.vx * dt;
+        pr.y += (pr.vy || 0) * dt;
+        for (const ob of this.obstacles) {
+          if (!ob.alive) continue;
+          const sx = RUNNER_PLAYER_X + (ob.worldX - this.distance);
+          if (Math.abs(pr.x - sx) < 62 && Math.abs(pr.y - (ob.y - 30)) < 68) {
+            if (pr.kind !== 'star' && pr.kind !== 'arrow') {
+              this.smashObstacleSuper(ob, pr.kind === 'comet' ? '🌌 유성 격파! +15원' : '💡 박사빔! +15원', '#fde047');
+              if (pr.kind !== 'comet') pr.dead = true;
+            } else if (ob.kind === 'monster' || ob.kind === 'low_spike') {
+              ob.alive = false; pr.dead = true;
+              this.coinsEarned += 10; G.Audio.sfx.monsterDefeat();
+              this.spawnBurst(sx, ob.y - 30, '#fde047', 10);
+              this.addPop(sx, ob.y - 68, '눈괴물 뿅! +10원 ✨', '#fde047');
+            }
+          }
+        }
+      }
+      this.projectiles = this.projectiles.filter((pr) => !pr.dead && pr.x < W + 70 && pr.y < H + 40);
+
+      // Obstacles collision (Respects Slide Hitbox for high_gate!)
+      const pTop = this.playerY - (this.sliding ? 30 : 72);
+      const pBot = this.playerY;
+      for (const ob of this.obstacles) {
+        if (!ob.alive) continue;
+        const sx = RUNNER_PLAYER_X + (ob.worldX - this.distance);
+        if (sx < -360) { ob.alive = false; continue; }
+
+        let hit = false;
+        if (ob.kind === 'high_gate') {
+          // Overhanging icicle ceiling (y = 200..RUNNER_GROUND_Y - 52): Safe ONLY when sliding!
+          if (RUNNER_PLAYER_X + 22 > sx && RUNNER_PLAYER_X - 22 < sx + ob.w && pTop < RUNNER_GROUND_Y - 46) {
+            hit = true;
+          }
+        } else {
+          // Ground spike or snow monster
+          if (Math.abs(sx - RUNNER_PLAYER_X) < 38 && pBot > ob.y - 54) {
+            if (ob.kind === 'monster' && this.vy > 60 && pBot < ob.y - 18) {
+              ob.alive = false; this.vy = -520; this.jumpsLeft = 2;
+              this.coinsEarned += 10; G.Audio.sfx.monsterDefeat();
+              this.spawnBurst(sx, ob.y - 30, '#fde047', 10);
+              this.addPop(sx, ob.y - 70, '폴짝 격파! +10원!', '#fde047');
+              continue;
+            }
+            hit = true;
+          }
+        }
+
+        if (hit) {
+          if (this.superTimer > 0) {
+            this.smashObstacleSuper(ob, '💥 박사 피버 돌파! +15원!', '#fde047');
+          } else {
+            ob.alive = false;
+            this.hurtDalsu(3, ob.kind === 'high_gate' ? '아야! 고드름엔 ▼ 숙이기 슬라이드! 🩹' : '아야! 얼음 장애물 조심! 🩹');
+          }
+        }
+      }
+      this.obstacles = this.obstacles.filter((ob) => ob.alive);
+
+      // Collectibles (Star-Candies, Big Stars, Mystic Peaches, Radiant Professor Book!)
+      const pyCenter = this.playerY - (this.sliding ? 18 : 38);
+      for (const it of this.items) {
+        if (it.got) continue;
+        const sx = RUNNER_PLAYER_X + (it.worldX - this.distance);
+        if (sx < -80) { it.got = true; continue; }
+        const magnetR = this.superTimer > 0 ? 150 : 54;
+        const d = Math.hypot(sx - RUNNER_PLAYER_X, it.y - pyCenter);
+        if (this.superTimer > 0 && d < 220 && it.kind !== 'super_book') {
+          it.worldX += (this.distance - it.worldX) * Math.min(1, dt * 10);
+          it.y += (pyCenter - it.y) * Math.min(1, dt * 10);
+        }
+        if (d < magnetR) {
+          it.got = true;
+          if (it.kind === 'super_book') {
+            this.items = this.items.filter((x) => !x.got);
+            const evolved = G.state.smartLevel;
+            this.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: evolved >= 1 ? 20 : 15 };
+            G.Audio.sfx.superTransform();
+            G.Input.vibrate(420, 0.75, 0.9);
+            return;
+          } else if (it.kind === 'peach') {
+            G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + 4);
+            G.Data.saveState(G.state); G.UI.updateHUD(); G.Audio.sfx.peach();
+            this.addPop(sx, it.y - 30, '🍑 신비의 복숭아! +4!', '#fbcfe8');
+          } else if (it.kind === 'big_star') {
+            this.coinsEarned += 15; this.combo += 1; this.comboTimer = 2.6;
+            G.Audio.sfx.peach(); this.spawnBurst(sx, it.y, '#fde047', 10);
+            this.addPop(sx, it.y - 26, '🌟 대왕 별코인 +15원!', '#fde047');
+          } else {
+            this.coinsEarned += 3; this.combo += 1; this.comboTimer = 2.4;
+            G.Audio.sfx.coin();
+            if (this.combo > 0 && this.combo % 20 === 0) {
+              this.coinsEarned += 20;
+              this.addPop(RUNNER_PLAYER_X, this.playerY - 105, `🔥 ${this.combo} 콤보 보너스 +20원!!`, '#fb7185');
+            }
+          }
+        }
+      }
+      this.items = this.items.filter((it) => !it.got);
+
+      if (this.distance >= this.goalDist) {
+        this.finished = true;
+        this.finishTimer = 0;
+        G.Audio.sfx.gachaPop();
+        G.Input.vibrate(220, 0.5, 0.6);
+        const hasGk = this.stage && G.Data.GATEKEEPERS[this.stage.id];
+        G.UI.toast(hasGk ? '⛩️ 얼음왕국 끝! 눈꽃 펭귄 핑핑이 기다리고 있어요!' : `🎉 ${this.stage.name} 클리어!! 뽑기 보상 받으러 가요!`);
+      }
+    },
+
+    draw(ctx) {
+      const t = this.time;
+      const isAurora = this.stage && this.stage.id === '3-2';
+      ctx.save();
+      if (this.shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 7);
+
+      // Ice Kingdom Sky & Aurora!
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, isAurora ? '#1e1b4b' : '#0284c7');
+      sky.addColorStop(0.55, isAurora ? '#312e81' : '#7dd3fc');
+      sky.addColorStop(1, isAurora ? '#6366f1' : '#e0f2fe');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+      if (isAurora) {
+        ctx.save(); ctx.globalAlpha = 0.45;
+        for (let k = 0; k < 3; k++) {
+          const ag = ctx.createLinearGradient(0, 40, W, 240);
+          ag.addColorStop(0, '#34d399'); ag.addColorStop(0.5, '#38bdf8'); ag.addColorStop(1, '#f472b6');
+          ctx.strokeStyle = ag; ctx.lineWidth = 38;
+          ctx.beginPath();
+          for (let x = 0; x <= W; x += 64) {
+            const y = 95 + k * 34 + Math.sin(x * 0.008 + t * 2 + k) * 32;
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Parallax Snowy Crystal Mountains & Palaces!
+      for (let i = 0; i < 7; i++) {
+        const mx = ((i * 260 - this.distance * 0.18) % (W + 320) + (W + 320)) % (W + 320) - 160;
+        ctx.fillStyle = isAurora ? '#4338ca' : '#bae6fd';
+        ctx.beginPath(); ctx.moveTo(mx - 150, RUNNER_GROUND_Y); ctx.lineTo(mx, 280 + (i % 2) * 50); ctx.lineTo(mx + 150, RUNNER_GROUND_Y); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.moveTo(mx - 42, 360 + (i % 2) * 36); ctx.lineTo(mx, 280 + (i % 2) * 50); ctx.lineTo(mx + 42, 360 + (i % 2) * 36); ctx.closePath(); ctx.fill();
+      }
+
+      // ---- 2D SNOWY RUNNER GROUND TRACK WITH CREVASSE GAPS! ----
+      const visibleGaps = this.gaps
+        .map((g) => ({ x1: RUNNER_PLAYER_X + (g.startX - this.distance), x2: RUNNER_PLAYER_X + (g.endX - this.distance) }))
+        .filter((g) => g.x2 > -40 && g.x1 < W + 40)
+        .sort((a, b) => a.x1 - b.x1);
+
+      let drawX = 0;
+      const drawGroundStrip = (x1, x2) => {
+        if (x2 <= x1) return;
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(x1, RUNNER_GROUND_Y, x2 - x1, H - RUNNER_GROUND_Y);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x1, RUNNER_GROUND_Y, x2 - x1, 22);
+        ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(x1, RUNNER_GROUND_Y); ctx.lineTo(x2, RUNNER_GROUND_Y); ctx.stroke();
+      };
+      for (const g of visibleGaps) {
+        drawGroundStrip(drawX, Math.max(drawX, g.x1));
+        drawX = Math.max(drawX, g.x2);
+      }
+      drawGroundStrip(drawX, W);
+
+      // Speed stripes scrolling on snow surface
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+      for (let i = 0; i < 12; i++) {
+        const sx = ((i * 135 - this.distance) % (W + 140) + (W + 140)) % (W + 140) - 70;
+        if (!visibleGaps.some((g) => sx > g.x1 - 20 && sx < g.x2 + 20)) {
+          ctx.fillRect(sx, RUNNER_GROUND_Y + 34, 58, 7);
+        }
+      }
+
+      // Approaching Finish Arch!
+      const rem = this.goalDist - this.distance;
+      if (rem < 1100) {
+        const gx = RUNNER_PLAYER_X + rem;
+        ctx.save();
+        ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 5;
+        ctx.fillRect(gx - 12, 240, 24, RUNNER_GROUND_Y - 240); ctx.strokeRect(gx - 12, 240, 24, RUNNER_GROUND_Y - 240);
+        G.Art.drawRoundedRect(ctx, gx - 120, 200, 240, 56, 16);
+        ctx.fillStyle = '#fb7185'; ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(this.stage.id === '3-2' ? '⛩️ 펭귄 수문장!' : '🎉 3-1 골인!!', gx, 236);
+        ctx.restore();
+      }
+
+      // Collectibles (Pastel Star-Candies, Big Stars, Mystic Peaches, Professor Book!)
+      const candyColors = ['#fde047', '#f472b6', '#38bdf8', '#34d399', '#c084fc'];
+      for (const it of this.items) {
+        const sx = RUNNER_PLAYER_X + (it.worldX - this.distance);
+        if (sx < -60 || sx > W + 60) continue;
+        if (it.kind === 'super_book') {
+          G.Art.drawRadiantProfessorBook(ctx, sx, it.y, t, 1.15);
+        } else if (it.kind === 'peach') {
+          G.Art.drawMysticPeach(ctx, sx, it.y, t, 1.05);
+        } else if (it.kind === 'big_star') {
+          G.Art.drawStar(ctx, sx, it.y + Math.sin(t * 7 + sx * 0.02) * 5, 5, 22, 10, '#fde047', '#d97706');
+        } else {
+          G.Art.drawStar(ctx, sx, it.y + Math.sin(t * 6 + sx * 0.03) * 4, 5, 13, 6, candyColors[it.colorIdx || 0], '#1e293b');
+        }
+      }
+
+      // Obstacles (Hanging Icicle Slide Gates, Ground Spikes, Snow Monsters!)
+      for (const ob of this.obstacles) {
+        if (!ob.alive) continue;
+        const sx = RUNNER_PLAYER_X + (ob.worldX - this.distance);
+        if (sx < -360 || sx > W + 120) continue;
+        if (ob.kind === 'high_gate') {
+          // Overhanging Crystal Icicle Arch — clearly shows "▼ 슬라이드!" clearance!
+          ctx.save();
+          const grad = ctx.createLinearGradient(0, 175, 0, ob.y);
+          grad.addColorStop(0, '#0284c7'); grad.addColorStop(1, '#7dd3fc');
+          ctx.fillStyle = grad; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+          G.Art.drawRoundedRect(ctx, sx, 165, ob.w, ob.y - 165, 16);
+          ctx.fill(); ctx.stroke();
+          // Jagged crystal icicles along bottom rim
+          ctx.fillStyle = '#e0f2fe';
+          for (let ix = sx + 16; ix < sx + ob.w - 16; ix += 34) {
+            ctx.beginPath(); ctx.moveTo(ix - 12, ob.y); ctx.lineTo(ix + 12, ob.y); ctx.lineTo(ix, ob.y + 16); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+          }
+          ctx.fillStyle = '#fef08a';
+          ctx.font = '900 18px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('▼ 숙이기 슬라이드!', sx + ob.w / 2, ob.y - 18);
+          ctx.restore();
+        } else if (ob.kind === 'low_spike') {
+          ctx.save();
+          ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(sx - 28, ob.y); ctx.lineTo(sx - 10, ob.y - 54); ctx.lineTo(sx + 6, ob.y - 16);
+          ctx.lineTo(sx + 18, ob.y - 46); ctx.lineTo(sx + 30, ob.y); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        } else {
+          G.Art.drawMonster(ctx, sx, ob.y, { time: t, scale: 1.12, variant: 'snow', facing: -1 });
+        }
+      }
+
+      // Draw Dalsu on Skis (Crouched Aerodynamic Slide OR Upright/Spinning Double-Jump!)
+      if (!(this.invuln > 0 && this.superTimer <= 0 && Math.floor(t * 18) % 2 === 0)) {
+        const isSuper = this.superTimer > 0;
+        const expr = this.finished ? 'cheer' : isSuper ? 'aha' : this.hurtTimer > 0 ? 'hurt' : 'excited';
+        ctx.save();
+        if (this.sliding) {
+          // Sleek low aerodynamic slide tuck with frost spray!
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          for (let i = 0; i < 4; i++) {
+            ctx.beginPath(); ctx.arc(RUNNER_PLAYER_X - 42 - i * 15, this.playerY - 6, 7 - i, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.translate(RUNNER_PLAYER_X, this.playerY - 22);
+          ctx.rotate(-0.48);
+          ctx.scale(1.12, 0.72);
+          G.Art.drawDalsu(ctx, 0, 26, {
+            time: t, scale: 1.12, facing: 1, skiing: true, noShadow: true,
+            expression: expr, superMode: isSuper, superLevel: this.superLevel
+          });
+        } else {
+          ctx.translate(RUNNER_PLAYER_X, this.playerY - 34);
+          if (this.spinTimer > 0) ctx.rotate((1 - this.spinTimer / 0.48) * Math.PI * 2);
+          G.Art.drawDalsu(ctx, 0, 34, {
+            time: t, scale: isSuper ? 1.24 : 1.16, facing: 1, skiing: true,
+            jumping: this.playerY < RUNNER_GROUND_Y - 2,
+            noShadow: this.playerY < RUNNER_GROUND_Y - 2,
+            expression: expr, superMode: isSuper, superLevel: this.superLevel,
+            showWeapon: !isSuper && G.state.weapon !== 'none'
+          });
+        }
+        ctx.restore();
+      }
+
+      // Super Laser, Lightning & Projectiles
+      if (this.laserFx) {
+        const lf = this.laserFx;
+        ctx.save(); ctx.globalAlpha = Math.max(0, lf.timer / lf.max) * 0.9;
+        const lg = ctx.createLinearGradient(0, lf.y - 36, 0, lf.y + 36);
+        lg.addColorStop(0, '#fb7185'); lg.addColorStop(0.35, '#fde047'); lg.addColorStop(0.7, '#34d399'); lg.addColorStop(1, '#38bdf8');
+        ctx.fillStyle = lg; ctx.fillRect(RUNNER_PLAYER_X + 24, lf.y - 36, W, 72);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(RUNNER_PLAYER_X + 24, lf.y - 12, W, 24);
+        ctx.restore();
+      }
+      for (const l of this.lightningFx) {
+        ctx.save(); ctx.globalAlpha = Math.max(0, l.life / l.max);
+        G.Art.drawLightningBolt(ctx, l.x1, l.y1, l.x2, l.y2, { segments: 8, jitter: 20, color: l.color, width: 5, seed: l.seed });
+        ctx.restore();
+      }
+      for (const pr of this.projectiles) {
+        if (pr.kind === 'arrow') {
+          ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(pr.x - 16, pr.y); ctx.lineTo(pr.x + 14, pr.y); ctx.stroke();
+          G.Art.drawHeart(ctx, pr.x + 16, pr.y, 7, '#fb7185');
+        } else {
+          G.Art.drawStar(ctx, pr.x, pr.y, 5, pr.kind === 'comet' ? 18 : 14, 6, pr.kind === 'comet' ? '#e879f9' : '#fde047', '#ec4899');
+        }
+      }
+
+      if (this.ambulanceRescue) G.Art.drawAmbulance(ctx, this.ambulanceRescue.x, RUNNER_GROUND_Y, t, 1.15, true);
+
+      // Snowflakes, particles & pop texts
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      for (const s of this.snowflakes) { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); }
+      for (const pt of this.particles) {
+        ctx.save(); ctx.globalAlpha = Math.max(0, pt.life);
+        G.Art.drawStar(ctx, pt.x, pt.y, 4, 7, 3, pt.color); ctx.restore();
+      }
+      for (const tx of this.popTexts) {
+        ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, tx.life));
+        ctx.font = '900 20px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.lineWidth = 4; ctx.strokeStyle = '#1e293b'; ctx.strokeText(tx.text, tx.x, tx.y);
+        ctx.fillStyle = tx.color; ctx.fillText(tx.text, tx.x, tx.y); ctx.restore();
+      }
+      ctx.restore();
+
+      // Glowing Combo Badge (top-right below HUD!)
+      if (this.combo >= 3) {
+        ctx.save();
+        const sc = 1 + Math.sin(t * 14) * 0.05;
+        ctx.translate(1070, 118); ctx.scale(sc, sc);
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.94)'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+        G.Art.drawRoundedRect(ctx, -95, -24, 190, 48, 24); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`🔥 ${this.combo} COMBO!`, 0, 8);
+        ctx.restore();
+      }
+
+      if (this.swarmBannerTimer > 0 && Math.floor(t * 8) % 2 === 0) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(2, 132, 199, 0.92)'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4;
+        G.Art.drawRoundedRect(ctx, 350, 96, 580, 48, 24); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('❄️ 폭풍 얼음 구간!! 2단 점프 · ▼ 슬라이드 · 박사 피버!! ⚡', 640, 128);
+        ctx.restore();
+      }
+
+      G.Scenes.cave.drawProgressBar(ctx, Math.min(1, this.distance / this.goalDist), `⛷️ ${this.stage.id}`, this.stage.id === '3-2' ? '🐧 수문장!' : '🎁 골인!');
+      G.SharedAdventure.drawSuperTimerBar(ctx, this.superTimer, this.superMax, this.superLevel, t);
+      if (this.cutin) G.Art.drawSuperTransformCutin(ctx, this.cutin.timer / this.cutin.duration, this.cutin.level, G.state);
+    }
+  };
+
+  /* =====================================================================
+   * 2. WORLD 4 — 360° OCEAN SURVIVOR ARENA & AUTO-WEAPON EVOLUTION FINALE!
+   *    - Sail freely in 360° across sparkling ocean arena!
+   *    - Auto-firing Stackable Weapons: Wave Cannon, Orbiting Stars,
+   *      Sky Lightning, Pearl Bubble Nova & Treasure Magnet!
+   *    - Magnetic EXP Star-Pearls -> In-Stage 3-Card Level-Up Power-Ups!
+   *    - Massive 360° Sea Swarms + Super Professor Mode Dopamine Finale!
+   * ===================================================================== */
+  const ARENA_W = 2400;
+  const ARENA_H = 1600;
+
+  const OCEAN_UPGRADES = [
+    { id: 'wave_cannon', emoji: '🌊', name: '파도 대포 진화', maxLv: 5, color: '#38bdf8', desc: '가장 가까운 괴물에게 자동 발사하는 파도탄 개수 & 연사력 UP!' },
+    { id: 'orbit_stars', emoji: '⭐', name: '회전 별빛 수호구', maxLv: 5, color: '#facc15', desc: '달수 배 주변을 빙글빙글 돌며 괴물을 갈아버리는 황금 별 추가!' },
+    { id: 'sea_lightning', emoji: '⚡', name: '하늘 번개 소환', maxLv: 5, color: '#c084fc', desc: '하늘에서 괴물 무리 위로 자동 연쇄 번개가 동시에 내리쳐요!' },
+    { id: 'bubble_nova', emoji: '🫧', name: '진주 버블 대폭발', maxLv: 5, color: '#f472b6', desc: '주기적으로 거대한 진주 파동이 퍼져 주변 괴물을 몽땅 펑!' },
+    { id: 'magnet_sail', emoji: '🧲', name: '보물 자석 & 쾌속 돛', maxLv: 4, color: '#34d399', desc: '멀리 있는 경험치 보석을 쭉~ 빨아들이고 배 속도가 빨라져요!' },
+    { id: 'ocean_peach', emoji: '🍑', name: '바다 신비 복숭아', maxLv: 99, color: '#fb7185', desc: '즉시 에너지 +6 회복 & 보너스 용돈 +30원!' }
+  ];
+
+  const OceanArenaScene = {
+    stage: null,
+    time: 0,
+    surviveGoal: 48,
+    elapsed: 0,
+    px: ARENA_W / 2,
+    py: ARENA_H / 2,
+    facing: 1,
+    camX: ARENA_W / 2 - W / 2,
+    camY: ARENA_H / 2 - H / 2,
+    invuln: 0,
+    hurtTimer: 0,
+    shootCd: 0,
+    // Survivor progression!
+    level: 1,
+    exp: 0,
+    expNext: 7,
+    kills: 0,
+    coinsEarned: 0,
+    upgrades: null,
+    levelUpCards: null,
+    selCard: 0,
+    // Auto-weapon timers
+    waveCd: 0.2,
+    boltCd: 1.0,
+    novaCd: 2.2,
+    novaWaves: [],
+    // Entities
+    enemies: [],
+    gems: [],
+    pickups: [],
+    projectiles: [],
+    enemyProjectiles: [],
+    lightningFx: [],
+    laserFx: null,
+    particles: [],
+    popTexts: [],
+    spawnTimer: 0.5,
+    bookTimes: [],
+    bossSpawned: false,
+    swarmBannerTimer: 0,
+    swarmAnnounced: false,
+    finished: false,
+    finishTimer: 0,
+    ambulanceRescue: null,
+    cutin: null,
+    superTimer: 0,
+    superMax: 20,
+    superLevel: 1,
+    superSkillCd: 0,
+    superLaserCd: 0,
+    shakeTimer: 0,
+
+    enter(opts = {}) {
+      this.stage = (opts && opts.stage) || G.Data.STAGES[6];
+      this.time = 0;
+      this.surviveGoal = this.stage.length || 48;
+      this.elapsed = 0;
+      this.px = ARENA_W / 2;
+      this.py = ARENA_H / 2;
+      this.facing = 1;
+      this.camX = this.px - W / 2;
+      this.camY = this.py - H / 2;
+      this.invuln = 1.0;
+      this.hurtTimer = 0;
+      this.shootCd = 0;
+      this.level = 1;
+      this.exp = 0;
+      this.expNext = 7;
+      this.kills = 0;
+      this.coinsEarned = 0;
+      this.upgrades = { wave_cannon: 1, orbit_stars: 1, sea_lightning: 0, bubble_nova: 0, magnet_sail: 0 };
+      this.levelUpCards = null;
+      this.selCard = 0;
+      this.waveCd = 0.2;
+      this.boltCd = 1.0;
+      this.novaCd = 2.0;
+      this.novaWaves = [];
+      this.enemies = [];
+      this.gems = [];
+      this.pickups = [];
+      this.projectiles = [];
+      this.enemyProjectiles = [];
+      this.lightningFx = [];
+      this.laserFx = null;
+      this.particles = [];
+      this.popTexts = [];
+      this.spawnTimer = 0.35;
+      this.bossSpawned = false;
+      this.swarmAnnounced = false;
+      this.swarmBannerTimer = 0;
+      this.finished = false;
+      this.finishTimer = 0;
+      this.ambulanceRescue = null;
+      this.cutin = null;
+      this.superTimer = 0;
+      this.superMax = 20;
+      this.superLevel = Math.max(1, G.state.smartLevel);
+      this.superSkillCd = 0;
+      this.superLaserCd = 0;
+      this.shakeTimer = 0;
+
+      // Guaranteed Radiant Professor Book drops right inside the arena!
+      this.bookTimes = this.stage.id === '4-2' ? [18, 40] : [20];
+
+      G.UI.hideOverlay();
+      G.Audio.playBgm('ocean');
+      G.UI.setHints([
+        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '360° 바다 항해 (무기 자동 발사!)' },
+        { badge: '□', cls: 'ds-sq', label: '추가 무기 발사 (X)' },
+        { badge: '△', cls: 'ds-tri', label: '구급상자 (C)' }
+      ]);
+      G.UI.toast(`⛵ ${this.stage.name} 시작! 보석을 모아 무기를 진화시키며 대군단을 쓸어버려요!! ✨`);
+    },
+
+    addPop(x, y, text, color = '#fef08a') {
+      this.popTexts.push({ x, y, text, color, life: 1.0 });
+    },
+
+    spawnBurst(x, y, color = '#fde047', count = 8) {
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const spd = 70 + Math.random() * 160;
+        this.particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, color, life: 0.48 + Math.random() * 0.25 });
+      }
+    },
+
+    damageEnemy(en, dmg, hitColor = '#fde047', label = null) {
+      if (!en.alive) return;
+      en.hp -= dmg;
+      en.flash = 0.12;
+      if (en.hp <= 0) {
+        en.alive = false;
+        this.kills += 1;
+        this.coinsEarned += en.boss ? 50 : 2;
+        this.spawnBurst(en.x, en.y, hitColor, en.boss ? 24 : 8);
+        if (en.boss) {
+          this.shakeTimer = 0.3;
+          G.Audio.sfx.gachaPop();
+          this.addPop(en.x, en.y - 45, '👑 대왕 바다괴물 격파!! +50원!! 💎', '#fde047');
+          for (let i = 0; i < 12; i++) {
+            const a = (Math.PI * 2 * i) / 12;
+            this.gems.push({ x: en.x + Math.cos(a) * 38, y: en.y + Math.sin(a) * 38, val: 2, color: '#facc15' });
+          }
+          this.pickups.push({ x: en.x, y: en.y, kind: 'peach' });
+        } else {
+          if (label) this.addPop(en.x, en.y - 32, label, hitColor);
+          this.gems.push({
+            x: en.x + (Math.random() - 0.5) * 14,
+            y: en.y + (Math.random() - 0.5) * 14,
+            val: en.kind === 'octopus' || en.kind === 'shark' ? 2 : 1,
+            color: en.kind === 'octopus' ? '#f472b6' : '#38bdf8'
+          });
+          if (Math.random() < 0.045) this.pickups.push({ x: en.x, y: en.y, kind: 'peach' });
+        }
+      }
+    },
+
+    openLevelUpPicker() {
+      const pool = OCEAN_UPGRADES.filter((u) => {
+        if (u.id === 'ocean_peach') return G.state.energy < G.state.maxEnergy;
+        return (this.upgrades[u.id] || 0) < u.maxLv;
+      });
+      // Shuffle and pick 3 shiny cards!
+      const shuffled = pool.slice().sort(() => Math.random() - 0.5);
+      const cards = shuffled.slice(0, 3);
+      while (cards.length < 3) cards.push(OCEAN_UPGRADES[5]); // Peach bonus fallback if all maxed!
+      this.levelUpCards = cards;
+      this.selCard = 1; // Center card highlighted by default
+      G.Audio.sfx.gachaPop();
+      G.Input.vibrate(200, 0.4, 0.6);
+      // Push back immediately surrounding enemies gently for fair breathing room!
+      for (const en of this.enemies) {
+        const d = Math.hypot(en.x - this.px, en.y - this.py);
+        if (d < 190 && d > 1) {
+          en.x += ((en.x - this.px) / d) * 120;
+          en.y += ((en.y - this.py) / d) * 120;
+        }
+      }
+    },
+
+    chooseLevelUpCard(idx) {
+      if (!this.levelUpCards) return;
+      const card = this.levelUpCards[idx];
+      if (!card) return;
+      if (card.id === 'ocean_peach') {
+        G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + 6);
+        this.coinsEarned += 30;
+        G.Data.saveState(G.state); G.UI.updateHUD();
+        G.Audio.sfx.peach();
+        this.addPop(this.px, this.py - 70, '🍑 에너지 +6 & +30원!!', '#fbcfe8');
+      } else {
+        this.upgrades[card.id] = (this.upgrades[card.id] || 0) + 1;
+        G.Audio.sfx.craftDone();
+        this.addPop(this.px, this.py - 75, `${card.emoji} ${card.name} Lv.${this.upgrades[card.id]}!! ✨`, '#fde047');
+      }
+      this.levelUpCards = null;
+      this.spawnBurst(this.px, this.py, '#fde047', 18);
+    },
+
+    spawnArenaWave() {
+      const prog = this.elapsed / this.surviveGoal;
+      const isFinal = this.stage.id === '4-2';
+      const inSwarm = prog >= (this.stage.swarmAt || 0.5);
+      const batch = inSwarm ? (isFinal ? 6 : 4) : (isFinal ? 3 : 2);
+
+      for (let i = 0; i < batch; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 690 + Math.random() * 140;
+        const ex = Math.max(80, Math.min(ARENA_W - 80, this.px + Math.cos(ang) * dist));
+        const ey = Math.max(80, Math.min(ARENA_H - 80, this.py + Math.sin(ang) * dist));
+        const roll = Math.random();
+        if (roll < 0.16 && prog > 0.2) {
+          this.enemies.push({ x: ex, y: ey, kind: 'shark', hp: 2, spd: 215 + prog * 65, flash: 0, alive: true });
+        } else if (roll < 0.34 && prog > 0.15) {
+          this.enemies.push({ x: ex, y: ey, kind: 'octopus', hp: 3, spd: 115, shootCd: 1.8, flash: 0, alive: true });
+        } else {
+          this.enemies.push({ x: ex, y: ey, kind: 'monster', hp: prog > 0.65 ? 2 : 1, spd: 125 + prog * 55, flash: 0, alive: true });
+        }
+      }
+
+      // Spawn Giant Crowned Sea Mini-Boss at 68%!
+      if (!this.bossSpawned && prog >= 0.68) {
+        this.bossSpawned = true;
+        const ang = Math.random() * Math.PI * 2;
+        const bx = Math.max(120, Math.min(ARENA_W - 120, this.px + Math.cos(ang) * 560));
+        const by = Math.max(120, Math.min(ARENA_H - 120, this.py + Math.sin(ang) * 420));
+        this.enemies.push({ x: bx, y: by, kind: 'monster', boss: true, hp: isFinal ? 26 : 16, spd: 118, flash: 0, alive: true });
+        G.UI.toast('👑 거대 대왕 바다괴물 등장!! 쓰러뜨리면 황금 보석이 쏟아져요!!', 3200);
+      }
+    },
+
+    runAutoWeapons(dt) {
+      const up = this.upgrades;
+
+      // 1. AUTO WAVE CANNON (fires spread volleys at nearest enemy!)
+      this.waveCd -= dt;
+      if (this.waveCd <= 0 && up.wave_cannon > 0) {
+        const wLv = up.wave_cannon;
+        this.waveCd = Math.max(0.24, 0.72 - wLv * 0.09);
+        const nearest = this.enemies
+          .filter((e) => e.alive)
+          .sort((a, b) => Math.hypot(a.x - this.px, a.y - this.py) - Math.hypot(b.x - this.px, b.y - this.py))[0];
+        if (nearest) {
+          const baseAng = Math.atan2(nearest.y - this.py, nearest.x - this.px);
+          const count = [0, 1, 2, 3, 5, 7][wLv] || 7;
+          const spread = 0.16;
+          for (let i = 0; i < count; i++) {
+            const a = baseAng + (i - (count - 1) / 2) * spread;
+            this.projectiles.push({
+              x: this.px, y: this.py - 12,
+              vx: Math.cos(a) * 640, vy: Math.sin(a) * 640,
+              kind: 'wave', pierce: wLv >= 4 ? 2 : 1, life: 1.05
+            });
+          }
+          G.Audio.sfx.shoot();
+        }
+      }
+
+      // 2. ORBITING GOLDEN STARS (shred nearby enemies continuously!)
+      const oLv = up.orbit_stars + (this.superTimer > 0 && this.superLevel >= 2 ? 2 : 0);
+      if (oLv > 0) {
+        const starCount = Math.min(8, oLv + 1);
+        const radius = 92 + oLv * 9;
+        const speed = 3.2 + oLv * 0.45;
+        for (let i = 0; i < starCount; i++) {
+          const a = this.time * speed + (i * Math.PI * 2) / starCount;
+          const sx = this.px + Math.cos(a) * radius;
+          const sy = this.py - 12 + Math.sin(a) * radius;
+          for (const en of this.enemies) {
+            if (en.alive && (!en.orbitHitCd || en.orbitHitCd <= 0) && Math.hypot(en.x - sx, en.y - sy) < (en.boss ? 56 : 38)) {
+              en.orbitHitCd = 0.28;
+              G.Audio.sfx.superSmash();
+              this.damageEnemy(en, 2, '#fde047');
+            }
+          }
+        }
+      }
+
+      // 3. SKY SEA LIGHTNING (strikes multiple random enemies simultaneously!)
+      const lLv = up.sea_lightning + (this.superTimer > 0 && this.superLevel >= 3 ? 3 : 0);
+      if (lLv > 0) {
+        this.boltCd -= dt;
+        if (this.boltCd <= 0) {
+          this.boltCd = Math.max(0.32, 1.35 - lLv * 0.16);
+          const inRange = this.enemies.filter((e) => e.alive && Math.hypot(e.x - this.px, e.y - this.py) < 560);
+          if (inRange.length > 0) {
+            const strikes = Math.min(inRange.length, [0, 1, 2, 3, 4, 6, 7, 8][lLv] || 6);
+            G.Audio.sfx.zap();
+            this.shakeTimer = Math.max(this.shakeTimer, 0.08);
+            for (let i = 0; i < strikes; i++) {
+              const target = inRange[Math.floor(Math.random() * inRange.length)];
+              this.lightningFx.push({
+                x1: target.x + (Math.random() - 0.5) * 40, y1: target.y - 320,
+                x2: target.x, y2: target.y,
+                life: 0.25, max: 0.25,
+                color: i % 2 === 0 ? '#38bdf8' : '#fde047',
+                seed: Math.floor(this.time * 40) + i * 11
+              });
+              this.damageEnemy(target, 3, '#38bdf8', '⚡');
+            }
+          }
+        }
+      }
+
+      // 4. PEARL BUBBLE NOVA SHOCKWAVE!
+      const nLv = up.bubble_nova;
+      if (nLv > 0) {
+        this.novaCd -= dt;
+        if (this.novaCd <= 0) {
+          this.novaCd = Math.max(1.4, 3.3 - nLv * 0.35);
+          const maxR = 165 + nLv * 38;
+          this.novaWaves.push({ x: this.px, y: this.py - 10, r: 22, maxR, hitSet: new Set() });
+          G.Audio.sfx.boatSplash();
+          this.shakeTimer = Math.max(this.shakeTimer, 0.1);
+        }
+      }
+
+      // 5. SUPER PROFESSOR EXTRA METEORS & RAINBOW LASER!
+      if (this.superTimer > 0) {
+        this.superSkillCd -= dt;
+        this.superLaserCd -= dt;
+        // Vaporize enemy ink projectiles automatically!
+        for (const ep of this.enemyProjectiles) {
+          if (Math.hypot(ep.x - this.px, ep.y - this.py) < 160) ep.dead = true;
+        }
+        if (this.superLevel >= 4 && this.superSkillCd <= 0) {
+          this.superSkillCd = 0.28;
+          const ang = Math.random() * Math.PI * 2;
+          const d = 120 + Math.random() * 240;
+          this.projectiles.push({
+            x: this.px + Math.cos(ang) * d - 120, y: this.py + Math.sin(ang) * d - 240,
+            vx: 260, vy: 520, kind: 'comet', pierce: 99, life: 0.9
+          });
+        }
+        if (this.superLevel >= 5 && this.superLaserCd <= 0) {
+          this.superLaserCd = 1.6;
+          this.laserFx = { timer: 0.42, max: 0.42, dir: this.facing };
+          G.Audio.sfx.superLaser();
+          this.shakeTimer = 0.22;
+          for (const en of this.enemies) {
+            if (!en.alive) continue;
+            const ahead = this.facing > 0 ? en.x >= this.px - 40 : en.x <= this.px + 40;
+            if (ahead && Math.abs(en.y - this.py) < 130 && Math.abs(en.x - this.px) < 700) {
+              this.damageEnemy(en, 6, '#f472b6', '👑 레이저!');
+            }
+          }
+        }
+      }
+    },
+
+    shootBonusShopWeapon() {
+      if (this.shootCd > 0) return;
+      if (G.state.weapon === 'none') {
+        if (G.state.starAmmo > 0) G.state.weapon = 'star_gun';
+        else if (G.state.arrows > 0) G.state.weapon = 'bow';
+      }
+      const w = G.state.weapon;
+      if (!w || w === 'none') return;
+      const nearest = this.enemies
+        .filter((e) => e.alive)
+        .sort((a, b) => Math.hypot(a.x - this.px, a.y - this.py) - Math.hypot(b.x - this.px, b.y - this.py))[0];
+      const ang = nearest ? Math.atan2(nearest.y - this.py, nearest.x - this.px) : (this.facing > 0 ? 0 : Math.PI);
+
+      if (w === 'bow' && G.state.arrows > 0) {
+        G.state.arrows -= 1;
+        if (G.state.arrows <= 0) G.state.weapon = G.state.starAmmo > 0 ? 'star_gun' : 'none';
+        G.Data.saveState(G.state); G.UI.updateHUD(); G.Audio.sfx.arrow();
+        [-0.14, 0, 0.14].forEach((off) => {
+          this.projectiles.push({ x: this.px, y: this.py - 12, vx: Math.cos(ang + off) * 760, vy: Math.sin(ang + off) * 760, kind: 'arrow', pierce: 3, life: 1.0 });
+        });
+        this.shootCd = 0.28;
+      } else if (w === 'star_gun' && G.state.starAmmo > 0) {
+        G.state.starAmmo -= 1;
+        if (G.state.starAmmo <= 0) G.state.weapon = G.state.arrows > 0 ? 'bow' : 'none';
+        G.Data.saveState(G.state); G.UI.updateHUD(); G.Audio.sfx.shoot();
+        [-0.18, 0, 0.18].forEach((off) => {
+          this.projectiles.push({ x: this.px, y: this.py - 12, vx: Math.cos(ang + off) * 680, vy: Math.sin(ang + off) * 680, kind: 'star', pierce: 2, life: 1.0 });
+        });
+        this.shootCd = 0.28;
+      }
+    },
+
+    onCanvasClick(cx, cy) {
+      if (this.levelUpCards) {
+        // 3 Upgrade Cards centered on canvas (x = 185 + i * 310, y = 215..525)
+        for (let i = 0; i < this.levelUpCards.length; i++) {
+          const bx = 185 + i * 310;
+          if (cx >= bx && cx <= bx + 286 && cy >= 210 && cy <= 530) {
+            this.chooseLevelUpCard(i);
+            return;
+          }
+        }
+      }
+    },
+
+    update(dt) {
+      this.time += dt;
+
+      // Pause action cleanly while picking a 3-Card Level-Up Power-Up!
+      if (this.levelUpCards) {
+        if (G.Input.menuDir.left) {
+          this.selCard = (this.selCard + this.levelUpCards.length - 1) % this.levelUpCards.length;
+          G.Audio.sfx.uiMove();
+        } else if (G.Input.menuDir.right) {
+          this.selCard = (this.selCard + 1) % this.levelUpCards.length;
+          G.Audio.sfx.uiMove();
+        } else if (G.Input.justPressed.confirm || G.Input.justPressed.action) {
+          this.chooseLevelUpCard(this.selCard);
+        }
+        return;
+      }
+
+      if (this.cutin) {
+        this.cutin.timer += dt;
+        if (this.cutin.timer >= this.cutin.duration) {
+          this.superLevel = this.cutin.level;
+          this.superMax = this.cutin.nextDuration;
+          this.superTimer = this.cutin.nextDuration;
+          this.superSkillCd = 0.1;
+          this.superLaserCd = 0.4;
+          this.cutin = null;
+          G.Audio.playBgm('super');
+          this.addPop(this.px, this.py - 85, `⚡ 슈퍼 박사 Lv.${this.superLevel} 바다 대폭발!!`, '#fde047');
+        }
+        return;
+      }
+
+      if (this.shakeTimer > 0) this.shakeTimer -= dt;
+      if (this.swarmBannerTimer > 0) this.swarmBannerTimer -= dt;
+      this.lightningFx.forEach((l) => { l.life -= dt; });
+      this.lightningFx = this.lightningFx.filter((l) => l.life > 0);
+      if (this.laserFx) { this.laserFx.timer -= dt; if (this.laserFx.timer <= 0) this.laserFx = null; }
+      this.particles.forEach((pt) => { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; });
+      this.particles = this.particles.filter((pt) => pt.life > 0);
+      this.popTexts.forEach((tx) => { tx.y -= 38 * dt; tx.life -= dt; });
+      this.popTexts = this.popTexts.filter((tx) => tx.life > 0);
+
+      if (this.ambulanceRescue) {
+        this.ambulanceRescue.timer += dt;
+        this.ambulanceRescue.x += 500 * dt;
+        if (this.ambulanceRescue.timer >= 2.2) {
+          G.state.energy = 2; G.state.money += this.coinsEarned; G.state.arrivedByAmbulance = true;
+          G.Data.saveState(G.state); G.UI.updateHUD(); G.switchScene('hospital');
+        }
+        return;
+      }
+
+      if (this.finished) {
+        this.finishTimer += dt;
+        if (this.finishTimer >= 1.65) {
+          const st = this.stage;
+          if (G.Data.GATEKEEPERS && G.Data.GATEKEEPERS[st.id]) {
+            G.switchScene('gatekeeper', { stage: st, coinsEarned: this.coinsEarned });
+          } else {
+            const bonus = st.clearBonus || 165;
+            G.Data.markStageCleared(G.state, st.id);
+            G.state.money += this.coinsEarned + bonus;
+            G.Data.saveState(G.state); G.UI.updateHUD();
+            G.switchScene('gacha', { earnedSoFar: this.coinsEarned + bonus, clearedStage: st });
+          }
+        }
+        return;
+      }
+
+      if (this.superTimer > 0) {
+        this.superTimer -= dt;
+        if (this.superTimer <= 0) {
+          this.superTimer = 0;
+          G.Audio.sfx.superEnd();
+          G.Audio.playBgm('ocean');
+          this.addPop(this.px, this.py - 80, '슈퍼 박사 모드 종료! ✨', '#e2e8f0');
+        }
+      }
+
+      if (this.invuln > 0) this.invuln -= dt;
+      if (this.hurtTimer > 0) this.hurtTimer -= dt;
+      if (this.shootCd > 0) this.shootCd -= dt;
+
+      // ---- 360° SMOOTH OCEAN SAILING! ----
+      const sx = G.Input.stick ? G.Input.stick.x : ((G.Input.held.right ? 1 : 0) - (G.Input.held.left ? 1 : 0));
+      const sy = G.Input.stick ? G.Input.stick.y : ((G.Input.held.down ? 1 : 0) - (G.Input.held.up ? 1 : 0));
+      const boatSpd = (this.stage.speed || 340) + (this.upgrades.magnet_sail * 32) + (this.superTimer > 0 ? 75 : 0);
+      this.px = Math.max(95, Math.min(ARENA_W - 95, this.px + sx * boatSpd * dt));
+      this.py = Math.max(95, Math.min(ARENA_H - 95, this.py + sy * boatSpd * dt));
+      if (Math.abs(sx) > 0.12) this.facing = sx > 0 ? 1 : -1;
+
+      // Smooth camera centering
+      const tCamX = Math.max(0, Math.min(ARENA_W - W, this.px - W / 2));
+      const tCamY = Math.max(0, Math.min(ARENA_H - H, this.py - H / 2));
+      this.camX += (tCamX - this.camX) * Math.min(1, dt * 8);
+      this.camY += (tCamY - this.camY) * Math.min(1, dt * 8);
+
+      if (G.Input.justPressed.action) this.shootBonusShopWeapon();
+      if (G.Input.justPressed.special && G.state.medkits > 0 && G.state.energy < G.state.maxEnergy) {
+        G.state.medkits -= 1;
+        G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + 8);
+        G.Data.saveState(G.state); G.UI.updateHUD(); G.Audio.sfx.peach();
+        this.addPop(this.px, this.py - 80, '🧰 구급상자! +8 에너지!', '#86efac');
+      }
+
+      // Survival Countdown & Escalating Waves!
+      this.elapsed += dt;
+      const prog = this.elapsed / this.surviveGoal;
+      if (!this.swarmAnnounced && prog >= (this.stage.swarmAt || 0.5)) {
+        this.swarmAnnounced = true;
+        this.swarmBannerTimer = 3.2;
+        G.Audio.sfx.ambulance();
+        G.UI.toast('⚠️ 바다 괴물 대군단 총공격!! 풀파워 무기 + 박사책으로 쓸어버려요!! ⚡', 3600);
+      }
+
+      // Drop Radiant Professor Book near player so they can always see & grab it!
+      if (this.bookTimes.length > 0 && this.elapsed >= this.bookTimes[0]) {
+        this.bookTimes.shift();
+        const a = Math.random() * Math.PI * 2;
+        const bx = Math.max(160, Math.min(ARENA_W - 160, this.px + Math.cos(a) * 280));
+        const by = Math.max(160, Math.min(ARENA_H - 160, this.py + Math.sin(a) * 220));
+        this.pickups.push({ x: bx, y: by, kind: 'super_book' });
+        G.UI.toast('📘 바다 위에 빛나는 슈퍼 박사책이 나타났어요!! 화살표를 따라가 먹어보세요! ⚡', 3400);
+      }
+
+      // Spawn Sea Monster Waves
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0 && this.enemies.length < (this.stage.id === '4-2' ? 68 : 48)) {
+        this.spawnTimer = prog > 0.65 ? 0.62 : prog > 0.35 ? 0.82 : 1.05;
+        this.spawnArenaWave();
+      }
+
+      // Run All Auto-Firing Weapons!
+      this.runAutoWeapons(dt);
+
+      // Update Expanding Bubble Nova Shockwaves!
+      for (const nw of this.novaWaves) {
+        nw.r += 420 * dt;
+        for (const en of this.enemies) {
+          if (en.alive && !nw.hitSet.has(en) && Math.hypot(en.x - nw.x, en.y - nw.y) < nw.r + 20) {
+            nw.hitSet.add(en);
+            const d = Math.hypot(en.x - nw.x, en.y - nw.y) || 1;
+            en.x += ((en.x - nw.x) / d) * 48;
+            en.y += ((en.y - nw.y) / d) * 48;
+            this.damageEnemy(en, 2, '#f472b6', '🫧 펑!');
+          }
+        }
+      }
+      this.novaWaves = this.novaWaves.filter((nw) => nw.r < nw.maxR);
+
+      // Update Player Projectiles
+      for (const pr of this.projectiles) {
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        pr.life -= dt;
+        const hitR = pr.kind === 'comet' ? 76 : 44;
+        for (const en of this.enemies) {
+          if (en.alive && Math.hypot(pr.x - en.x, pr.y - en.y) < hitR + (en.boss ? 26 : 0)) {
+            this.damageEnemy(en, pr.kind === 'comet' ? 4 : 2, '#fde047');
+            pr.pierce = (pr.pierce || 1) - 1;
+            if (pr.pierce <= 0) { pr.life = 0; break; }
+          }
+        }
+      }
+      this.projectiles = this.projectiles.filter((pr) => pr.life > 0);
+
+      // Update Enemy Ink Blobs
+      for (const ep of this.enemyProjectiles) {
+        ep.x += ep.vx * dt; ep.y += ep.vy * dt; ep.life -= dt;
+        if (!ep.dead && Math.hypot(ep.x - this.px, ep.y - this.py) < 36) {
+          ep.dead = true;
+          if (this.superTimer <= 0 && this.invuln <= 0) {
+            G.state.energy = Math.max(0, G.state.energy - 2);
+            G.Data.saveState(G.state); G.UI.updateHUD();
+            this.invuln = 1.3; this.hurtTimer = 0.5; G.Audio.sfx.hurt();
+            this.addPop(this.px, this.py - 70, '🐙 먹물 앗 차가워! 🩹', '#fda4af');
+            if (G.state.energy <= 0) {
+              this.ambulanceRescue = { timer: 0, x: this.camX - 100 };
+              G.Audio.sfx.ambulance(); G.UI.toast('🚑 구급차가 출동했어요! 병원으로 이동합니다!');
+            }
+          }
+        }
+      }
+      this.enemyProjectiles = this.enemyProjectiles.filter((ep) => !ep.dead && ep.life > 0);
+
+      // Update Chasing Sea Enemies!
+      for (const en of this.enemies) {
+        if (!en.alive) continue;
+        if (en.flash > 0) en.flash -= dt;
+        if (en.orbitHitCd > 0) en.orbitHitCd -= dt;
+        const dx = this.px - en.x;
+        const dy = this.py - en.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        en.x += (dx / dist) * en.spd * dt;
+        en.y += (dy / dist) * en.spd * dt;
+
+        if (en.kind === 'octopus') {
+          en.shootCd -= dt;
+          if (en.shootCd <= 0 && dist < 480) {
+            en.shootCd = 2.4;
+            this.enemyProjectiles.push({ x: en.x, y: en.y, vx: (dx / dist) * 320, vy: (dy / dist) * 320, life: 2.2 });
+          }
+        }
+
+        if (dist < (en.boss ? 58 : 40)) {
+          if (this.superTimer > 0) {
+            this.damageEnemy(en, 99, '#fde047', '💥 무적 돌진!');
+          } else if (this.invuln <= 0) {
+            if (!en.boss) en.alive = false;
+            G.state.energy = Math.max(0, G.state.energy - 3);
+            G.Data.saveState(G.state); G.UI.updateHUD();
+            this.invuln = 1.35; this.hurtTimer = 0.55; this.shakeTimer = 0.16;
+            G.Audio.sfx.hurt(); G.Input.vibrate(190, 0.65, 0.75);
+            this.addPop(this.px, this.py - 76, '아야!! 바다괴물 부딪혔어! 🩹', '#fda4af');
+            if (G.state.energy <= 0) {
+              this.ambulanceRescue = { timer: 0, x: this.camX - 100 };
+              G.Audio.sfx.ambulance(); G.UI.toast('🚑 구급차가 출동했어요! 병원으로 이동합니다!');
+            }
+          }
+        }
+      }
+      this.enemies = this.enemies.filter((e) => e.alive);
+
+      // Magnetic Vacuum for EXP Star-Pearls!
+      const magRange = 145 + this.upgrades.magnet_sail * 75 + (this.superTimer > 0 ? 150 : 0);
+      for (const gm of this.gems) {
+        const dx = this.px - gm.x;
+        const dy = this.py - gm.y;
+        const d = Math.hypot(dx, dy);
+        if (d < magRange && d > 1) {
+          const pullSpd = 460 + (1 - d / magRange) * 340;
+          gm.x += (dx / d) * pullSpd * dt;
+          gm.y += (dy / d) * pullSpd * dt;
+        }
+        if (d < 34) {
+          gm.got = true;
+          this.exp += gm.val;
+          G.Audio.sfx.coin();
+          if (this.exp >= this.expNext) {
+            this.exp -= this.expNext;
+            this.level += 1;
+            this.expNext = Math.round(this.expNext * 1.38 + 4);
+            this.openLevelUpPicker();
+            break;
+          }
+        }
+      }
+      this.gems = this.gems.filter((gm) => !gm.got);
+
+      // Arena Pickups (Mystic Peaches & Radiant Professor Books!)
+      for (const pk of this.pickups) {
+        if (pk.got) continue;
+        if (Math.hypot(pk.x - this.px, pk.y - this.py) < 52) {
+          pk.got = true;
+          if (pk.kind === 'super_book') {
+            this.pickups = this.pickups.filter((x) => !x.got);
+            const evolved = G.state.smartLevel;
+            this.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: evolved >= 1 ? 20 : 15 };
+            G.Audio.sfx.superTransform(); G.Input.vibrate(420, 0.75, 0.9);
+            return;
+          } else {
+            G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + 4);
+            G.Data.saveState(G.state); G.UI.updateHUD(); G.Audio.sfx.peach();
+            this.addPop(this.px, this.py - 70, '🍑 신비의 복숭아! +4!', '#fbcfe8');
+          }
+        }
+      }
+      this.pickups = this.pickups.filter((pk) => !pk.got);
+
+      // VICTORY SUPERNOVA when Survival Timer reaches 0!
+      if (this.elapsed >= this.surviveGoal) {
+        this.finished = true;
+        this.finishTimer = 0;
+        this.shakeTimer = 0.35;
+        // Clear EVERY enemy in a dazzling golden victory shockwave!
+        for (const en of this.enemies) {
+          en.alive = false;
+          this.spawnBurst(en.x, en.y, '#fde047', 6);
+        }
+        this.enemies = [];
+        G.Audio.sfx.endingFanfare();
+        G.Input.vibrate(320, 0.6, 0.8);
+        G.UI.toast(this.stage.id === '4-2'
+          ? `🎉 바다 대군단 ${this.kills}마리 완전 격파!! 울보 조개 관문으로!! 🐚`
+          : `🎉 바다 대항해 ${this.kills}마리 격파 클리어!! 뽑기 보상 받으러 가요! 🎁`);
+      }
+    },
+
+    draw(ctx) {
+      const t = this.time;
+      const isSunset = this.stage && this.stage.id === '4-2';
+      ctx.save();
+      if (this.shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 7);
+
+      // Deep sparkling ocean floor gradient
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, isSunset ? '#0369a1' : '#0284c7');
+      bg.addColorStop(0.5, isSunset ? '#0284c7' : '#38bdf8');
+      bg.addColorStop(1, isSunset ? '#312e81' : '#0369a1');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+      // ---- WORLD CAMERA SPACE ----
+      ctx.save();
+      ctx.translate(-this.camX, -this.camY);
+
+      // Sparkling wave ripple grid across the 2400x1600 ocean!
+      ctx.strokeStyle = isSunset ? 'rgba(254, 240, 138, 0.25)' : 'rgba(255, 255, 255, 0.26)';
+      ctx.lineWidth = 3;
+      const startGX = Math.floor(this.camX / 160) * 160;
+      const startGY = Math.floor(this.camY / 130) * 130;
+      for (let gx = startGX; gx < this.camX + W + 160; gx += 160) {
+        for (let gy = startGY; gy < this.camY + H + 130; gy += 130) {
+          ctx.beginPath();
+          ctx.arc(gx + ((gy / 130) % 2) * 80, gy + Math.sin(t * 3 + gx * 0.01) * 5, 22, Math.PI * 1.15, Math.PI * 1.85);
+          ctx.stroke();
+        }
+      }
+
+      // Arena Golden Buoy Border
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.7)';
+      ctx.lineWidth = 6; ctx.setLineDash([18, 16]);
+      ctx.strokeRect(65, 65, ARENA_W - 130, ARENA_H - 130);
+      ctx.setLineDash([]);
+
+      // Pearl Bubble Nova Expanding Rings!
+      for (const nw of this.novaWaves) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - nw.r / nw.maxR) * 0.85;
+        ctx.strokeStyle = '#fbcfe8'; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.arc(nw.x, nw.y, nw.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(nw.x, nw.y, nw.r - 6, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Magnetic EXP Star-Pearls!
+      for (const gm of this.gems) {
+        if (gm.x < this.camX - 30 || gm.x > this.camX + W + 30 || gm.y < this.camY - 30 || gm.y > this.camY + H + 30) continue;
+        G.Art.drawStar(ctx, gm.x, gm.y + Math.sin(t * 6 + gm.x) * 3, 4, gm.val > 1 ? 11 : 8, 4, gm.color, '#ffffff');
+      }
+
+      // Pickups (Peaches & Radiant Professor Book!)
+      for (const pk of this.pickups) {
+        if (pk.kind === 'super_book') G.Art.drawRadiantProfessorBook(ctx, pk.x, pk.y, t, 1.2);
+        else G.Art.drawMysticPeach(ctx, pk.x, pk.y, t, 1.05);
+      }
+
+      // Enemies!
+      for (const en of this.enemies) {
+        if (en.x < this.camX - 90 || en.x > this.camX + W + 90 || en.y < this.camY - 90 || en.y > this.camY + H + 90) continue;
+        ctx.save();
+        if (en.flash > 0) ctx.globalAlpha = 0.6;
+        if (en.kind === 'shark') {
+          ctx.translate(en.x, en.y);
+          ctx.scale(this.px >= en.x ? -1 : 1, 1);
+          ctx.fillStyle = '#475569'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(-28, 10); ctx.quadraticCurveTo(-6, -34, 18, -20); ctx.quadraticCurveTo(8, -2, 28, 10); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (en.kind === 'octopus') {
+          ctx.translate(en.x, en.y);
+          ctx.fillStyle = '#a855f7'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, -4, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(-7, -4, 5, 0, Math.PI * 2); ctx.arc(7, -4, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(-7, -4, 2.5, 0, Math.PI * 2); ctx.arc(7, -4, 2.5, 0, Math.PI * 2); ctx.fill();
+        } else {
+          G.Art.drawMonster(ctx, en.x, en.y + 18, {
+            time: t, scale: en.boss ? 1.85 : 0.92, variant: en.boss ? 'bouncy' : 'cave', facing: this.px >= en.x ? 1 : -1
+          });
+          if (en.boss) {
+            ctx.font = '32px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('👑', en.x, en.y - 65);
+          }
+        }
+        ctx.restore();
+      }
+
+      // Orbiting Golden Stars around Dalsu's Boat!
+      const oLv = this.upgrades.orbit_stars + (this.superTimer > 0 && this.superLevel >= 2 ? 2 : 0);
+      if (oLv > 0) {
+        const starCount = Math.min(8, oLv + 1);
+        const radius = 92 + oLv * 9;
+        const speed = 3.2 + oLv * 0.45;
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.28)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(this.px, this.py - 12, radius, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < starCount; i++) {
+          const a = t * speed + (i * Math.PI * 2) / starCount;
+          G.Art.drawStar(ctx, this.px + Math.cos(a) * radius, this.py - 12 + Math.sin(a) * radius, 5, 16, 7, '#fde047', '#d97706');
+        }
+      }
+
+      // Dalsu's Adventure Boat (flips left/right cleanly in 360°!)
+      if (!(this.invuln > 0 && this.superTimer <= 0 && Math.floor(t * 18) % 2 === 0)) {
+        const isSuper = this.superTimer > 0;
+        const expr = this.finished ? 'cheer' : isSuper ? 'aha' : this.hurtTimer > 0 ? 'hurt' : 'excited';
+        ctx.save();
+        ctx.translate(this.px, this.py);
+        ctx.scale(this.facing, 1);
+        G.WorldArt.drawDalsuBoat(ctx, 0, 16, t, {
+          scale: 1.05, expression: expr, superMode: isSuper, superLevel: this.superLevel, showWeapon: G.state.weapon !== 'none'
+        });
+        ctx.restore();
+      }
+
+      // Super Professor Rainbow Laser!
+      if (this.laserFx) {
+        const lf = this.laserFx;
+        const lx = lf.dir > 0 ? this.px + 20 : this.px - 700;
+        ctx.save(); ctx.globalAlpha = Math.max(0, lf.timer / lf.max) * 0.9;
+        const lg = ctx.createLinearGradient(0, this.py - 44, 0, this.py + 24);
+        lg.addColorStop(0, '#fb7185'); lg.addColorStop(0.35, '#fde047'); lg.addColorStop(0.7, '#34d399'); lg.addColorStop(1, '#38bdf8');
+        ctx.fillStyle = lg; ctx.fillRect(lx, this.py - 44, 680, 68);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(lx, this.py - 22, 680, 24);
+        ctx.restore();
+      }
+
+      // Sky Lightning Bolts!
+      for (const l of this.lightningFx) {
+        ctx.save(); ctx.globalAlpha = Math.max(0, l.life / l.max);
+        G.Art.drawLightningBolt(ctx, l.x1, l.y1, l.x2, l.y2, { segments: 8, jitter: 22, color: l.color, width: 5.5, seed: l.seed });
+        ctx.restore();
+      }
+
+      // Player & Enemy Projectiles
+      for (const pr of this.projectiles) {
+        if (pr.kind === 'wave') {
+          ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(pr.x, pr.y, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (pr.kind === 'arrow') {
+          G.Art.drawHeart(ctx, pr.x, pr.y, 9, '#fb7185');
+        } else {
+          G.Art.drawStar(ctx, pr.x, pr.y, 5, pr.kind === 'comet' ? 18 : 13, 6, pr.kind === 'comet' ? '#e879f9' : '#fde047', '#ec4899');
+        }
+      }
+      for (const ep of this.enemyProjectiles) {
+        ctx.fillStyle = '#3b0764'; ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(ep.x, ep.y, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      if (this.ambulanceRescue) G.Art.drawAmbulance(ctx, this.ambulanceRescue.x, this.py, t, 1.15, true);
+
+      for (const pt of this.particles) {
+        ctx.save(); ctx.globalAlpha = Math.max(0, pt.life * 1.8);
+        G.Art.drawStar(ctx, pt.x, pt.y, 4, 8, 3.5, pt.color); ctx.restore();
+      }
+      for (const tx of this.popTexts) {
+        ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, tx.life));
+        ctx.font = '900 19px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.lineWidth = 4; ctx.strokeStyle = '#1e293b'; ctx.strokeText(tx.text, tx.x, tx.y);
+        ctx.fillStyle = tx.color; ctx.fillText(tx.text, tx.x, tx.y); ctx.restore();
+      }
+      ctx.restore(); // end camera space
+
+      // Off-screen pointer indicator if a Radiant Professor Book is floating in the arena!
+      const book = this.pickups.find((pk) => pk.kind === 'super_book');
+      if (book) {
+        const bx = book.x - this.camX;
+        const by = book.y - this.camY;
+        if (bx < 40 || bx > W - 40 || by < 40 || by > H - 40) {
+          const ang = Math.atan2(by - H / 2, bx - W / 2);
+          const ix = W / 2 + Math.cos(ang) * 280;
+          const iy = H / 2 + Math.sin(ang) * 210;
+          ctx.save();
+          ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3;
+          G.Art.drawRoundedRect(ctx, ix - 68, iy - 20, 136, 40, 20); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#92400e'; ctx.font = '900 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('📘 박사책 여기!', ix, iy + 6);
+          ctx.restore();
+        }
+      }
+      ctx.restore(); // end shake
+
+      // ---- TOP CENTER SURVIVAL TIMER + EXP LEVEL BAR + KILLS ----
+      const remSec = Math.max(0, Math.ceil(this.surviveGoal - this.elapsed));
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+      G.Art.drawRoundedRect(ctx, 415, 12, 450, 56, 18); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 19px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`⛵ LV.${this.level}   ⏱️ ${remSec}초 남음   💥 ${this.kills}마리 격파!`, 640, 36);
+      // EXP progress strip
+      ctx.fillStyle = '#1e293b';
+      G.Art.drawRoundedRect(ctx, 434, 46, 412, 14, 7); ctx.fill();
+      const expRatio = Math.max(0.03, Math.min(1, this.exp / Math.max(1, this.expNext)));
+      const eg = ctx.createLinearGradient(434, 0, 846, 0);
+      eg.addColorStop(0, '#38bdf8'); eg.addColorStop(0.5, '#f472b6'); eg.addColorStop(1, '#fde047');
+      ctx.fillStyle = eg;
+      G.Art.drawRoundedRect(ctx, 434, 46, 412 * expRatio, 14, 7); ctx.fill();
+      ctx.restore();
+
+      if (this.superTimer > 0) {
+        ctx.save(); ctx.translate(0, 18);
+        G.SharedAdventure.drawSuperTimerBar(ctx, this.superTimer, this.superMax, this.superLevel, t);
+        ctx.restore();
+      }
+
+      if (this.swarmBannerTimer > 0 && Math.floor(t * 8) % 2 === 0) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(225, 29, 72, 0.92)'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4;
+        G.Art.drawRoundedRect(ctx, 355, 108, 570, 48, 24); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('⚠️ 바다 대군단 총공격!! 무기 풀진화 + 박사모드로 쓸어버려!! ⚡', 640, 140);
+        ctx.restore();
+      }
+
+      // ---- 3-CARD IN-STAGE LEVEL-UP POWER-UP PICKER OVERLAY! ----
+      if (this.levelUpCards) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.68)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 5;
+        G.Art.drawRoundedRect(ctx, 340, 105, 600, 74, 37); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#92400e'; ctx.font = '900 30px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`🌟 LV.${this.level} 파워업!! 무기 1개를 고르세요!`, 640, 152);
+
+        this.levelUpCards.forEach((card, i) => {
+          const bx = 185 + i * 310;
+          const by = 212;
+          const bw = 286;
+          const bh = 315;
+          const sel = i === this.selCard;
+          const curLv = card.id === 'ocean_peach' ? 0 : (this.upgrades[card.id] || 0);
+
+          ctx.fillStyle = sel ? '#fffbeb' : '#ffffff';
+          ctx.strokeStyle = sel ? '#ec4899' : '#334155';
+          ctx.lineWidth = sel ? 7 : 4;
+          G.Art.drawRoundedRect(ctx, bx, by - (sel ? 10 : 0), bw, bh, 24);
+          ctx.fill(); ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.font = '66px sans-serif';
+          ctx.fillText(card.emoji, bx + bw / 2, by + 84 - (sel ? 10 : 0));
+
+          ctx.fillStyle = card.color;
+          G.Art.drawRoundedRect(ctx, bx + 54, by + 106 - (sel ? 10 : 0), bw - 108, 30, 15);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a'; ctx.font = '900 14px "Malgun Gothic", sans-serif';
+          ctx.fillText(card.id === 'ocean_peach' ? '즉시 회복!' : `Lv.${curLv} → Lv.${curLv + 1}`, bx + bw / 2, by + 126 - (sel ? 10 : 0));
+
+          ctx.fillStyle = '#1e293b'; ctx.font = '900 21px "Malgun Gothic", sans-serif';
+          ctx.fillText(card.name, bx + bw / 2, by + 168 - (sel ? 10 : 0));
+
+          // Wrap description cleanly in 2 lines
+          ctx.fillStyle = '#475569'; ctx.font = '800 15px "Malgun Gothic", sans-serif';
+          const mid = Math.floor(card.desc.length / 2);
+          const sp = card.desc.indexOf(' ', mid - 4);
+          const cut = sp > 0 ? sp : mid;
+          ctx.fillText(card.desc.slice(0, cut), bx + bw / 2, by + 206 - (sel ? 10 : 0));
+          ctx.fillText(card.desc.slice(cut).trim(), bx + bw / 2, by + 230 - (sel ? 10 : 0));
+
+          ctx.fillStyle = sel ? '#fb7185' : '#e2e8f0';
+          G.Art.drawRoundedRect(ctx, bx + 38, by + 252 - (sel ? 10 : 0), bw - 76, 44, 22);
+          ctx.fill();
+          ctx.fillStyle = sel ? '#ffffff' : '#334155'; ctx.font = '900 17px "Malgun Gothic", sans-serif';
+          ctx.fillText(sel ? '✨ 선택! (✕ / 터치)' : '터치로 선택', bx + bw / 2, by + 280 - (sel ? 10 : 0));
+        });
+        ctx.restore();
+      }
+
+      if (this.cutin) G.Art.drawSuperTransformCutin(ctx, this.cutin.timer / this.cutin.duration, this.cutin.level, G.state);
+    }
+  };
+
+  G.Scenes = G.Scenes || {};
+  G.Scenes.ski = SkiRunnerScene;
+  G.Scenes.boat = OceanArenaScene;
+})(window.DalsuGame);
