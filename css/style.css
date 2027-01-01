@@ -1387,6 +1387,24 @@ html, body {
 .joy-cross-h { transform: rotate(45deg); }
 .joy-cross-v { transform: rotate(-45deg); }
 
+.joy-thumb-dot {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #fde047 65%, #f59e0b 100%);
+  border: 2.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 12px rgba(253, 224, 71, 0.9);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(0px, 0px);
+  transition: opacity 0.1s ease;
+}
+
+.joystick-base.mode-360.active .joy-thumb-dot {
+  opacity: 0.95;
+}
+
 .joy-arrow {
   position: absolute;
   width: 44px;

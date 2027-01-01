@@ -857,6 +857,21 @@ window.DalsuGame = window.DalsuGame || {};
       G.Scenes.cave.drawProgressBar(ctx, Math.min(1, this.distance / this.goalDist), `⛷️ ${this.stage.id}`, this.stage.id === '3-2' ? '🐧 수문장!' : '🎁 골인!');
       G.SharedAdventure.drawSuperTimerBar(ctx, this.superTimer, this.superMax, this.superLevel, t);
       if (this.cutin) G.Art.drawSuperTransformCutin(ctx, this.cutin.timer / this.cutin.duration, this.cutin.level, G.state);
+
+      // Sleek Floating 360° Virtual Joystick Indicator when dragging directly on the ocean!
+      const cs = G.Input && G.Input.canvasStick;
+      if (cs && cs.active && !this.levelUpCards) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(cs.originX, cs.originY, 68, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.9)';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cs.curX, cs.curY, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
     }
   };
 
@@ -940,7 +955,18 @@ window.DalsuGame = window.DalsuGame || {};
       this.elapsed = 0;
       this.px = ARENA_W / 2;
       this.py = ARENA_H / 2;
+      this.vx = 0;
+      this.vy = 0;
+      this.headingAng = 0;
       this.facing = 1;
+      this.wake = [];
+      this.seaDecor = Array.from({ length: 44 }, (_, i) => ({
+        x: 140 + ((i * 397) % (ARENA_W - 280)),
+        y: 130 + ((i * 271) % (ARENA_H - 260)),
+        r: 22 + (i % 4) * 12,
+        kind: i % 3 === 0 ? 'coral' : i % 3 === 1 ? 'starfish' : 'ripple',
+        color: ['#38bdf8', '#f472b6', '#fde047', '#34d399'][i % 4]
+      }));
       this.camX = this.px - W / 2;
       this.camY = this.py - H / 2;
       this.invuln = 1.0;
@@ -986,13 +1012,14 @@ window.DalsuGame = window.DalsuGame || {};
       this.bookTimes = this.stage.id === '4-2' ? [18, 40] : [20];
 
       G.UI.hideOverlay();
+      if (G.Input && G.Input.set360Mode) G.Input.set360Mode(true);
       G.Audio.playBgm('ocean');
       G.UI.setHints([
-        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '360° 바다 항해 (무기 자동 발사!)' },
+        { badge: '360°', cls: 'ds-dpad', label: '스틱/화살표/화면 드래그 자유 항해! (무기 자동 발사)' },
         { badge: '□', cls: 'ds-sq', label: '추가 무기 발사 (X)' },
         { badge: '△', cls: 'ds-tri', label: '구급상자 (C)' }
       ]);
-      G.UI.toast(`⛵ ${this.stage.name} 시작! 보석을 모아 무기를 진화시키며 대군단을 쓸어버려요!! ✨`);
+      G.UI.toast(`⛵ ${this.stage.name} 시작! 화면 어디든 드래그하거나 스틱으로 360° 자유롭게 항해해요!! ✨`);
     },
 
     addPop(x, y, text, color = '#fef08a') {
@@ -1049,6 +1076,11 @@ window.DalsuGame = window.DalsuGame || {};
       while (cards.length < 3) cards.push(OCEAN_UPGRADES[5]); // Peach bonus fallback if all maxed!
       this.levelUpCards = cards;
       this.selCard = 1; // Center card highlighted by default
+      if (G.Input && G.Input.canvasStick) {
+        G.Input.canvasStick.active = false;
+        G.Input.canvasStick.x = 0;
+        G.Input.canvasStick.y = 0;
+      }
       G.Audio.sfx.gachaPop();
       G.Input.vibrate(200, 0.4, 0.6);
       // Push back immediately surrounding enemies gently for fair breathing room!
@@ -1359,19 +1391,42 @@ window.DalsuGame = window.DalsuGame || {};
       if (this.hurtTimer > 0) this.hurtTimer -= dt;
       if (this.shootCd > 0) this.shootCd -= dt;
 
-      // ---- 360° SMOOTH OCEAN SAILING! ----
+      // ---- SILKY 360° FREE OCEAN SAILING (Zero-Lag Steering + Water Wake!) ----
       const sx = G.Input.stick ? G.Input.stick.x : ((G.Input.held.right ? 1 : 0) - (G.Input.held.left ? 1 : 0));
       const sy = G.Input.stick ? G.Input.stick.y : ((G.Input.held.down ? 1 : 0) - (G.Input.held.up ? 1 : 0));
-      const boatSpd = (this.stage.speed || 340) + (this.upgrades.magnet_sail * 32) + (this.superTimer > 0 ? 75 : 0);
-      this.px = Math.max(95, Math.min(ARENA_W - 95, this.px + sx * boatSpd * dt));
-      this.py = Math.max(95, Math.min(ARENA_H - 95, this.py + sy * boatSpd * dt));
-      if (Math.abs(sx) > 0.12) this.facing = sx > 0 ? 1 : -1;
+      const boatSpd = (this.stage.speed || 355) + (this.upgrades.magnet_sail * 34) + (this.superTimer > 0 ? 80 : 0);
+      const targetVx = sx * boatSpd;
+      const targetVy = sy * boatSpd;
+      const accel = Math.hypot(sx, sy) > 0.05 ? 22 : 18;
+      this.vx += (targetVx - this.vx) * Math.min(1, dt * accel);
+      this.vy += (targetVy - this.vy) * Math.min(1, dt * accel);
 
-      // Smooth camera centering
+      this.px = Math.max(95, Math.min(ARENA_W - 95, this.px + this.vx * dt));
+      this.py = Math.max(95, Math.min(ARENA_H - 95, this.py + this.vy * dt));
+
+      const spdNow = Math.hypot(this.vx, this.vy);
+      if (spdNow > 22) {
+        this.headingAng = Math.atan2(this.vy, this.vx);
+        if (Math.abs(this.vx) > 28) this.facing = this.vx > 0 ? 1 : -1;
+        // Stream crisp bubbly white 360° wake ripples behind the boat!
+        if (Math.random() < 0.72) {
+          const backAng = this.headingAng + Math.PI + (Math.random() - 0.5) * 0.55;
+          this.wake.push({
+            x: this.px + Math.cos(backAng) * 26,
+            y: this.py + 10 + Math.sin(backAng) * 18,
+            r: 5 + Math.random() * 5,
+            life: 0.42
+          });
+        }
+      }
+      this.wake.forEach((wk) => { wk.r += 28 * dt; wk.life -= dt; });
+      this.wake = this.wake.filter((wk) => wk.life > 0);
+
+      // Tight, razor-responsive center-locked camera (eliminates rubbery feel during fast 360° dodging!)
       const tCamX = Math.max(0, Math.min(ARENA_W - W, this.px - W / 2));
       const tCamY = Math.max(0, Math.min(ARENA_H - H, this.py - H / 2));
-      this.camX += (tCamX - this.camX) * Math.min(1, dt * 8);
-      this.camY += (tCamY - this.camY) * Math.min(1, dt * 8);
+      this.camX += (tCamX - this.camX) * Math.min(1, dt * 24);
+      this.camY += (tCamY - this.camY) * Math.min(1, dt * 24);
 
       if (G.Input.justPressed.action) this.shootBonusShopWeapon();
       if (G.Input.justPressed.special && G.state.medkits > 0 && G.state.energy < G.state.maxEnergy) {
@@ -1594,6 +1649,24 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
+      // Underwater coral reefs, starfish & sunlit ocean landmarks (gives vivid 360° speed sense!)
+      for (const d of this.seaDecor) {
+        if (d.x < this.camX - 80 || d.x > this.camX + W + 80 || d.y < this.camY - 80 || d.y > this.camY + H + 80) continue;
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        if (d.kind === 'coral') {
+          ctx.fillStyle = d.color;
+          ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(d.x + d.r * 0.65, d.y - d.r * 0.3, d.r * 0.6, 0, Math.PI * 2); ctx.fill();
+        } else if (d.kind === 'starfish') {
+          G.Art.drawStar(ctx, d.x, d.y, 5, d.r * 0.65, d.r * 0.3, d.color);
+        } else {
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(d.x, d.y, d.r + Math.sin(t * 2 + d.x) * 4, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       // Arena Golden Buoy Border
       ctx.strokeStyle = 'rgba(254, 240, 138, 0.7)';
       ctx.lineWidth = 6; ctx.setLineDash([18, 16]);
@@ -1668,12 +1741,37 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      // Dalsu's Adventure Boat (flips left/right cleanly in 360°!)
+      // 360° White Foamy Water Wake Trail streaming behind Dalsu's Boat!
+      for (const wk of this.wake) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, wk.life * 1.45);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(wk.x, wk.y, wk.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Dalsu's Adventure Boat (subtle 360° pitch/lean + glowing golden 360° heading arrow!)
       if (!(this.invuln > 0 && this.superTimer <= 0 && Math.floor(t * 18) % 2 === 0)) {
         const isSuper = this.superTimer > 0;
         const expr = this.finished ? 'cheer' : isSuper ? 'aha' : this.hurtTimer > 0 ? 'hurt' : 'excited';
+        const spdNow = Math.hypot(this.vx, this.vy);
+        const tilt = Math.max(-0.18, Math.min(0.18, (this.vy / 420) * 0.16 * this.facing));
+
+        // Crisp 360° Golden Heading Chevron orbiting right in front of the boat when sailing!
+        if (spdNow > 25) {
+          ctx.save();
+          ctx.translate(this.px + Math.cos(this.headingAng) * 58, this.py + Math.sin(this.headingAng) * 46);
+          ctx.rotate(this.headingAng);
+          ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-7, -8); ctx.lineTo(-3, 0); ctx.lineTo(-7, 8); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+
         ctx.save();
         ctx.translate(this.px, this.py);
+        ctx.rotate(tilt);
         ctx.scale(this.facing, 1);
         G.WorldArt.drawDalsuBoat(ctx, 0, 16, t, {
           scale: 1.05, expression: expr, superMode: isSuper, superLevel: this.superLevel, showWeapon: G.state.weapon !== 'none'
@@ -1836,6 +1934,21 @@ window.DalsuGame = window.DalsuGame || {};
       }
 
       if (this.cutin) G.Art.drawSuperTransformCutin(ctx, this.cutin.timer / this.cutin.duration, this.cutin.level, G.state);
+
+      // Sleek Floating 360° Virtual Joystick Indicator when dragging directly on the ocean!
+      const cs = G.Input && G.Input.canvasStick;
+      if (cs && cs.active && !this.levelUpCards) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(cs.originX, cs.originY, 68, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.9)';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cs.curX, cs.curY, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
     }
   };
 

@@ -13,8 +13,10 @@ window.DalsuGame = window.DalsuGame || {};
   const repeatTimers = {};
   const menuDir = { left: false, right: false, up: false, down: false };
   const touchStick = { x: 0, y: 0 };
+  const canvasStick = { x: 0, y: 0, active: false, originX: 0, originY: 0, curX: 0, curY: 0 };
   const padStick = { x: 0, y: 0 };
   const stick = { x: 0, y: 0 };
+  let mode360 = false;
 
   let activeGamepadIndex = -1;
   let activeGamepadName = '';
@@ -250,6 +252,7 @@ window.DalsuGame = window.DalsuGame || {};
     if (joyBase && leftBindTarget) {
       let joyTouchId = null;
       let joyPointerId = null;
+      const thumbDot = document.getElementById('joy-thumb-dot');
       const arrowEls = {
         up: joyBase.querySelector('.joy-up'),
         down: joyBase.querySelector('.joy-down'),
@@ -279,17 +282,31 @@ window.DalsuGame = window.DalsuGame || {};
         const dx = clientX - cx;
         const dy = clientY - cy;
         const dist = Math.hypot(dx, dy);
-        const deadZone = Math.max(10, rect.width * 0.10);
+        const deadZone = Math.max(8, rect.width * 0.08);
+        const maxR = Math.max(24, rect.width * 0.42);
 
         if (dist < deadZone) {
           touchStick.x = 0;
           touchStick.y = 0;
+          if (thumbDot) thumbDot.style.transform = 'translate(0px, 0px)';
           setJoyDirs(false, false, false, false);
         } else {
-          // Smooth 360° analog vector (used by World 4 Ocean Arena AND diagonal-safe Cave horizontal movement!)
-          touchStick.x = dx / dist;
-          touchStick.y = dy / dist;
-          if (Math.abs(dx) >= Math.abs(dy)) {
+          // Smooth proportional 360° analog vector (0..1 strength ramp, full 1.0 near rim!)
+          const strength = mode360 ? Math.min(1, (dist - deadZone) / Math.max(12, maxR - deadZone)) : 1;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          touchStick.x = nx * strength;
+          touchStick.y = ny * strength;
+
+          if (thumbDot) {
+            const clamped = Math.min(maxR, dist);
+            thumbDot.style.transform = `translate(${(nx * clamped).toFixed(1)}px, ${(ny * clamped).toFixed(1)}px)`;
+          }
+
+          if (mode360) {
+            // In 360° mode, light up diagonal pairs (e.g. ▲+▶) so 360° aiming feels immediately intuitive!
+            setJoyDirs(nx < -0.35, nx > 0.35, ny < -0.35, ny > 0.35);
+          } else if (Math.abs(dx) >= Math.abs(dy)) {
             setJoyDirs(dx < 0, dx > 0, false, false);
           } else {
             setJoyDirs(false, false, dy < 0, dy > 0);
@@ -302,6 +319,7 @@ window.DalsuGame = window.DalsuGame || {};
         joyPointerId = null;
         touchStick.x = 0;
         touchStick.y = 0;
+        if (thumbDot) thumbDot.style.transform = 'translate(0px, 0px)';
         joyBase.classList.remove('active');
         setJoyDirs(false, false, false, false);
       };
@@ -401,6 +419,130 @@ window.DalsuGame = window.DalsuGame || {};
         });
       });
     }
+
+    // ---- 5. FLOATING 360° VIRTUAL JOYSTICK ON CANVAS (World 4 Ocean Arena!) ----
+    // Touch or click-drag ANYWHERE on the ocean to steer effortlessly in true 360°!
+    const canvasEl = document.getElementById('game-canvas');
+    if (canvasEl) {
+      let cTouchId = null;
+      let cPtrId = null;
+
+      const toCanvasCoords = (clientX, clientY) => {
+        const rect = canvasEl.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / Math.max(1, rect.width)) * canvasEl.width,
+          y: ((clientY - rect.top) / Math.max(1, rect.height)) * canvasEl.height
+        };
+      };
+
+      const startCanvasStick = (clientX, clientY) => {
+        const pt = toCanvasCoords(clientX, clientY);
+        canvasStick.active = true;
+        canvasStick.originX = pt.x;
+        canvasStick.originY = pt.y;
+        canvasStick.curX = pt.x;
+        canvasStick.curY = pt.y;
+        canvasStick.x = 0;
+        canvasStick.y = 0;
+      };
+
+      const moveCanvasStick = (clientX, clientY) => {
+        if (!canvasStick.active) return;
+        const pt = toCanvasCoords(clientX, clientY);
+        const dx = pt.x - canvasStick.originX;
+        const dy = pt.y - canvasStick.originY;
+        const dist = Math.hypot(dx, dy);
+        const dead = 8;
+        const maxR = 68;
+        if (dist < dead) {
+          canvasStick.x = 0;
+          canvasStick.y = 0;
+          canvasStick.curX = pt.x;
+          canvasStick.curY = pt.y;
+        } else {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          if (dist > maxR * 1.45) {
+            canvasStick.originX = pt.x - nx * maxR;
+            canvasStick.originY = pt.y - ny * maxR;
+          }
+          const clamped = Math.min(maxR, dist);
+          canvasStick.curX = canvasStick.originX + nx * clamped;
+          canvasStick.curY = canvasStick.originY + ny * clamped;
+          const mag = Math.min(1, (dist - dead) / (maxR - dead));
+          canvasStick.x = nx * mag;
+          canvasStick.y = ny * mag;
+        }
+      };
+
+      const resetCanvasStick = () => {
+        cTouchId = null;
+        cPtrId = null;
+        canvasStick.active = false;
+        canvasStick.x = 0;
+        canvasStick.y = 0;
+      };
+
+      canvasEl.addEventListener('touchstart', (ev) => {
+        if (!mode360) return;
+        if (G.Scenes && G.Scenes.boat && G.Scenes.boat.levelUpCards) return;
+        ignoreMouseUntil = Date.now() + 650;
+        if (ev.cancelable) ev.preventDefault();
+        G.Audio.unlock();
+        if (cTouchId === null && ev.changedTouches.length > 0) {
+          const t = ev.changedTouches[0];
+          cTouchId = t.identifier;
+          startCanvasStick(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+
+      canvasEl.addEventListener('touchmove', (ev) => {
+        if (!mode360 || cTouchId === null) return;
+        if (ev.cancelable) ev.preventDefault();
+        for (let i = 0; i < ev.changedTouches.length; i++) {
+          const t = ev.changedTouches[i];
+          if (t.identifier === cTouchId) {
+            moveCanvasStick(t.clientX, t.clientY);
+            break;
+          }
+        }
+      }, { passive: false });
+
+      const endCTouch = (ev) => {
+        if (cTouchId === null) return;
+        for (let i = 0; i < ev.changedTouches.length; i++) {
+          if (ev.changedTouches[i].identifier === cTouchId) {
+            resetCanvasStick();
+            break;
+          }
+        }
+      };
+      canvasEl.addEventListener('touchend', endCTouch, { passive: false });
+      canvasEl.addEventListener('touchcancel', endCTouch, { passive: false });
+
+      // Mouse drag on desktop canvas in 360° mode!
+      canvasEl.addEventListener('pointerdown', (ev) => {
+        if (!mode360 || ev.pointerType === 'touch' || Date.now() < ignoreMouseUntil) return;
+        if (G.Scenes && G.Scenes.boat && G.Scenes.boat.levelUpCards) return;
+        cPtrId = ev.pointerId;
+        if (canvasEl.setPointerCapture) {
+          try { canvasEl.setPointerCapture(ev.pointerId); } catch (e) {}
+        }
+        startCanvasStick(ev.clientX, ev.clientY);
+      });
+      canvasEl.addEventListener('pointermove', (ev) => {
+        if (ev.pointerId !== cPtrId) return;
+        moveCanvasStick(ev.clientX, ev.clientY);
+      });
+      const endCPtr = (ev) => {
+        if (ev.pointerId !== cPtrId) return;
+        resetCanvasStick();
+      };
+      canvasEl.addEventListener('pointerup', endCPtr);
+      canvasEl.addEventListener('pointercancel', endCPtr);
+      canvasEl.addEventListener('lostpointercapture', resetCanvasStick);
+      window.addEventListener('blur', resetCanvasStick);
+    }
   }
 
   function pollGamepad() {
@@ -428,14 +570,21 @@ window.DalsuGame = window.DalsuGame || {};
       return;
     }
 
-    // Crisp low press threshold (0.25) so light thumb taps register instantly!
+    // Smooth radial deadzone rescaling for DualShock 4 left stick (silky 360° analog!)
     const b = (idx) => !!(gp.buttons[idx] && (gp.buttons[idx].pressed || gp.buttons[idx].value > 0.25));
     const ax0 = gp.axes[0] || 0;
     const ax1 = gp.axes[1] || 0;
-    const dead = 0.30;
+    const dead = 0.28;
+    const radialDead = 0.13;
     const mag = Math.hypot(ax0, ax1);
-    padStick.x = mag > 0.20 ? ax0 : 0;
-    padStick.y = mag > 0.20 ? ax1 : 0;
+    if (mag > radialDead) {
+      const rescaled = Math.min(1, (mag - radialDead) / (1 - radialDead));
+      padStick.x = (ax0 / mag) * rescaled;
+      padStick.y = (ax1 / mag) * rescaled;
+    } else {
+      padStick.x = 0;
+      padStick.y = 0;
+    }
 
     lastRawPad = {
       id: gp.id,
@@ -454,14 +603,18 @@ window.DalsuGame = window.DalsuGame || {};
     padState.up = ax1 < -dead || b(12);
     padState.down = ax1 > dead || b(13);
 
-    // Hat switch fallback in D-Input mode (axis 9 on raw DS4)
+    // Full 8-way Hat switch fallback in D-Input mode (axis 9 on raw DS4, including diagonals!)
     if (dinputMode && gp.axes.length >= 10) {
       const hat = gp.axes[9];
       if (hat >= -1.05 && hat <= 1.05) {
-        if (Math.abs(hat - (-1)) < 0.15) padState.up = true;
-        if (Math.abs(hat - (-0.43)) < 0.18) padState.right = true;
-        if (Math.abs(hat - 0.14) < 0.18) padState.down = true;
-        if (Math.abs(hat - 0.71) < 0.18) padState.left = true;
+        if (Math.abs(hat - (-1.0)) < 0.14) { padState.up = true; }
+        else if (Math.abs(hat - (-0.71)) < 0.14) { padState.up = true; padState.right = true; }
+        else if (Math.abs(hat - (-0.43)) < 0.14) { padState.right = true; }
+        else if (Math.abs(hat - (-0.14)) < 0.14) { padState.down = true; padState.right = true; }
+        else if (Math.abs(hat - 0.14) < 0.14) { padState.down = true; }
+        else if (Math.abs(hat - 0.43) < 0.14) { padState.down = true; padState.left = true; }
+        else if (Math.abs(hat - 0.71) < 0.14) { padState.left = true; }
+        else if (Math.abs(hat - 1.0) < 0.14) { padState.up = true; padState.left = true; }
       }
     }
 
@@ -520,13 +673,15 @@ window.DalsuGame = window.DalsuGame || {};
       }
     });
 
-    // Combine keyboard, gamepad stick, and circular touch pad into smooth 360° vector (stick.x, stick.y)
+    // Combine floating 360° canvas drag, circular touch pad, gamepad stick, D-pad & keyboard!
     let sx = (keyState.right ? 1 : 0) - (keyState.left ? 1 : 0);
     let sy = (keyState.down ? 1 : 0) - (keyState.up ? 1 : 0);
     if (sx === 0 && sy === 0) {
-      if (Math.hypot(touchStick.x, touchStick.y) > 0.15) {
+      if (canvasStick.active && Math.hypot(canvasStick.x, canvasStick.y) > 0.04) {
+        sx = canvasStick.x; sy = canvasStick.y;
+      } else if (Math.hypot(touchStick.x, touchStick.y) > 0.04) {
         sx = touchStick.x; sy = touchStick.y;
-      } else if (Math.hypot(padStick.x, padStick.y) > 0.15) {
+      } else if (Math.hypot(padStick.x, padStick.y) > 0.04) {
         sx = padStick.x; sy = padStick.y;
       } else {
         sx = (padState.right ? 1 : 0) - (padState.left ? 1 : 0);
@@ -536,6 +691,17 @@ window.DalsuGame = window.DalsuGame || {};
     const sm = Math.hypot(sx, sy);
     stick.x = sm > 1 ? sx / sm : sx;
     stick.y = sm > 1 ? sy / sm : sy;
+  }
+
+  function set360Mode(flag) {
+    mode360 = !!flag;
+    if (!mode360) {
+      canvasStick.active = false;
+      canvasStick.x = 0;
+      canvasStick.y = 0;
+    }
+    const joyBase = document.getElementById('touch-joystick');
+    if (joyBase) joyBase.classList.toggle('mode-360', mode360);
   }
 
   function vibrate(durationMs = 120, weak = 0.4, strong = 0.4) {
@@ -582,6 +748,8 @@ window.DalsuGame = window.DalsuGame || {};
     justPressed,
     menuDir,
     stick,
+    canvasStick,
+    set360Mode,
     vibrate,
     setDinputMode,
     isDinputMode,

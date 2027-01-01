@@ -155,6 +155,7 @@ window.DalsuGame = window.DalsuGame || {};
     if (!next) return;
     closePadModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
+    if (G.Input && G.Input.set360Mode) G.Input.set360Mode(false);
     currentSceneName = name;
     currentScene = next;
     updateHUD();
