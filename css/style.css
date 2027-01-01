@@ -1470,6 +1470,7 @@ html, body {
   position: absolute;
   width: 56px;
   height: 56px;
+  padding: 0;
   border-radius: 50%;
   border: 3px solid rgba(255, 255, 255, 0.92);
   background: rgba(30, 41, 59, 0.65);
@@ -1481,6 +1482,18 @@ html, body {
   justify-content: center;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   touch-action: none;
+  pointer-events: none;
+}
+
+.tbtn-icon {
+  width: 56%;
+  height: 56%;
+  display: block;
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   pointer-events: none;
 }
 

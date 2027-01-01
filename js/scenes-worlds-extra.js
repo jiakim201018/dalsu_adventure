@@ -898,56 +898,56 @@ window.DalsuGame = window.DalsuGame || {};
   const OCEAN_UPGRADES = [
     {
       id: 'wave_cannon', emoji: '🌊', name: '파도 대포 진화', maxLv: 5, color: '#38bdf8',
-      desc: '파도탄이 부채꼴·거대화·전방위 360° 폭풍으로 확 진화해요!',
+      desc: '가장 가까운 적을 향해 날렵한 초승달 파도탄을 집중 발사해요!',
       tiers: [
-        '2연발 파도탄 자동 발사!',
-        '4연발 부채꼴 쌍포 + 2관통 확대!',
-        '6연발 광폭 파도포 + 3관통 고속연사!',
-        '8연발 전방+후방 엄호 거대 황금포!',
-        '12방향 360° 초거대 무지개 파도 폭풍!!'
+        '조준 파도탄 1발 자동 발사!',
+        '트윈 파도탄 2연발 + 관통 강화!',
+        '3연발 부채꼴 파도포 + 연사 상승!',
+        '4연발 황금 파도포 + 대미지 강화!',
+        '5연발 무지개 집중 파도포 마스터!!'
       ]
     },
     {
       id: 'orbit_stars', emoji: '⭐', name: '회전 별빛 수호구', maxLv: 5, color: '#facc15',
-      desc: '황금 별들이 고속 회전하며 이중 은하 궤도로 적을 갈아버려요!',
+      desc: '황금 별들이 배 주위를 회전하며 다가오는 괴물을 막아줘요!',
       tiers: [
         '황금 별 2개 회전 수호!',
-        '별 4개 고속 회전 + 크기 대폭 확대!',
-        '별 6개 초고속 회전 + 폭발 스플래시!',
-        '이중 은하 궤도! 안쪽4+바깥6=10개!!',
-        '무지개 초신성 이중 궤도 총 13개!!'
+        '별 3개 고속 회전 + 크기 확대!',
+        '별 4개 회전 + 닿으면 반짝 스플래시!',
+        '별 5개 초고속 수호 + 대미지 강화!',
+        '별 6개 무지개 수호 궤도 마스터!!'
       ]
     },
     {
       id: 'sea_lightning', emoji: '⚡', name: '하늘 번개 소환', maxLv: 5, color: '#c084fc',
-      desc: '하늘에서 괴물 무리 위로 광역 감전 번개 폭풍이 내리쳐요!',
+      desc: '하늘에서 괴물 머리 위로 찌릿한 감전 번개가 떨어져요!',
       tiers: [
-        '3발 동시 낙뢰 + 주변 감전 스플래시!',
-        '5발 광역 낙뢰 + 감전 범위 확대!',
-        '8발 연속 폭풍 낙뢰 + 쿨타임 단축!',
-        '12발 핑크-시안 초강력 번개 폭풍!',
-        '16발 화면 전체 썬더 스톰 초토화!!'
+        '2발 동시 낙뢰 + 감전 스플래시!',
+        '3발 광역 낙뢰 + 감전 범위 확대!',
+        '4발 폭풍 낙뢰 + 쿨타임 단축!',
+        '5발 핑크-시안 강력 번개 폭풍!',
+        '6발 집중 썬더 스톰 마스터!!'
       ]
     },
     {
-      id: 'bubble_nova', emoji: '🫧', name: '진주 버블 대폭발', maxLv: 5, color: '#f472b6',
-      desc: '거대한 진주 충격파와 사방으로 터지는 진주 파편탄이 폭발해요!',
+      id: 'bubble_nova', emoji: '🫧', name: '진주 버블 파동', maxLv: 5, color: '#f472b6',
+      desc: '투명하고 깔끔한 진주 파동과 적 조준 미니 버블을 발사해요!',
       tiers: [
-        '초대형 진주 파동(230px) 일격 폭발!',
-        '광폭 폭발(310px) + 사방 8발 진주탄!',
-        '더블링 연쇄 폭발 + 12발 관통 진주탄!',
-        '핑크 슈퍼노바(470px) + 16발 대형탄!',
-        '전화면 진주 빅뱅 초신성 + 20발 폭격!!'
+        '깔끔한 진주 파동(180px) 밀어내기!',
+        '파동 확대(220px) + 적 조준 버블 3발!',
+        '강화 파동(260px) + 조준 버블 4발!',
+        '진주 파동(305px) + 관통 버블 5발!',
+        '슈퍼 진주 파동(350px) + 정밀 버블 6발!'
       ]
     },
     {
       id: 'magnet_sail', emoji: '🧲', name: '보물 자석 & 쾌속 돛', maxLv: 4, color: '#34d399',
-      desc: '보석을 통째로 빨아들이며 배 뒤로 황금 폭발 물보라를 뿌려요!',
+      desc: '보석을 멀리서 끌어당기고 항해 속도가 빨라져요!',
       tiers: [
         '광역 자석 + 쾌속 항해 + 물보라 공격!',
-        '초광역 자석 + 황금 폭발 물보라 지뢰!',
-        '화면 전체 진공 자석 + 초고속 돌진!',
-        '맵 전체 무한 자석 + 황금 해일 폭풍!!'
+        '초광역 자석 + 황금 물보라 강화!',
+        '화면 전체 자석 + 초고속 기동!',
+        '맵 전체 자석 + 황금 파도 질주!!'
       ]
     },
     {
@@ -1059,6 +1059,11 @@ window.DalsuGame = window.DalsuGame || {};
       this.spawnTimer = 0.25;
       this.bossSpawned = false;
       this.boss2Spawned = false;
+      this.kraken = null;
+      this.tentacleSlams = [];
+      this.bossBannerTimer = 0;
+      this.bossBannerText = '';
+      this.krakenDying = null;
       this.ringWaveDone = false;
       this.swarmAnnounced = false;
       this.swarmBannerTimer = 0;
@@ -1111,14 +1116,65 @@ window.DalsuGame = window.DalsuGame || {};
 
     damageEnemy(en, dmg, hitColor = '#fde047', label = null) {
       if (!en.alive) return;
-      en.hp -= dmg;
+      // Cap single-hit burst on Colossal Kraken so Super Mode feels awesome without instant 1-shotting!
+      const applied = en.isKraken ? Math.min(dmg, en.isFinalKraken ? 14 : 18) : dmg;
+      en.hp -= applied;
       en.flash = 0.12;
+      if (en.isKraken && !en.phase2 && en.hp > 0 && en.hp <= en.maxHp * 0.5) {
+        en.phase2 = true;
+        this.shakeTimer = 0.5;
+        this.bossBannerTimer = 3.2;
+        this.bossBannerText = en.isFinalKraken
+          ? '🔥 심해 대왕 크라켄 2페이즈 분노!! 거대 촉수 폭풍 주의!! 🐙'
+          : '🔥 아기 크라켄 대장이 화났다!! 촉수를 피해요!! 🐙';
+        G.Audio.sfx.ambulance();
+        G.Input.vibrate(320, 0.7, 0.85);
+        this.spawnBurst(en.x, en.y, '#ef4444', 28);
+        // Fair heroic recovery peaches & escort sea minions on Phase 2!
+        for (let i = 0; i < 2; i++) {
+          const pa = Math.random() * Math.PI * 2;
+          this.pickups.push({
+            x: Math.max(150, Math.min(ARENA_W - 150, this.px + Math.cos(pa) * 260)),
+            y: Math.max(150, Math.min(ARENA_H - 150, this.py + Math.sin(pa) * 210)),
+            kind: 'peach'
+          });
+        }
+        if (en.isFinalKraken) {
+          this.pickups.push({
+            x: Math.max(180, Math.min(ARENA_W - 180, this.px + (this.px < ARENA_W / 2 ? 290 : -290))),
+            y: Math.max(180, Math.min(ARENA_H - 180, this.py)),
+            kind: 'super_book'
+          });
+        }
+      }
       if (en.hp <= 0) {
         en.alive = false;
         this.kills += 1;
-        this.coinsEarned += en.boss ? 50 : 2;
-        this.spawnBurst(en.x, en.y, hitColor, en.boss ? 24 : 8);
-        if (en.boss) {
+        this.coinsEarned += en.isKraken ? (en.isFinalKraken ? 150 : 75) : en.boss ? 50 : 2;
+        this.spawnBurst(en.x, en.y, hitColor, en.isKraken ? 44 : en.boss ? 24 : 8);
+        if (en.isKraken) {
+          this.tentacleSlams = [];
+          this.enemyProjectiles = [];
+          this.shakeTimer = 0.65;
+          G.Audio.sfx.endingFanfare();
+          G.Input.vibrate(420, 0.8, 0.9);
+          this.addPop(en.x, en.y - 80, en.isFinalKraken ? '👑 심해 대왕 크라켄 완전 격파!! +150원!! 💎' : '🐙 크라켄 대장 격파!! +75원!! 💎', '#fde047');
+          for (let i = 0; i < 16; i++) {
+            const a = (Math.PI * 2 * i) / 16;
+            this.gems.push({ x: en.x + Math.cos(a) * 52, y: en.y + Math.sin(a) * 52, val: 2, color: '#facc15' });
+          }
+          if (en.isFinalKraken) {
+            // Epic Final Boss Defeat Finale -> Clears 4-2 triumphantly!
+            this.krakenDying = { x: en.x, y: en.y, timer: 0, duration: 2.1, phase2: en.phase2 };
+            this.kraken = null;
+            for (const other of this.enemies) {
+              if (other.alive) { other.alive = false; this.spawnBurst(other.x, other.y, '#fde047', 6); }
+            }
+          } else {
+            this.kraken = null;
+            this.pickups.push({ x: en.x, y: en.y, kind: 'peach' });
+          }
+        } else if (en.boss) {
           this.shakeTimer = 0.3;
           G.Audio.sfx.gachaPop();
           this.addPop(en.x, en.y - 45, '👑 대왕 바다괴물 격파!! +50원!! 💎', '#fde047');
@@ -1129,7 +1185,7 @@ window.DalsuGame = window.DalsuGame || {};
           this.pickups.push({ x: en.x, y: en.y, kind: 'peach' });
         } else {
           if (label) this.addPop(en.x, en.y - 32, label, hitColor);
-          if (this.gems.length < 135) {
+          if (this.gems.length < 125) {
             this.gems.push({
               x: en.x + (Math.random() - 0.5) * 14,
               y: en.y + (Math.random() - 0.5) * 14,
@@ -1137,13 +1193,265 @@ window.DalsuGame = window.DalsuGame || {};
               color: en.kind === 'octopus' ? '#f472b6' : '#38bdf8'
             });
           } else {
-            // Merge overflow into a shiny golden multi-EXP gem to keep 60fps butter-smooth!
             const g0 = this.gems[this.gems.length - 1];
             if (g0) { g0.val += 1; g0.color = '#facc15'; }
           }
-          if (Math.random() < 0.032) this.pickups.push({ x: en.x, y: en.y, kind: 'peach' });
+          if (Math.random() < 0.036) this.pickups.push({ x: en.x, y: en.y, kind: 'peach' });
         }
       }
+    },
+
+    spawnKrakenBoss(isFinalKraken) {
+      const dc = G.Data.getDifficultyConfig(G.state);
+      const maxHp = isFinalKraken
+        ? (dc.id === 'easy' ? 160 : dc.id === 'hard' ? 320 : 235)
+        : (dc.id === 'easy' ? 68 : dc.id === 'hard' ? 130 : 95);
+      const spawnAng = Math.atan2(ARENA_H / 2 - this.py, ARENA_W / 2 - this.px);
+      const kx = Math.max(220, Math.min(ARENA_W - 220, this.px + Math.cos(spawnAng) * 430));
+      const ky = Math.max(220, Math.min(ARENA_H - 220, this.py + Math.sin(spawnAng) * 340));
+      const kr = {
+        x: kx,
+        y: ky,
+        kind: 'kraken',
+        boss: true,
+        isKraken: true,
+        isFinalKraken: !!isFinalKraken,
+        name: isFinalKraken ? '심해 대왕 크라켄' : '아기 크라켄 대장',
+        hp: maxHp,
+        maxHp,
+        spd: (isFinalKraken ? 102 : 96) * dc.enemySpdScale,
+        radius: isFinalKraken ? 96 : 68,
+        phase2: false,
+        attackState: 'chase',
+        attackCd: 2.0,
+        patternIdx: 0,
+        dashVx: 0,
+        dashVy: 0,
+        dashTimer: 0,
+        dashAimX: this.px,
+        dashAimY: this.py,
+        flash: 0,
+        orbitHitCd: 0,
+        alive: true
+      };
+      this.kraken = kr;
+      this.enemies.push(kr);
+      this.shakeTimer = 0.55;
+      this.bossBannerTimer = 3.6;
+      this.bossBannerText = isFinalKraken
+        ? '⚠️ 최종 보스 출현!! 거대 「🐙 심해 대왕 크라켄」을 격파하라!! ⚠️'
+        : '⚠️ 바다 보스 출현!! 「🐙 아기 크라켄 대장」 등장!! ⚠️';
+      G.Audio.sfx.ambulance();
+      G.Input.vibrate(360, 0.75, 0.9);
+      this.spawnBurst(kx, ky, '#c084fc', 32);
+      G.UI.toast(this.bossBannerText, 4000);
+    },
+
+    updateKrakenAI(kr, dt) {
+      if (!kr || !kr.alive) return;
+      const dc = G.Data.getDifficultyConfig(G.state);
+      const dx = this.px - kr.x;
+      const dy = this.py - kr.y;
+      const dist = Math.hypot(dx, dy) || 1;
+
+      if (kr.attackState === 'dash_windup') {
+        kr.dashTimer -= dt;
+        kr.dashAimX = this.px;
+        kr.dashAimY = this.py;
+        if (kr.dashTimer <= 0) {
+          const ddx = kr.dashAimX - kr.x;
+          const ddy = kr.dashAimY - kr.y;
+          const dd = Math.hypot(ddx, ddy) || 1;
+          const dashSpd = (kr.phase2 ? 490 : 410) * dc.enemySpdScale;
+          kr.dashVx = (ddx / dd) * dashSpd;
+          kr.dashVy = (ddy / dd) * dashSpd;
+          kr.attackState = 'dashing';
+          kr.dashTimer = 0.78;
+          G.Audio.sfx.boatSplash();
+          this.shakeTimer = 0.16;
+        }
+        return;
+      }
+
+      if (kr.attackState === 'dashing') {
+        kr.x = Math.max(130, Math.min(ARENA_W - 130, kr.x + kr.dashVx * dt));
+        kr.y = Math.max(130, Math.min(ARENA_H - 130, kr.y + kr.dashVy * dt));
+        kr.dashTimer -= dt;
+        if (Math.random() < 0.55) {
+          this.particles.push({ x: kr.x + (Math.random() - 0.5) * 70, y: kr.y + (Math.random() - 0.5) * 60, vx: -kr.dashVx * 0.2, vy: -kr.dashVy * 0.2, color: '#c084fc', life: 0.4 });
+        }
+        if (kr.dashTimer <= 0) {
+          kr.attackState = 'chase';
+          kr.attackCd = (kr.phase2 ? 1.85 : 2.55) * dc.spawnIntervalScale;
+        }
+        return;
+      }
+
+      // Smooth looming pursuit toward Dalsu!
+      const moveSpd = kr.spd * (kr.phase2 ? 1.18 : 1.0);
+      if (dist > 140) {
+        kr.x = Math.max(130, Math.min(ARENA_W - 130, kr.x + (dx / dist) * moveSpd * dt));
+        kr.y = Math.max(130, Math.min(ARENA_H - 130, kr.y + (dy / dist) * moveSpd * dt));
+      }
+
+      kr.attackCd -= dt;
+      if (kr.attackCd <= 0) {
+        const pat = kr.patternIdx % 3;
+        kr.patternIdx += 1;
+
+        if (pat === 0) {
+          // PATTERN 1: TENTACLE SLAM TELEGRAPH ZONES!
+          const count = kr.isFinalKraken ? (kr.phase2 ? 5 : 3) : (kr.phase2 ? 3 : 2);
+          const windup = dc.id === 'easy' ? 1.38 : kr.phase2 ? 1.05 : 1.20;
+          for (let i = 0; i < count; i++) {
+            const ang = (i * Math.PI * 2) / count + Math.random() * 0.5;
+            const spread = i === 0 ? 18 : 115 + Math.random() * 115;
+            const tx = Math.max(110, Math.min(ARENA_W - 110, this.px + (i === 0 ? this.vx * 0.35 : Math.cos(ang) * spread)));
+            const ty = Math.max(110, Math.min(ARENA_H - 110, this.py + (i === 0 ? this.vy * 0.35 : Math.sin(ang) * spread)));
+            this.tentacleSlams.push({
+              x: tx, y: ty, r: kr.isFinalKraken ? 68 : 56,
+              timer: 0, windup, slamDur: 0.45, hitPlayer: false, erupted: false
+            });
+          }
+          this.addPop(kr.x, kr.y - 95, '🐙 거대 촉수 내려찍기!!', '#f472b6');
+          kr.attackCd = (kr.phase2 ? 2.45 : 3.2) * dc.spawnIntervalScale;
+        } else if (pat === 1) {
+          // PATTERN 2: READABLE INK SPIRAL BARRAGE!
+          const orbs = kr.isFinalKraken ? (kr.phase2 ? 14 : 10) : (kr.phase2 ? 10 : 7);
+          const spd = (kr.phase2 ? 285 : 240) * dc.enemySpdScale;
+          const baseAng = Math.atan2(dy, dx);
+          for (let i = 0; i < orbs; i++) {
+            const a = baseAng + (i * Math.PI * 2) / orbs;
+            this.enemyProjectiles.push({
+              x: kr.x + Math.cos(a) * 55, y: kr.y + Math.sin(a) * 45,
+              vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+              r: 13, krakenInk: true, life: 3.1
+            });
+          }
+          G.Audio.sfx.boatSplash();
+          this.addPop(kr.x, kr.y - 95, '🐙 심해 먹물 소용돌이!!', '#c084fc');
+          kr.attackCd = (kr.phase2 ? 2.15 : 2.95) * dc.spawnIntervalScale;
+        } else {
+          // PATTERN 3: KRAKEN DASH SURGE!
+          kr.attackState = 'dash_windup';
+          kr.dashTimer = dc.id === 'easy' ? 1.15 : 0.92;
+          this.addPop(kr.x, kr.y - 95, '🐙 크라켄 대돌진!! 피해요!!', '#fb7185');
+        }
+      }
+    },
+
+    drawColossalKraken(ctx, kr, t) {
+      ctx.save();
+      ctx.translate(kr.x, kr.y);
+      const sc = kr.isFinalKraken ? 1.0 : 0.72;
+      ctx.scale(sc, sc);
+      if (kr.flash > 0) ctx.globalAlpha = 0.72;
+
+      const enraged = !!kr.phase2;
+      const bodyMain = enraged ? '#be123c' : '#6d28d9';
+      const bodyLight = enraged ? '#fb7185' : '#a855f7';
+      const bodyDark = enraged ? '#4c0519' : '#3b0764';
+
+      // Dark swirling deep-sea whirlpool aura beneath the Colossal Kraken!
+      ctx.save();
+      ctx.fillStyle = enraged ? 'rgba(225, 29, 72, 0.24)' : 'rgba(59, 7, 100, 0.30)';
+      ctx.beginPath(); ctx.ellipse(0, 26, 175 + Math.sin(t * 4) * 10, 96 + Math.cos(t * 4) * 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = enraged ? 'rgba(251, 113, 133, 0.65)' : 'rgba(192, 132, 252, 0.55)';
+      ctx.lineWidth = 4; ctx.setLineDash([22, 16]);
+      ctx.beginPath(); ctx.ellipse(0, 26, 152, 82, t * 0.4, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Dash aim telegraph line!
+      if (kr.attackState === 'dash_windup') {
+        ctx.save();
+        ctx.scale(1 / sc, 1 / sc);
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.lineWidth = 7; ctx.setLineDash([16, 12]);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(kr.dashAimX - kr.x, kr.dashAimY - kr.y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // 8 COLOSSAL UNDULATING TENTACLES WITH SUCTION CUPS!
+      for (let i = 0; i < 8; i++) {
+        const baseAng = (i * Math.PI * 2) / 8 + Math.sin(t * 1.4) * 0.08;
+        const sway = Math.sin(t * (enraged ? 6.5 : 4.2) + i * 1.15) * 32;
+        const len = 178 + (i % 2) * 24;
+        const mx = Math.cos(baseAng) * (len * 0.52) - Math.sin(baseAng) * sway;
+        const my = Math.sin(baseAng) * (len * 0.42) + Math.cos(baseAng) * sway * 0.6 + 14;
+        const ex = Math.cos(baseAng) * len + Math.sin(baseAng) * (sway * 0.55);
+        const ey = Math.sin(baseAng) * (len * 0.72) - Math.cos(baseAng) * (sway * 0.45) + 18;
+
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 24; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(Math.cos(baseAng) * 44, Math.sin(baseAng) * 28 + 12);
+        ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
+
+        ctx.strokeStyle = bodyMain; ctx.lineWidth = 17;
+        ctx.beginPath(); ctx.moveTo(Math.cos(baseAng) * 44, Math.sin(baseAng) * 28 + 12);
+        ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
+
+        // Cute-fierce pink suction cups along each tentacle!
+        ctx.fillStyle = '#fbcfe8';
+        [0.42, 0.68, 0.88].forEach((u) => {
+          const sx = (1 - u) * (1 - u) * Math.cos(baseAng) * 44 + 2 * (1 - u) * u * mx + u * u * ex;
+          const sy = (1 - u) * (1 - u) * (Math.sin(baseAng) * 28 + 12) + 2 * (1 - u) * u * my + u * u * ey;
+          ctx.beginPath(); ctx.arc(sx, sy, 4.5, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      // Colossal Bulbous Kraken Mantle & Side Fin Crests!
+      const bob = Math.sin(t * 4.5) * 6;
+      ctx.save(); ctx.translate(0, bob);
+      ctx.fillStyle = bodyDark; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 5;
+      // Spiked side head fins
+      ctx.beginPath();
+      ctx.moveTo(-64, -46); ctx.lineTo(-114, -74); ctx.lineTo(-82, -10); ctx.closePath();
+      ctx.moveTo(64, -46); ctx.lineTo(114, -74); ctx.lineTo(82, -10); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Main giant Kraken head dome
+      const hg = ctx.createRadialGradient(-20, -48, 12, 0, -24, 96);
+      hg.addColorStop(0, bodyLight); hg.addColorStop(0.6, bodyMain); hg.addColorStop(1, bodyDark);
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.ellipse(0, -28, 84, 78, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      // Golden Deep-Sea Emperor Crown on Top!
+      ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-42, -92); ctx.lineTo(-52, -130); ctx.lineTo(-20, -108);
+      ctx.lineTo(0, -142); ctx.lineTo(20, -108); ctx.lineTo(52, -130); ctx.lineTo(42, -92);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = enraged ? '#ef4444' : '#38bdf8';
+      ctx.beginPath(); ctx.arc(0, -108, 9, 0, Math.PI * 2); ctx.fill();
+
+      // Fierce Glowing Golden / Blazing-Crimson Eyes!
+      [-32, 32].forEach((ex, idx) => {
+        ctx.fillStyle = enraged ? '#fef08a' : '#fde047';
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(ex, -16, 20, 16, idx === 0 ? 0.18 : -0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Slit predator pupil!
+        ctx.fillStyle = enraged ? '#dc2626' : '#0f172a';
+        ctx.beginPath(); ctx.ellipse(ex, -16, 6, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(ex - 5, -21, 3.5, 0, Math.PI * 2); ctx.fill();
+        // Fierce furrowed brow
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(ex - 22, idx === 0 ? -34 : -26);
+        ctx.lineTo(ex + 22, idx === 0 ? -26 : -34);
+        ctx.stroke();
+      });
+
+      // Menacing Sea-King Beak / Roaring Mouth
+      ctx.fillStyle = '#1e1b4b'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(0, 14, 18, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath(); ctx.moveTo(-10, 14); ctx.lineTo(-4, 24); ctx.lineTo(2, 14); ctx.lineTo(8, 24); ctx.lineTo(12, 14); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.restore();
     },
 
     openLevelUpPicker() {
@@ -1237,109 +1545,68 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      // Spawn Giant Crowned Sea Mini-Bosses (60%, plus a 2nd finale boss at 82% in 4-2!)
-      if (!this.bossSpawned && prog >= 0.60) {
+      // Spawn Giant Kraken Boss! (4-1: Mini Kraken at 68%; 4-2: COLOSSAL FINAL KRAKEN BOSS at 62%!)
+      if (!this.bossSpawned && prog >= (isFinal ? 0.62 : 0.68)) {
         this.bossSpawned = true;
-        const ang = Math.random() * Math.PI * 2;
-        const bx = Math.max(120, Math.min(ARENA_W - 120, this.px + Math.cos(ang) * 540));
-        const by = Math.max(120, Math.min(ARENA_H - 120, this.py + Math.sin(ang) * 400));
-        this.enemies.push({ x: bx, y: by, kind: 'monster', boss: true, hp: isFinal ? 34 : 22, spd: 122, flash: 0, alive: true });
-        G.UI.toast('👑 거대 대왕 바다괴물 등장!! 쓰러뜨리면 황금 보석이 쏟아져요!!', 3200);
-      }
-      if (isFinal && !this.boss2Spawned && prog >= 0.82) {
-        this.boss2Spawned = true;
-        const ang = Math.random() * Math.PI * 2;
-        const bx = Math.max(120, Math.min(ARENA_W - 120, this.px + Math.cos(ang) * 540));
-        const by = Math.max(120, Math.min(ARENA_H - 120, this.py + Math.sin(ang) * 400));
-        this.enemies.push({ x: bx, y: by, kind: 'monster', boss: true, hp: 44, spd: 132, flash: 0, alive: true });
-        G.UI.toast('👑👑 최종 대왕 바다괴물 2차 출현!! 풀진화 화력으로 격파해요!! ⚡', 3200);
+        this.spawnKrakenBoss(isFinal);
       }
     },
 
     runAutoWeapons(dt) {
       const up = this.upgrades;
 
-      // 1. DRAMATIC WAVE CANNON (2 -> 4 -> 6 -> 8+rear -> 12-way 360° Rainbow Storm!)
+      // 1. CLEAN FOCUSED WAVE CANNON (Aimed sleek water-crescent darts — zero 360° bubble clutter!)
       this.waveCd -= dt;
       if (this.waveCd <= 0 && up.wave_cannon > 0) {
         const wLv = up.wave_cannon;
-        this.waveCd = [0.65, 0.54, 0.42, 0.33, 0.26, 0.20][wLv] || 0.20;
+        this.waveCd = [0.72, 0.66, 0.56, 0.48, 0.42, 0.36][wLv] || 0.36;
         const nearest = this.enemies
           .filter((e) => e.alive)
           .sort((a, b) => Math.hypot(a.x - this.px, a.y - this.py) - Math.hypot(b.x - this.px, b.y - this.py))[0];
-        if (nearest) {
+        if (nearest && this.projectiles.length < 36) {
           const baseAng = Math.atan2(nearest.y - this.py, nearest.x - this.px);
-          const rad = [11, 12, 15, 17, 20, 23][wLv] || 22;
-          const pierce = [1, 1, 2, 3, 4, 6][wLv] || 5;
-          const dmg = wLv >= 4 ? 4 : wLv >= 2 ? 3 : 2;
-          const col = wLv >= 5 ? '#f472b6' : wLv >= 4 ? '#fde047' : wLv >= 3 ? '#38bdf8' : '#e0f2fe';
+          const count = [0, 1, 2, 3, 4, 5][wLv] || 5;
+          const spread = 0.14;
+          const rad = [9, 9, 10, 11, 12, 13][wLv] || 13;
+          const pierce = [1, 1, 2, 2, 3, 3][wLv] || 3;
+          const dmg = [1, 1.6, 2.0, 2.4, 2.8, 3.3][wLv] || 3.3;
+          const col = wLv >= 5 ? '#f472b6' : wLv >= 4 ? '#fde047' : '#7dd3fc';
 
-          if (wLv >= 5) {
-            // LV.5 MAX: FULL 360° 12-WAY GIANT RAINBOW WAVE STORM!!
-            for (let i = 0; i < 12; i++) {
-              const a = baseAng + (i * Math.PI * 2) / 12;
-              this.projectiles.push({
-                x: this.px, y: this.py - 12,
-                vx: Math.cos(a) * 720, vy: Math.sin(a) * 720,
-                kind: 'wave', r: rad, dmg, color: i % 2 === 0 ? '#f472b6' : '#fde047', pierce, life: 1.1
-              });
-            }
-          } else {
-            const count = [0, 2, 4, 6, 8][wLv] || 8;
-            const spread = wLv >= 3 ? 0.14 : 0.18;
-            for (let i = 0; i < count; i++) {
-              const a = baseAng + (i - (count - 1) / 2) * spread;
-              this.projectiles.push({
-                x: this.px, y: this.py - 12,
-                vx: Math.cos(a) * (660 + wLv * 25), vy: Math.sin(a) * (660 + wLv * 25),
-                kind: 'wave', r: rad, dmg, color: col, pierce, life: 1.05
-              });
-            }
-            if (wLv >= 4) {
-              // Rear twin cover cannons!
-              [-0.16, 0.16].forEach((off) => {
-                const ra = baseAng + Math.PI + off;
-                this.projectiles.push({
-                  x: this.px, y: this.py - 12,
-                  vx: Math.cos(ra) * 680, vy: Math.sin(ra) * 680,
-                  kind: 'wave', r: rad - 2, dmg, color: '#fde047', pierce: 3, life: 0.95
-                });
-              });
-            }
+          for (let i = 0; i < count; i++) {
+            const a = baseAng + (i - (count - 1) / 2) * spread;
+            this.projectiles.push({
+              x: this.px, y: this.py - 10,
+              vx: Math.cos(a) * (630 + wLv * 22), vy: Math.sin(a) * (630 + wLv * 22),
+              ang: a, kind: 'wave', r: rad, dmg, color: col, pierce, life: 0.92
+            });
           }
           G.Audio.sfx.shoot();
         }
       }
 
-      // 2. DRAMATIC ORBITING GOLDEN STARS (2 -> 4 -> 6 Splash -> Dual Galaxy 10 -> Rainbow Supernova 13!)
-      const oLv = Math.min(6, up.orbit_stars + (this.superTimer > 0 && this.superLevel >= 2 ? 2 : 0));
+      // 2. CLEAN ORBITING GOLDEN STARS (2 -> 3 -> 4 Splash -> 5 -> 6 Rainbow Stars!)
+      const oLv = Math.min(5, up.orbit_stars + (this.superTimer > 0 && this.superLevel >= 2 ? 1 : 0));
       if (oLv > 0) {
-        const rings = oLv >= 5
-          ? [{ n: 5, r: 92, spd: 4.8, sz: 20, splash: true }, { n: 8, r: 162, spd: -3.6, sz: 24, splash: true }]
-          : oLv === 4
-            ? [{ n: 4, r: 90, spd: 4.5, sz: 19, splash: true }, { n: 6, r: 152, spd: -3.2, sz: 22, splash: true }]
-            : oLv === 3
-              ? [{ n: 6, r: 126, spd: 4.4, sz: 22, splash: true }]
-              : oLv === 2
-                ? [{ n: 4, r: 112, spd: 3.9, sz: 19, splash: false }]
-                : [{ n: 2, r: 95, spd: 3.3, sz: 16, splash: false }];
-
-        for (const ring of rings) {
-          for (let i = 0; i < ring.n; i++) {
-            const a = this.time * ring.spd + (i * Math.PI * 2) / ring.n;
-            const sx = this.px + Math.cos(a) * ring.r;
-            const sy = this.py - 12 + Math.sin(a) * ring.r;
-            for (const en of this.enemies) {
-              if (en.alive && (!en.orbitHitCd || en.orbitHitCd <= 0) && Math.hypot(en.x - sx, en.y - sy) < (en.boss ? 62 : 42 + ring.sz * 0.4)) {
-                en.orbitHitCd = 0.22;
-                G.Audio.sfx.superSmash();
-                this.damageEnemy(en, oLv >= 3 ? 4 : 2, '#fde047');
-                if (ring.splash) {
-                  this.spawnBurst(sx, sy, '#fde047', 5);
-                  for (const o2 of this.enemies) {
-                    if (o2.alive && o2 !== en && Math.hypot(o2.x - sx, o2.y - sy) < 92) {
-                      this.damageEnemy(o2, 2, '#facc15');
-                    }
+        const starCount = [0, 2, 3, 4, 5, 6][oLv] || 6;
+        const orbR = 96 + oLv * 8;
+        const orbSpd = 3.2 + oLv * 0.35;
+        const sz = 14 + oLv * 1.4;
+        const splash = oLv >= 3;
+        for (let i = 0; i < starCount; i++) {
+          const a = this.time * orbSpd + (i * Math.PI * 2) / starCount;
+          const sx = this.px + Math.cos(a) * orbR;
+          const sy = this.py - 12 + Math.sin(a) * orbR;
+          for (const en of this.enemies) {
+            const er = en.isKraken ? en.radius + 14 : en.boss ? 58 : 38;
+            if (en.alive && (!en.orbitHitCd || en.orbitHitCd <= 0) && Math.hypot(en.x - sx, en.y - sy) < er) {
+              en.orbitHitCd = 0.28;
+              G.Audio.sfx.superSmash();
+              this.damageEnemy(en, oLv >= 4 ? 3 : 2, '#fde047');
+              if (splash) {
+                this.spawnBurst(sx, sy, '#fde047', 4);
+                for (const o2 of this.enemies) {
+                  if (o2.alive && o2 !== en && Math.hypot(o2.x - sx, o2.y - sy) < 76) {
+                    this.damageEnemy(o2, 1.5, '#facc15');
                   }
                 }
               }
@@ -1348,32 +1615,31 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      // 3. DRAMATIC SKY LIGHTNING STORM (3 -> 5 -> 8 -> 12 -> 16 Screen-Wide Thunderbolts + AoE Shock!)
-      const lLv = Math.min(6, up.sea_lightning + (this.superTimer > 0 && this.superLevel >= 3 ? 2 : 0));
+      // 3. FOCUSED SKY LIGHTNING STORM (2 -> 3 -> 4 -> 5 -> 6 Thunderbolts!)
+      const lLv = Math.min(5, up.sea_lightning + (this.superTimer > 0 && this.superLevel >= 3 ? 1 : 0));
       if (lLv > 0) {
         this.boltCd -= dt;
         if (this.boltCd <= 0) {
-          this.boltCd = [1.1, 0.98, 0.80, 0.64, 0.48, 0.34, 0.28][lLv] || 0.34;
-          const inRange = this.enemies.filter((e) => e.alive && Math.hypot(e.x - this.px, e.y - this.py) < 640);
+          this.boltCd = [1.35, 1.25, 1.08, 0.92, 0.78, 0.65][lLv] || 0.65;
+          const inRange = this.enemies.filter((e) => e.alive && Math.hypot(e.x - this.px, e.y - this.py) < 600);
           if (inRange.length > 0) {
-            const strikes = Math.min(inRange.length, [0, 3, 5, 8, 12, 16, 18][lLv] || 16);
-            const splashR = 85 + lLv * 22;
+            const strikes = Math.min(inRange.length, [0, 2, 3, 4, 5, 6][lLv] || 6);
+            const splashR = 68 + lLv * 12;
             G.Audio.sfx.zap();
-            this.shakeTimer = Math.max(this.shakeTimer, lLv >= 3 ? 0.14 : 0.08);
+            this.shakeTimer = Math.max(this.shakeTimer, 0.08);
             for (let i = 0; i < strikes; i++) {
               const target = inRange[i % inRange.length];
               this.lightningFx.push({
-                x1: target.x + (Math.random() - 0.5) * 44, y1: target.y - 360,
+                x1: target.x + (Math.random() - 0.5) * 36, y1: target.y - 320,
                 x2: target.x, y2: target.y,
-                life: 0.28, max: 0.28,
-                color: lLv >= 4 ? (i % 2 === 0 ? '#f472b6' : '#38bdf8') : (i % 2 === 0 ? '#38bdf8' : '#fde047'),
+                life: 0.24, max: 0.24,
+                color: lLv >= 4 ? (i % 2 === 0 ? '#f472b6' : '#38bdf8') : '#38bdf8',
                 seed: Math.floor(this.time * 40) + i * 11
               });
-              this.damageEnemy(target, 4 + lLv, '#38bdf8', '⚡');
-              // AoE electric splash zaps tightly packed monsters around every bolt!
+              this.damageEnemy(target, 2.5 + lLv * 0.7, '#38bdf8', '⚡');
               for (const near of inRange) {
                 if (near.alive && near !== target && Math.hypot(near.x - target.x, near.y - target.y) < splashR) {
-                  this.damageEnemy(near, 3, '#fde047');
+                  this.damageEnemy(near, 1.5, '#fde047');
                 }
               }
             }
@@ -1381,47 +1647,50 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      // 4. DRAMATIC PEARL BUBBLE SUPERNOVA (Expanding Double-Rings + Radial Shrapnel Pearl Barrage!)
+      // 4. CLEAN BALANCED PEARL BUBBLE PULSE (Single translucent ring + aimed mini bubbles — NO 360° clutter!)
       const nLv = up.bubble_nova;
       if (nLv > 0) {
         this.novaCd -= dt;
         if (this.novaCd <= 0) {
-          this.novaCd = [2.4, 2.2, 1.85, 1.55, 1.32, 1.08][nLv] || 1.08;
-          const maxR = [0, 230, 310, 385, 470, 580][nLv] || 580;
-          const col = nLv >= 4 ? '#f472b6' : '#fbcfe8';
-          this.novaWaves.push({ x: this.px, y: this.py - 10, r: 24, maxR, hitSet: new Set(), dmg: 2 + nLv, color: col });
-          if (nLv >= 3) {
-            // Double trailing shockwave ring!
-            this.novaWaves.push({ x: this.px, y: this.py - 10, r: 4, maxR: maxR * 0.82, hitSet: new Set(), dmg: 2 + nLv, color: '#fde047' });
-          }
-          // Radial pearl shrapnel projectiles explode outward at Lv.2+!
-          if (nLv >= 2) {
-            const pellets = [0, 0, 8, 12, 16, 20][nLv] || 20;
-            for (let i = 0; i < pellets; i++) {
-              const a = (i * Math.PI * 2) / pellets + this.time;
-              this.projectiles.push({
-                x: this.px, y: this.py - 10,
-                vx: Math.cos(a) * 560, vy: Math.sin(a) * 560,
-                kind: 'pearl', r: nLv >= 4 ? 14 : 11, dmg: 2 + nLv, color: '#fbcfe8', pierce: nLv >= 3 ? 3 : 2, life: 0.95
-              });
+          this.novaCd = [3.2, 2.9, 2.6, 2.35, 2.15, 1.95][nLv] || 1.95;
+          const maxR = [0, 180, 220, 260, 305, 350][nLv] || 350;
+          const col = nLv >= 4 ? '#f472b6' : '#bae6fd';
+          this.novaWaves.push({ x: this.px, y: this.py - 10, r: 22, maxR, hitSet: new Set(), dmg: 1.5 + nLv * 0.5, color: col });
+
+          // Aimed translucent mini bubbles directly toward closest enemies (3~6 shots max, NOT 20-way 360° spam!)
+          if (nLv >= 2 && this.projectiles.length < 34) {
+            const pellets = [0, 0, 3, 4, 5, 6][nLv] || 6;
+            const targets = this.enemies
+              .filter((e) => e.alive && Math.hypot(e.x - this.px, e.y - this.py) < 620)
+              .sort((a, b) => Math.hypot(a.x - this.px, a.y - this.py) - Math.hypot(b.x - this.px, b.y - this.py));
+            if (targets.length > 0) {
+              for (let i = 0; i < pellets; i++) {
+                const tg = targets[i % targets.length];
+                const jitter = i >= targets.length ? (Math.random() - 0.5) * 0.22 : 0;
+                const a = Math.atan2(tg.y - this.py, tg.x - this.px) + jitter;
+                this.projectiles.push({
+                  x: this.px, y: this.py - 10,
+                  vx: Math.cos(a) * 510, vy: Math.sin(a) * 510,
+                  kind: 'pearl', r: 7.5 + nLv * 0.4, dmg: 1.5 + nLv * 0.4, color: '#bae6fd', pierce: nLv >= 4 ? 2 : 1, life: 0.78
+                });
+              }
             }
           }
           G.Audio.sfx.boatSplash();
-          this.shakeTimer = Math.max(this.shakeTimer, nLv >= 3 ? 0.16 : 0.10);
         }
       }
 
-      // 5. MAGNET SAIL GOLDEN WAKE MINES! (Lv.1+ sailing wake damages & explodes monsters chasing behind you!)
+      // 5. MAGNET SAIL GOLDEN WAKE MINES!
       const mLv = up.magnet_sail;
-      if (mLv > 0 && Math.hypot(this.vx, this.vy) > 45) {
+      if (mLv > 0 && Math.hypot(this.vx, this.vy) > 45 && this.projectiles.length < 36) {
         this.wakeMineCd -= dt;
         if (this.wakeMineCd <= 0) {
-          this.wakeMineCd = Math.max(0.14, 0.42 - mLv * 0.08);
+          this.wakeMineCd = Math.max(0.28, 0.56 - mLv * 0.08);
           this.projectiles.push({
             x: this.px - Math.cos(this.headingAng) * 32,
             y: this.py + 8 - Math.sin(this.headingAng) * 24,
             vx: 0, vy: 0,
-            kind: 'wake_mine', r: 16 + mLv * 5, dmg: 2 + mLv * 2, color: '#fde047', pierce: 4, life: 1.4
+            kind: 'wake_mine', r: 12 + mLv * 3, dmg: 1.5 + mLv, color: '#fde047', pierce: 2, life: 1.15
           });
         }
       }
@@ -1538,6 +1807,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       if (this.shakeTimer > 0) this.shakeTimer -= dt;
       if (this.swarmBannerTimer > 0) this.swarmBannerTimer -= dt;
+      if (this.bossBannerTimer > 0) this.bossBannerTimer -= dt;
       this.lightningFx.forEach((l) => { l.life -= dt; });
       this.lightningFx = this.lightningFx.filter((l) => l.life > 0);
       if (this.laserFx) { this.laserFx.timer -= dt; if (this.laserFx.timer <= 0) this.laserFx = null; }
@@ -1545,6 +1815,26 @@ window.DalsuGame = window.DalsuGame || {};
       this.particles = this.particles.filter((pt) => pt.life > 0);
       this.popTexts.forEach((tx) => { tx.y -= 38 * dt; tx.life -= dt; });
       this.popTexts = this.popTexts.filter((tx) => tx.life > 0);
+
+      // Epic Colossal Kraken Final Boss Defeat Spectacle!
+      if (this.krakenDying) {
+        this.krakenDying.timer += dt;
+        if (Math.random() < dt * 16) {
+          this.spawnBurst(
+            this.krakenDying.x + (Math.random() - 0.5) * 220,
+            this.krakenDying.y + (Math.random() - 0.5) * 160,
+            Math.random() < 0.5 ? '#fde047' : '#f472b6', 10
+          );
+          this.shakeTimer = 0.14;
+        }
+        if (this.krakenDying.timer >= this.krakenDying.duration) {
+          this.krakenDying = null;
+          this.finished = true;
+          this.finishTimer = 0;
+          G.UI.toast(`🏆 최종 보스 심해 대왕 크라켄 격파!! (총 ${this.kills}마리) 울보 조개 관문으로!! 🐚✨`, 4200);
+        }
+        return;
+      }
 
       if (this.ambulanceRescue) {
         this.ambulanceRescue.timer += dt;
@@ -1650,16 +1940,46 @@ window.DalsuGame = window.DalsuGame || {};
         G.UI.toast('📘 바다 위에 빛나는 슈퍼 박사책이 나타났어요!! 화살표를 따라가 먹어보세요! ⚡', 3400);
       }
 
-      // Spawn Massive Sea Monster Swarms (matches dramatic weapon power & respects difficulty!)
+      // Spawn Sea Monster Swarms (light escort waves when Giant Kraken is active so the boss is the star!)
       this.spawnTimer -= dt;
-      if (this.spawnTimer <= 0 && this.enemies.length < (this.stage.id === '4-2' ? 135 : 95)) {
+      const cap = this.kraken ? 18 : (this.stage.id === '4-2' ? 95 : 72);
+      if (this.spawnTimer <= 0 && this.enemies.length < cap) {
         const dc = G.Data.getDifficultyConfig(G.state);
-        this.spawnTimer = (prog > 0.62 ? 0.42 : prog > 0.32 ? 0.56 : 0.72) * dc.spawnIntervalScale;
+        this.spawnTimer = (this.kraken ? 2.1 : prog > 0.62 ? 0.52 : prog > 0.32 ? 0.64 : 0.78) * dc.spawnIntervalScale;
         this.spawnArenaWave();
       }
 
       // Run All Auto-Firing Weapons!
       this.runAutoWeapons(dt);
+
+      // Update Kraken Tentacle Slam Telegraph & Eruption Zones!
+      for (const sl of this.tentacleSlams) {
+        sl.timer += dt;
+        if (!sl.erupted && sl.timer >= sl.windup) {
+          sl.erupted = true;
+          G.Audio.sfx.boatSplash();
+          this.shakeTimer = Math.max(this.shakeTimer, 0.16);
+          this.spawnBurst(sl.x, sl.y, '#c084fc', 12);
+        }
+        if (sl.erupted && !sl.hitPlayer && sl.timer < sl.windup + 0.24) {
+          if (Math.hypot(this.px - sl.x, this.py - sl.y) < sl.r + 12) {
+            sl.hitPlayer = true;
+            if (this.superTimer <= 0 && this.invuln <= 0) {
+              const dc = G.Data.getDifficultyConfig(G.state);
+              G.state.energy = Math.max(0, G.state.energy - Math.max(1, Math.round(3 * dc.dmgScale)));
+              G.Data.saveState(G.state); G.UI.updateHUD();
+              this.invuln = 1.35 * dc.invulnScale; this.hurtTimer = 0.55; this.shakeTimer = 0.2;
+              G.Audio.sfx.hurt(); G.Input.vibrate(220, 0.7, 0.8);
+              this.addPop(this.px, this.py - 76, '🐙 크라켄 촉수 강타!! 🩹', '#fda4af');
+              if (G.state.energy <= 0) {
+                this.ambulanceRescue = { timer: 0, x: this.camX - 100 };
+                G.Audio.sfx.ambulance(); G.UI.toast('🚑 구급차가 출동했어요! 병원으로 이동합니다!');
+              }
+            }
+          }
+        }
+      }
+      this.tentacleSlams = this.tentacleSlams.filter((sl) => sl.timer < sl.windup + sl.slamDur);
 
       // Update Expanding Bubble Nova Shockwaves!
       for (const nw of this.novaWaves) {
@@ -1681,9 +2001,10 @@ window.DalsuGame = window.DalsuGame || {};
         pr.x += pr.vx * dt;
         pr.y += pr.vy * dt;
         pr.life -= dt;
-        const hitR = pr.kind === 'comet' ? 76 : (pr.r ? pr.r + 28 : 44);
+        const hitR = pr.kind === 'comet' ? 76 : (pr.r ? pr.r + 22 : 38);
         for (const en of this.enemies) {
-          if (en.alive && Math.hypot(pr.x - en.x, pr.y - en.y) < hitR + (en.boss ? 26 : 0)) {
+          const extraR = en.isKraken ? en.radius : en.boss ? 26 : 0;
+          if (en.alive && Math.hypot(pr.x - en.x, pr.y - en.y) < hitR + extraR) {
             this.damageEnemy(en, pr.dmg || (pr.kind === 'comet' ? 5 : 2), pr.color || '#fde047');
             pr.pierce = (pr.pierce || 1) - 1;
             if (pr.pierce <= 0) { pr.life = 0; break; }
@@ -1712,7 +2033,7 @@ window.DalsuGame = window.DalsuGame || {};
       }
       this.enemyProjectiles = this.enemyProjectiles.filter((ep) => !ep.dead && ep.life > 0);
 
-      // Update Chasing Sea Enemies!
+      // Update Chasing Sea Enemies & Colossal Kraken Boss!
       for (const en of this.enemies) {
         if (!en.alive) continue;
         if (en.flash > 0) en.flash -= dt;
@@ -1720,8 +2041,13 @@ window.DalsuGame = window.DalsuGame || {};
         const dx = this.px - en.x;
         const dy = this.py - en.y;
         const dist = Math.hypot(dx, dy) || 1;
-        en.x += (dx / dist) * en.spd * dt;
-        en.y += (dy / dist) * en.spd * dt;
+
+        if (en.isKraken) {
+          this.updateKrakenAI(en, dt);
+        } else {
+          en.x += (dx / dist) * en.spd * dt;
+          en.y += (dy / dist) * en.spd * dt;
+        }
 
         if (en.kind === 'octopus') {
           en.shootCd -= dt;
@@ -1731,17 +2057,21 @@ window.DalsuGame = window.DalsuGame || {};
           }
         }
 
-        if (dist < (en.boss ? 58 : 40)) {
+        const hitDist = en.isKraken ? en.radius * 0.82 : (en.boss ? 58 : 40);
+        if (dist < hitDist) {
           if (this.superTimer > 0) {
-            this.damageEnemy(en, 99, '#fde047', '💥 무적 돌진!');
+            if (!en.isKraken || !en.orbitHitCd || en.orbitHitCd <= 0) {
+              if (en.isKraken) en.orbitHitCd = 0.45;
+              this.damageEnemy(en, en.isKraken ? 12 : 99, '#fde047', en.isKraken ? '⚡ 강타!' : '💥 무적 돌진!');
+            }
           } else if (this.invuln <= 0) {
             const dc = G.Data.getDifficultyConfig(G.state);
             if (!en.boss) en.alive = false;
-            G.state.energy = Math.max(0, G.state.energy - Math.max(1, Math.round(3 * dc.dmgScale)));
+            G.state.energy = Math.max(0, G.state.energy - Math.max(1, Math.round((en.isKraken ? 4 : 3) * dc.dmgScale)));
             G.Data.saveState(G.state); G.UI.updateHUD();
-            this.invuln = 1.35 * dc.invulnScale; this.hurtTimer = 0.55; this.shakeTimer = 0.16;
+            this.invuln = 1.35 * dc.invulnScale; this.hurtTimer = 0.55; this.shakeTimer = 0.18;
             G.Audio.sfx.hurt(); G.Input.vibrate(190, 0.65, 0.75);
-            this.addPop(this.px, this.py - 76, '아야!! 바다괴물 부딪혔어! 🩹', '#fda4af');
+            this.addPop(this.px, this.py - 76, en.isKraken ? '🐙 대왕 크라켄에 부딪혔어!! 🩹' : '아야!! 바다괴물 부딪혔어! 🩹', '#fda4af');
             if (G.state.energy <= 0) {
               this.ambulanceRescue = { timer: 0, x: this.camX - 100 };
               G.Audio.sfx.ambulance(); G.UI.toast('🚑 구급차가 출동했어요! 병원으로 이동합니다!');
@@ -1799,22 +2129,27 @@ window.DalsuGame = window.DalsuGame || {};
       }
       this.pickups = this.pickups.filter((pk) => !pk.got);
 
-      // VICTORY SUPERNOVA when Survival Timer reaches 0!
-      if (this.elapsed >= this.surviveGoal) {
-        this.finished = true;
-        this.finishTimer = 0;
-        this.shakeTimer = 0.35;
-        // Clear EVERY enemy in a dazzling golden victory shockwave!
-        for (const en of this.enemies) {
-          en.alive = false;
-          this.spawnBurst(en.x, en.y, '#fde047', 6);
+      // VICTORY SUPERNOVA when Survival Timer reaches 0 (in 4-2, MUST defeat Final Kraken Boss first!)
+      const finalBossAlive = this.stage.id === '4-2' && this.kraken && this.kraken.alive;
+      if (this.elapsed >= this.surviveGoal && !finalBossAlive && !this.krakenDying) {
+        if (this.stage.id === '4-2' && !this.bossSpawned) {
+          this.bossSpawned = true;
+          this.spawnKrakenBoss(true);
+        } else {
+          this.finished = true;
+          this.finishTimer = 0;
+          this.shakeTimer = 0.35;
+          for (const en of this.enemies) {
+            en.alive = false;
+            this.spawnBurst(en.x, en.y, '#fde047', 6);
+          }
+          this.enemies = [];
+          G.Audio.sfx.endingFanfare();
+          G.Input.vibrate(320, 0.6, 0.8);
+          G.UI.toast(this.stage.id === '4-2'
+            ? `🎉 바다 대군단 ${this.kills}마리 완전 격파!! 울보 조개 관문으로!! 🐚`
+            : `🎉 바다 대항해 ${this.kills}마리 격파 클리어!! 뽑기 보상 받으러 가요! 🎁`);
         }
-        this.enemies = [];
-        G.Audio.sfx.endingFanfare();
-        G.Input.vibrate(320, 0.6, 0.8);
-        G.UI.toast(this.stage.id === '4-2'
-          ? `🎉 바다 대군단 ${this.kills}마리 완전 격파!! 울보 조개 관문으로!! 🐚`
-          : `🎉 바다 대항해 ${this.kills}마리 격파 클리어!! 뽑기 보상 받으러 가요! 🎁`);
       }
     },
 
@@ -1872,14 +2207,48 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.strokeRect(65, 65, ARENA_W - 130, ARENA_H - 130);
       ctx.setLineDash([]);
 
-      // Pearl Bubble Nova Expanding Rings!
+      // Clean Translucent Pearl Bubble Nova Ring!
       for (const nw of this.novaWaves) {
         ctx.save();
-        ctx.globalAlpha = Math.max(0, 1 - nw.r / nw.maxR) * 0.9;
-        ctx.strokeStyle = nw.color || '#fbcfe8'; ctx.lineWidth = 12;
+        ctx.globalAlpha = Math.max(0, 1 - nw.r / nw.maxR) * 0.48;
+        ctx.strokeStyle = nw.color || '#bae6fd'; ctx.lineWidth = 5;
         ctx.beginPath(); ctx.arc(nw.x, nw.y, nw.r, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.arc(nw.x, nw.y, Math.max(2, nw.r - 7), 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(nw.x, nw.y, Math.max(2, nw.r - 4), 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Kraken Tentacle Slam Danger Telegraph Zones & Erupting Giant Tentacles!
+      for (const sl of this.tentacleSlams) {
+        ctx.save();
+        if (!sl.erupted) {
+          const ratio = Math.min(1, sl.timer / sl.windup);
+          ctx.fillStyle = `rgba(239, 68, 68, ${0.14 + ratio * 0.24})`;
+          ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(sl.x, sl.y, sl.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Expanding inner warning ring!
+          ctx.fillStyle = 'rgba(251, 113, 133, 0.35)';
+          ctx.beginPath(); ctx.arc(sl.x, sl.y, sl.r * ratio, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 22px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('⚠️', sl.x, sl.y + 8);
+        } else {
+          const progE = Math.min(1, (sl.timer - sl.windup) / sl.slamDur);
+          const alpha = 1 - progE;
+          ctx.globalAlpha = Math.max(0, alpha);
+          // Splash shockwave ring!
+          ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(sl.x, sl.y, sl.r * (0.75 + progE * 0.45), 0, Math.PI * 2); ctx.stroke();
+          // Giant Tentacle Pillar erupting from the water!
+          const hTent = 128 * (1 - progE * 0.45);
+          ctx.fillStyle = '#7c3aed'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(sl.x - 26, sl.y + 8);
+          ctx.quadraticCurveTo(sl.x - 16, sl.y - hTent * 0.6, sl.x + 8, sl.y - hTent);
+          ctx.quadraticCurveTo(sl.x + 28, sl.y - hTent * 0.55, sl.x + 26, sl.y + 8);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fbcfe8';
+          ctx.beginPath(); ctx.arc(sl.x - 4, sl.y - hTent * 0.35, 6, 0, Math.PI * 2); ctx.arc(sl.x + 3, sl.y - hTent * 0.68, 5, 0, Math.PI * 2); ctx.fill();
+        }
         ctx.restore();
       }
 
@@ -1895,9 +2264,13 @@ window.DalsuGame = window.DalsuGame || {};
         else G.Art.drawMysticPeach(ctx, pk.x, pk.y, t, 1.05);
       }
 
-      // Enemies!
+      // Enemies & Colossal Kraken Boss!
       for (const en of this.enemies) {
-        if (en.x < this.camX - 90 || en.x > this.camX + W + 90 || en.y < this.camY - 90 || en.y > this.camY + H + 90) continue;
+        if (!en.isKraken && (en.x < this.camX - 90 || en.x > this.camX + W + 90 || en.y < this.camY - 90 || en.y > this.camY + H + 90)) continue;
+        if (en.isKraken) {
+          this.drawColossalKraken(ctx, en, t);
+          continue;
+        }
         ctx.save();
         if (en.flash > 0) ctx.globalAlpha = 0.6;
         if (en.kind === 'shark') {
@@ -1925,28 +2298,27 @@ window.DalsuGame = window.DalsuGame || {};
         }
         ctx.restore();
       }
+      if (this.krakenDying) {
+        const kd = this.krakenDying;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0.15, 1 - kd.timer / kd.duration);
+        this.drawColossalKraken(ctx, { x: kd.x + (Math.random() - 0.5) * 14, y: kd.y + (Math.random() - 0.5) * 10, isFinalKraken: true, phase2: kd.phase2, flash: 1 }, t);
+        ctx.restore();
+      }
 
-      // Orbiting Golden Stars (scales dramatically into Dual Galaxy Rings & Rainbow Supernova!)
-      const oLv = Math.min(6, this.upgrades.orbit_stars + (this.superTimer > 0 && this.superLevel >= 2 ? 2 : 0));
+      // Clean Orbiting Golden Stars!
+      const oLv = Math.min(5, this.upgrades.orbit_stars + (this.superTimer > 0 && this.superLevel >= 2 ? 1 : 0));
       if (oLv > 0) {
-        const rings = oLv >= 5
-          ? [{ n: 5, r: 92, spd: 4.8, sz: 20, col: '#f472b6' }, { n: 8, r: 162, spd: -3.6, sz: 24, col: '#fde047' }]
-          : oLv === 4
-            ? [{ n: 4, r: 90, spd: 4.5, sz: 19, col: '#38bdf8' }, { n: 6, r: 152, spd: -3.2, sz: 22, col: '#fde047' }]
-            : oLv === 3
-              ? [{ n: 6, r: 126, spd: 4.4, sz: 22, col: '#fde047' }]
-              : oLv === 2
-                ? [{ n: 4, r: 112, spd: 3.9, sz: 19, col: '#fde047' }]
-                : [{ n: 2, r: 95, spd: 3.3, sz: 16, col: '#fde047' }];
-
-        for (const ring of rings) {
-          ctx.strokeStyle = 'rgba(254, 240, 138, 0.34)'; ctx.lineWidth = oLv >= 4 ? 3.5 : 2.5;
-          ctx.beginPath(); ctx.arc(this.px, this.py - 12, ring.r, 0, Math.PI * 2); ctx.stroke();
-          for (let i = 0; i < ring.n; i++) {
-            const a = t * ring.spd + (i * Math.PI * 2) / ring.n;
-            const col = oLv >= 5 ? ['#f472b6', '#fde047', '#38bdf8', '#34d399'][i % 4] : ring.col;
-            G.Art.drawStar(ctx, this.px + Math.cos(a) * ring.r, this.py - 12 + Math.sin(a) * ring.r, 5, ring.sz, ring.sz * 0.44, col, '#b45309');
-          }
+        const starCount = [0, 2, 3, 4, 5, 6][oLv] || 6;
+        const orbR = 96 + oLv * 8;
+        const orbSpd = 3.2 + oLv * 0.35;
+        const sz = 14 + oLv * 1.4;
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.24)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(this.px, this.py - 12, orbR, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < starCount; i++) {
+          const a = t * orbSpd + (i * Math.PI * 2) / starCount;
+          const col = oLv >= 5 ? ['#f472b6', '#fde047', '#38bdf8', '#34d399'][i % 4] : '#fde047';
+          G.Art.drawStar(ctx, this.px + Math.cos(a) * orbR, this.py - 12 + Math.sin(a) * orbR, 5, sz, sz * 0.44, col, '#b45309');
         }
       }
 
@@ -2007,24 +2379,33 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       }
 
-      // Player & Enemy Projectiles (dramatically larger & flashier per level!)
+      // Player & Enemy Projectiles (sleek, semi-transparent & crystal-clear!)
       for (const pr of this.projectiles) {
         if (pr.kind === 'wave') {
-          const r = pr.r || 12;
-          ctx.fillStyle = pr.color || '#e0f2fe'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = r > 15 ? 4 : 3;
-          ctx.beginPath(); ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = 'rgba(255,255,255,0.7)';
-          ctx.beginPath(); ctx.arc(pr.x - r * 0.28, pr.y - r * 0.28, r * 0.34, 0, Math.PI * 2); ctx.fill();
+          const r = pr.r || 10;
+          ctx.save();
+          ctx.translate(pr.x, pr.y);
+          ctx.rotate(pr.ang || Math.atan2(pr.vy, pr.vx));
+          ctx.globalAlpha = 0.85;
+          ctx.strokeStyle = pr.color || '#7dd3fc'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(-4, 0, r, -0.85, 0.85); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(-2, 0, r * 0.72, -0.7, 0.7); ctx.stroke();
+          ctx.restore();
         } else if (pr.kind === 'pearl') {
-          const r = pr.r || 12;
-          ctx.fillStyle = '#fff1f2'; ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 3.5;
+          const r = pr.r || 8;
+          ctx.save();
+          ctx.fillStyle = 'rgba(224, 242, 254, 0.34)';
+          ctx.strokeStyle = 'rgba(244, 114, 182, 0.85)'; ctx.lineWidth = 2.2;
           ctx.beginPath(); ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.beginPath(); ctx.arc(pr.x - r * 0.3, pr.y - r * 0.3, r * 0.25, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
         } else if (pr.kind === 'wake_mine') {
-          const r = (pr.r || 18) + Math.sin(t * 14) * 3;
-          ctx.save(); ctx.globalAlpha = Math.min(1, pr.life * 1.4);
-          ctx.fillStyle = 'rgba(253, 224, 71, 0.55)'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
+          const r = (pr.r || 14) + Math.sin(t * 14) * 2;
+          ctx.save(); ctx.globalAlpha = Math.min(0.7, pr.life * 1.1);
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.42)'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.4;
           ctx.beginPath(); ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          G.Art.drawStar(ctx, pr.x, pr.y, 4, r * 0.55, r * 0.25, '#ffffff');
           ctx.restore();
         } else if (pr.kind === 'arrow') {
           G.Art.drawHeart(ctx, pr.x, pr.y, 9, '#fb7185');
@@ -2033,8 +2414,10 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
       for (const ep of this.enemyProjectiles) {
-        ctx.fillStyle = '#3b0764'; ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(ep.x, ep.y, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        const er = ep.r || 11;
+        ctx.fillStyle = ep.krakenInk ? '#4c0519' : '#3b0764';
+        ctx.strokeStyle = ep.krakenInk ? '#f472b6' : '#c084fc'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(ep.x, ep.y, er, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
 
       if (this.ambulanceRescue) G.Art.drawAmbulance(ctx, this.ambulanceRescue.x, this.py, t, 1.15, true);
@@ -2051,7 +2434,7 @@ window.DalsuGame = window.DalsuGame || {};
       }
       ctx.restore(); // end camera space
 
-      // Off-screen pointer indicator if a Radiant Professor Book is floating in the arena!
+      // Off-screen pointer indicator for Radiant Professor Book & Colossal Kraken Boss!
       const book = this.pickups.find((pk) => pk.kind === 'super_book');
       if (book) {
         const bx = book.x - this.camX;
@@ -2068,15 +2451,31 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.restore();
         }
       }
+      if (this.kraken && this.kraken.alive) {
+        const kx = this.kraken.x - this.camX;
+        const ky = this.kraken.y - this.camY;
+        if (kx < 30 || kx > W - 30 || ky < 30 || ky > H - 30) {
+          const ang = Math.atan2(ky - H / 2, kx - W / 2);
+          const ix = W / 2 + Math.cos(ang) * 320;
+          const iy = H / 2 + Math.sin(ang) * 230;
+          ctx.save();
+          ctx.fillStyle = '#be123c'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3;
+          G.Art.drawRoundedRect(ctx, ix - 74, iy - 20, 148, 40, 20); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('🐙 크라켄 방향!', ix, iy + 6);
+          ctx.restore();
+        }
+      }
       ctx.restore(); // end shake
 
       // ---- TOP CENTER SURVIVAL TIMER + EXP LEVEL BAR + KILLS ----
       const remSec = Math.max(0, Math.ceil(this.surviveGoal - this.elapsed));
+      const inFinalKraken = this.stage && this.stage.id === '4-2' && this.kraken && this.kraken.alive;
       ctx.save();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)'; ctx.strokeStyle = inFinalKraken ? '#f472b6' : '#fde047'; ctx.lineWidth = 3;
       G.Art.drawRoundedRect(ctx, 415, 12, 450, 56, 18); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffffff'; ctx.font = '900 19px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`⛵ LV.${this.level}   ⏱️ ${remSec}초 남음   💥 ${this.kills}마리 격파!`, 640, 36);
+      ctx.fillText(inFinalKraken ? `⛵ LV.${this.level}   🐙 FINAL BOSS!   💥 ${this.kills}마리` : `⛵ LV.${this.level}   ⏱️ ${remSec}초 남음   💥 ${this.kills}마리 격파!`, 640, 36);
       // EXP progress strip
       ctx.fillStyle = '#1e293b';
       G.Art.drawRoundedRect(ctx, 434, 46, 412, 14, 7); ctx.fill();
@@ -2087,18 +2486,46 @@ window.DalsuGame = window.DalsuGame || {};
       G.Art.drawRoundedRect(ctx, 434, 46, 412 * expRatio, 14, 7); ctx.fill();
       ctx.restore();
 
+      // ---- GIANT COLOSSAL KRAKEN BOSS HP BAR! ----
+      if (this.kraken && this.kraken.alive) {
+        const kr = this.kraken;
+        const hpRatio = Math.max(0, Math.min(1, kr.hp / kr.maxHp));
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.strokeStyle = kr.phase2 ? '#ef4444' : '#c084fc'; ctx.lineWidth = 3.5;
+        G.Art.drawRoundedRect(ctx, 365, 76, 550, 44, 16); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = kr.phase2 ? '#fca5a5' : '#f5d0fe';
+        ctx.font = '900 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(kr.phase2 ? `🔥 분노의 ${kr.name} [PHASE 2] (${Math.ceil(kr.hp)}/${kr.maxHp})` : `🐙 ${kr.name} (${Math.ceil(kr.hp)}/${kr.maxHp})`, 640, 95);
+        ctx.fillStyle = '#1e293b';
+        G.Art.drawRoundedRect(ctx, 384, 102, 512, 12, 6); ctx.fill();
+        const bgHp = ctx.createLinearGradient(384, 0, 896, 0);
+        if (kr.phase2) { bgHp.addColorStop(0, '#fb7185'); bgHp.addColorStop(1, '#dc2626'); }
+        else { bgHp.addColorStop(0, '#c084fc'); bgHp.addColorStop(1, '#7c3aed'); }
+        ctx.fillStyle = bgHp;
+        G.Art.drawRoundedRect(ctx, 384, 102, 512 * hpRatio, 12, 6); ctx.fill();
+        ctx.restore();
+      }
+
       if (this.superTimer > 0) {
-        ctx.save(); ctx.translate(0, 18);
+        ctx.save(); ctx.translate(0, this.kraken && this.kraken.alive ? 66 : 18);
         G.SharedAdventure.drawSuperTimerBar(ctx, this.superTimer, this.superMax, this.superLevel, t);
         ctx.restore();
       }
 
-      if (this.swarmBannerTimer > 0 && Math.floor(t * 8) % 2 === 0) {
+      if (this.bossBannerTimer > 0 && Math.floor(t * 7) % 2 === 0) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(159, 18, 57, 0.94)'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4;
+        G.Art.drawRoundedRect(ctx, 290, 134, 700, 50, 25); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 20px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(this.bossBannerText || '⚠️ 거대 최종 보스 크라켄 출현!! 🐙', 640, 166);
+        ctx.restore();
+      } else if (this.swarmBannerTimer > 0 && Math.floor(t * 8) % 2 === 0) {
         ctx.save();
         ctx.fillStyle = 'rgba(225, 29, 72, 0.92)'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4;
-        G.Art.drawRoundedRect(ctx, 355, 108, 570, 48, 24); ctx.fill(); ctx.stroke();
+        G.Art.drawRoundedRect(ctx, 355, 134, 570, 48, 24); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#ffffff'; ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('⚠️ 바다 대군단 총공격!! 무기 풀진화 + 박사모드로 쓸어버려!! ⚡', 640, 140);
+        ctx.fillText('⚠️ 바다 대군단 총공격!! 무기 풀진화 + 박사모드로 쓸어버려!! ⚡', 640, 166);
         ctx.restore();
       }
 
