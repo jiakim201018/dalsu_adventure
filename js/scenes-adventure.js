@@ -121,6 +121,7 @@ window.DalsuGame = window.DalsuGame || {};
         facing: 1,
         onGround: false,
         coyote: 0,
+        jumpBuf: 0,
         canDoubleJump: true,
         invuln: 0,
         hurtTimer: 0,
@@ -698,32 +699,40 @@ window.DalsuGame = window.DalsuGame || {};
       if (p.hurtTimer > 0) p.hurtTimer -= dt;
       if (p.shootCd > 0) p.shootCd -= dt;
 
-      // Horizontal movement (extra zippy in Super Professor Mode!)
+      // Horizontal movement (extra zippy in Super Professor Mode + diagonal-safe touch/stick fallback!)
       let move = 0;
       if (G.Input.held.left) move -= 1;
       if (G.Input.held.right) move += 1;
+      if (move === 0 && G.Input.stick && Math.abs(G.Input.stick.x) > 0.26) {
+        move = G.Input.stick.x > 0 ? 1 : -1;
+      }
       const speed = this.superTimer > 0 ? 410 : 325;
       p.vx = move * speed;
       if (move !== 0) p.facing = move > 0 ? 1 : -1;
 
-      // Jump + Angel Wing Double Jump! (✕ / Space / ○ — never triggered by accidental Up on touch pad)
+      // Jump + Angel Wing Double Jump! (with 160ms Jump Buffer + 160ms Coyote Time!)
       const jumpTrigger = G.Input.justPressed.confirm;
       const flutterTrigger = G.Input.justPressed.cancel;
+      if (jumpTrigger) p.jumpBuf = 0.16;
+      else if (p.jumpBuf > 0) p.jumpBuf = Math.max(0, p.jumpBuf - dt);
+
       if (p.onGround) {
-        p.coyote = 0.14;
+        p.coyote = 0.16;
         p.canDoubleJump = true;
       } else {
-        p.coyote -= dt;
+        p.coyote = Math.max(0, p.coyote - dt);
       }
 
-      if (jumpTrigger && p.coyote > 0) {
-        p.vy = -590;
+      if (p.jumpBuf > 0 && p.coyote > 0) {
+        p.vy = -595;
         p.onGround = false;
         p.coyote = 0;
+        p.jumpBuf = 0;
         G.Audio.sfx.jump();
       } else if ((jumpTrigger || flutterTrigger) && !p.onGround && p.canDoubleJump) {
-        p.vy = -505;
+        p.vy = -515;
         p.canDoubleJump = false;
+        p.jumpBuf = 0;
         G.Audio.sfx.flutter();
         this.spawnBurst(p.x, p.y - 10, '#ffffff', 6);
       }
@@ -1384,6 +1393,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.iceBoostTimer = 0;
       this.jumpZ = 0;
       this.jumpVz = 0;
+      this.jumpBuf = 0;
       this.invuln = 0.7;
       this.hurtTimer = 0;
       this.shootCd = 0;
@@ -1916,9 +1926,15 @@ window.DalsuGame = window.DalsuGame || {};
         this.playerY = Math.max(265, Math.min(620, this.playerY + vy * 355 * dt));
       }
 
-      // Vehicle Jump!
-      if ((G.Input.justPressed.confirm || G.Input.justPressed.cancel) && this.jumpZ <= 0.5) {
-        this.jumpVz = mode === 'boat' ? 600 : 570;
+      // Vehicle Jump with 160ms Jump Buffer! (works simultaneously with ▲▼ lane changes!)
+      if (G.Input.justPressed.confirm || G.Input.justPressed.cancel) {
+        this.jumpBuf = 0.16;
+      } else if (this.jumpBuf > 0) {
+        this.jumpBuf = Math.max(0, this.jumpBuf - dt);
+      }
+      if (this.jumpBuf > 0 && this.jumpZ <= 0.5) {
+        this.jumpVz = mode === 'boat' ? 600 : 580;
+        this.jumpBuf = 0;
         if (mode === 'boat') G.Audio.sfx.boatSplash();
         else G.Audio.sfx.jump();
       }

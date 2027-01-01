@@ -6,6 +6,7 @@ window.DalsuGame = window.DalsuGame || {};
   const keyState = {};
   const touchState = {};
   const padState = {};
+  const pendingPress = {}; // Latches ultra-fast taps so a press+release between frames is NEVER dropped!
   const held = {};
   const prevHeld = {};
   const justPressed = {};
@@ -21,6 +22,7 @@ window.DalsuGame = window.DalsuGame || {};
   let dinputMode = false; // Fallback mode if 8BitDo adapter is set to D-Input instead of XInput
   let lastRawPad = { buttons: [], axes: [] };
   let onConnectionChange = null;
+  let ignoreMouseUntil = 0;
 
   const KEY_MAP = {
     ArrowLeft: 'left',
@@ -47,43 +49,46 @@ window.DalsuGame = window.DalsuGame || {};
     KeyP: 'pause'
   };
 
+  function latchPress(act) {
+    if (act) pendingPress[act] = true;
+  }
+
   function init(connectionCb) {
     onConnectionChange = connectionCb;
     ACTIONS.forEach((a) => {
+      keyState[a] = false;
+      touchState[a] = false;
+      padState[a] = false;
+      pendingPress[a] = false;
       held[a] = false;
       prevHeld[a] = false;
       justPressed[a] = false;
       repeatTimers[a] = 0;
     });
 
+    // ---- 1. KEYBOARD (supports simultaneous directional + jump + slide + Korean IME Space fallback!) ----
     window.addEventListener('keydown', (e) => {
       G.Audio.unlock();
-      const act = KEY_MAP[e.code];
+      const act = KEY_MAP[e.code] || (e.key === ' ' ? 'confirm' : null);
       if (act) {
+        if (!e.repeat && !keyState[act]) latchPress(act);
         keyState[act] = true;
-        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code) || e.key === ' ') {
           e.preventDefault();
         }
       }
     });
 
     window.addEventListener('keyup', (e) => {
-      const act = KEY_MAP[e.code];
+      const act = KEY_MAP[e.code] || (e.key === ' ' ? 'confirm' : null);
       if (act) keyState[act] = false;
     });
 
-    window.addEventListener('blur', () => {
-      ACTIONS.forEach((a) => {
-        keyState[a] = false;
-        touchState[a] = false;
-      });
-    });
-
+    // ---- 2. GAMEPAD (DualShock 4 via 8BitDo / Bluetooth) ----
     window.addEventListener('gamepadconnected', (e) => {
       activeGamepadIndex = e.gamepad.index;
       activeGamepadName = e.gamepad.id || 'DualShock 4';
       gamepadConnected = true;
-      // Auto-detect raw DualShock / D-Input controllers if mapping isn't standard
       if (e.gamepad.mapping !== 'standard' && /054c|dualshock|wireless controller/i.test(activeGamepadName)) {
         dinputMode = true;
       }
@@ -99,42 +104,152 @@ window.DalsuGame = window.DalsuGame || {};
       }
     });
 
-    // Touch action buttons binding (△ □ ○ ✕) with pointer capture for reliable multi-touch
-    const touchBtns = document.querySelectorAll('#touch-controls .tbtn');
-    touchBtns.forEach((btn) => {
-      const act = btn.dataset.action;
-      let activePid = null;
-      const press = (ev) => {
-        ev.preventDefault();
-        G.Audio.unlock();
-        activePid = ev.pointerId;
-        if (btn.setPointerCapture) {
-          try { btn.setPointerCapture(ev.pointerId); } catch (e) {}
-        }
-        touchState[act] = true;
-        btn.classList.add('active');
-      };
-      const release = (ev) => {
-        if (activePid !== null && ev.pointerId !== undefined && ev.pointerId !== activePid) return;
-        ev.preventDefault();
-        activePid = null;
-        touchState[act] = false;
-        btn.classList.remove('active');
-      };
-      btn.addEventListener('pointerdown', press);
-      btn.addEventListener('pointerup', release);
-      btn.addEventListener('pointercancel', release);
-      btn.addEventListener('lostpointercapture', () => {
-        activePid = null;
-        touchState[act] = false;
-        btn.classList.remove('active');
-      });
-    });
+    // ---- 3. TRUE MULTI-TOUCH RIGHT ACTION CLUSTER (△ □ ○ ✕) ----
+    // Tracks EVERY finger independently by touch.identifier so Left Pad + Right Jump/Slide
+    // work 100% simultaneously on iPhone Safari, Android, and tablets — with generous hitboxes!
+    const touchRightZone = document.querySelector('#touch-controls .touch-right');
+    const ds4Cluster = document.querySelector('#touch-controls .ds4-cluster');
+    const touchBtns = Array.from(document.querySelectorAll('#touch-controls .tbtn'));
+    const btnByAction = {};
+    touchBtns.forEach((btn) => { btnByAction[btn.dataset.action] = btn; });
 
-    // Circular Pure 4-Way Touch-and-Slide Directional Pad (NO center confirm button, pure ▲▼◀▶!)
+    // Map finger id -> currently pressed right-cluster action
+    const activeRightTouches = new Map();
+    const activeRightPointers = new Map();
+
+    function syncRightButtonsFromMaps() {
+      const pressedNow = new Set();
+      activeRightTouches.forEach((act) => { if (act) pressedNow.add(act); });
+      activeRightPointers.forEach((act) => { if (act) pressedNow.add(act); });
+
+      ['confirm', 'cancel', 'action', 'special'].forEach((act) => {
+        const isDown = pressedNow.has(act);
+        if (isDown && !touchState[act]) latchPress(act);
+        touchState[act] = isDown;
+        const el = btnByAction[act];
+        if (el) el.classList.toggle('active', isDown);
+      });
+    }
+
+    // Generous hit-test: checks exact button + generous radius so slightly off-center thumbs NEVER miss Jump (✕)!
+    function resolveRightButtonAt(clientX, clientY) {
+      let bestAct = null;
+      let bestScore = Infinity;
+
+      for (const btn of touchBtns) {
+        const rect = btn.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) continue;
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dist = Math.hypot(clientX - cx, clientY - cy);
+        const isJump = btn.dataset.action === 'confirm';
+        // Generous hit radius (especially forgiving on ✕ Jump and ○ Slide!)
+        const maxR = (rect.width * 0.5) + (isJump ? 24 : 18);
+        if (dist <= maxR) {
+          // Slight priority boost for Jump (✕) in tight boundary overlaps
+          const score = isJump ? dist - 6 : dist;
+          if (score < bestScore) {
+            bestScore = score;
+            bestAct = btn.dataset.action;
+          }
+        }
+      }
+      return bestAct;
+    }
+
+    const rightBindTarget = touchRightZone || ds4Cluster;
+    if (rightBindTarget && touchBtns.length > 0) {
+      // Native Touch Events with { passive: false } — rock-solid iOS Safari multi-touch!
+      rightBindTarget.addEventListener('touchstart', (ev) => {
+        ignoreMouseUntil = Date.now() + 650;
+        if (ev.cancelable) ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        G.Audio.unlock();
+        for (let i = 0; i < ev.changedTouches.length; i++) {
+          const t = ev.changedTouches[i];
+          const act = resolveRightButtonAt(t.clientX, t.clientY);
+          if (act) {
+            // Immediate latch on touchstart guarantees even 1ms taps trigger Jump!
+            latchPress(act);
+            activeRightTouches.set(t.identifier, act);
+          }
+        }
+        syncRightButtonsFromMaps();
+      }, { passive: false });
+
+      rightBindTarget.addEventListener('touchmove', (ev) => {
+        ignoreMouseUntil = Date.now() + 650;
+        if (ev.cancelable) ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        for (let i = 0; i < ev.changedTouches.length; i++) {
+          const t = ev.changedTouches[i];
+          if (!activeRightTouches.has(t.identifier)) continue;
+          const prevAct = activeRightTouches.get(t.identifier);
+          const nextAct = resolveRightButtonAt(t.clientX, t.clientY);
+          if (nextAct && nextAct !== prevAct) {
+            // Smooth thumb roll (e.g., rolling thumb from ✕ Jump straight to ○ Slide!)
+            latchPress(nextAct);
+            activeRightTouches.set(t.identifier, nextAct);
+          } else if (!nextAct) {
+            // Keep button held if thumb only drifted slightly, release if far outside cluster
+            const cr = rightBindTarget.getBoundingClientRect();
+            const farOut = t.clientX < cr.left - 44 || t.clientX > cr.right + 44 || t.clientY < cr.top - 44 || t.clientY > cr.bottom + 44;
+            if (farOut) activeRightTouches.delete(t.identifier);
+          }
+        }
+        syncRightButtonsFromMaps();
+      }, { passive: false });
+
+      const endRightTouch = (ev) => {
+        ignoreMouseUntil = Date.now() + 650;
+        if (ev.cancelable) ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        for (let i = 0; i < ev.changedTouches.length; i++) {
+          activeRightTouches.delete(ev.changedTouches[i].identifier);
+        }
+        syncRightButtonsFromMaps();
+      };
+      rightBindTarget.addEventListener('touchend', endRightTouch, { passive: false });
+      rightBindTarget.addEventListener('touchcancel', endRightTouch, { passive: false });
+
+      // Pointer fallback for mouse / desktop touch testing (skipped when native touch is active!)
+      rightBindTarget.addEventListener('pointerdown', (ev) => {
+        if (ev.pointerType === 'touch' || Date.now() < ignoreMouseUntil) return;
+        ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        G.Audio.unlock();
+        const act = resolveRightButtonAt(ev.clientX, ev.clientY);
+        if (act) {
+          latchPress(act);
+          activeRightPointers.set(ev.pointerId, act);
+          if (rightBindTarget.setPointerCapture) {
+            try { rightBindTarget.setPointerCapture(ev.pointerId); } catch (e) {}
+          }
+          syncRightButtonsFromMaps();
+        }
+      });
+
+      const endRightPointer = (ev) => {
+        if (!activeRightPointers.has(ev.pointerId)) return;
+        activeRightPointers.delete(ev.pointerId);
+        syncRightButtonsFromMaps();
+      };
+      rightBindTarget.addEventListener('pointerup', endRightPointer);
+      rightBindTarget.addEventListener('pointercancel', endRightPointer);
+      rightBindTarget.addEventListener('lostpointercapture', () => {
+        activeRightPointers.clear();
+        syncRightButtonsFromMaps();
+      });
+    }
+
+    // ---- 4. TRUE MULTI-TOUCH LEFT CIRCULAR DIRECTIONAL PAD (▲▼◀▶ + 360° Stick) ----
+    // Completely independent finger tracking from Right Action Cluster!
+    const touchLeftZone = document.querySelector('#touch-controls .touch-left');
     const joyBase = document.getElementById('touch-joystick');
-    if (joyBase) {
-      let joyPid = null;
+    const leftBindTarget = touchLeftZone || joyBase;
+    if (joyBase && leftBindTarget) {
+      let joyTouchId = null;
+      let joyPointerId = null;
       const arrowEls = {
         up: joyBase.querySelector('.joy-up'),
         down: joyBase.querySelector('.joy-down'),
@@ -143,6 +258,10 @@ window.DalsuGame = window.DalsuGame || {};
       };
 
       const setJoyDirs = (l, r, u, d) => {
+        if (l && !touchState.left) latchPress('left');
+        if (r && !touchState.right) latchPress('right');
+        if (u && !touchState.up) latchPress('up');
+        if (d && !touchState.down) latchPress('down');
         touchState.left = l;
         touchState.right = r;
         touchState.up = u;
@@ -153,71 +272,134 @@ window.DalsuGame = window.DalsuGame || {};
         if (arrowEls.down) arrowEls.down.classList.toggle('lit', d);
       };
 
-      const updateJoystickFromEvent = (ev) => {
+      const updateJoystickFromCoords = (clientX, clientY) => {
         const rect = joyBase.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
-        const dx = ev.clientX - cx;
-        const dy = ev.clientY - cy;
+        const dx = clientX - cx;
+        const dy = clientY - cy;
         const dist = Math.hypot(dx, dy);
-        const deadZone = Math.max(12, rect.width * 0.11);
+        const deadZone = Math.max(10, rect.width * 0.10);
 
         if (dist < deadZone) {
           touchStick.x = 0;
           touchStick.y = 0;
           setJoyDirs(false, false, false, false);
         } else {
-          // Smooth 360° analog vector (used by World 4 Ocean Arena!)
+          // Smooth 360° analog vector (used by World 4 Ocean Arena AND diagonal-safe Cave horizontal movement!)
           touchStick.x = dx / dist;
           touchStick.y = dy / dist;
           if (Math.abs(dx) >= Math.abs(dy)) {
-            // Pure horizontal slide for menus/Village/Cave/Car/Ski (never leaks into up/down!)
             setJoyDirs(dx < 0, dx > 0, false, false);
           } else {
-            // Pure vertical slide (never leaks into left/right!)
             setJoyDirs(false, false, dy < 0, dy > 0);
           }
         }
       };
 
       const resetJoystick = () => {
-        joyPid = null;
+        joyTouchId = null;
+        joyPointerId = null;
         touchStick.x = 0;
         touchStick.y = 0;
         joyBase.classList.remove('active');
         setJoyDirs(false, false, false, false);
       };
 
-      joyBase.addEventListener('pointerdown', (ev) => {
-        if (joyPid !== null) return;
+      // Native Touch Events on Left Pad ({ passive: false }) — NEVER drops when Right Jump is pressed!
+      leftBindTarget.addEventListener('touchstart', (ev) => {
+        ignoreMouseUntil = Date.now() + 650;
+        if (ev.cancelable) ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        G.Audio.unlock();
+        if (joyTouchId === null && ev.changedTouches.length > 0) {
+          const t = ev.changedTouches[0];
+          joyTouchId = t.identifier;
+          joyBase.classList.add('active');
+          updateJoystickFromCoords(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+
+      leftBindTarget.addEventListener('touchmove', (ev) => {
+        ignoreMouseUntil = Date.now() + 650;
+        if (ev.cancelable) ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        for (let i = 0; i < ev.changedTouches.length; i++) {
+          const t = ev.changedTouches[i];
+          if (t.identifier === joyTouchId) {
+            updateJoystickFromCoords(t.clientX, t.clientY);
+            break;
+          }
+        }
+      }, { passive: false });
+
+      const endLeftTouch = (ev) => {
+        ignoreMouseUntil = Date.now() + 650;
+        if (ev.cancelable) ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        for (let i = 0; i < ev.changedTouches.length; i++) {
+          if (ev.changedTouches[i].identifier === joyTouchId) {
+            resetJoystick();
+            break;
+          }
+        }
+      };
+      leftBindTarget.addEventListener('touchend', endLeftTouch, { passive: false });
+      leftBindTarget.addEventListener('touchcancel', endLeftTouch, { passive: false });
+
+      // Pointer fallback for mouse / desktop testing
+      leftBindTarget.addEventListener('pointerdown', (ev) => {
+        if (ev.pointerType === 'touch' || Date.now() < ignoreMouseUntil) return;
+        if (joyPointerId !== null) return;
         ev.preventDefault();
         if (ev.stopPropagation) ev.stopPropagation();
         G.Audio.unlock();
-        joyPid = ev.pointerId;
-        if (joyBase.setPointerCapture) {
-          try { joyBase.setPointerCapture(ev.pointerId); } catch (e) {}
+        joyPointerId = ev.pointerId;
+        if (leftBindTarget.setPointerCapture) {
+          try { leftBindTarget.setPointerCapture(ev.pointerId); } catch (e) {}
         }
         joyBase.classList.add('active');
-        updateJoystickFromEvent(ev);
+        updateJoystickFromCoords(ev.clientX, ev.clientY);
       });
 
-      joyBase.addEventListener('pointermove', (ev) => {
-        if (ev.pointerId !== joyPid) return;
+      leftBindTarget.addEventListener('pointermove', (ev) => {
+        if (ev.pointerId !== joyPointerId) return;
         ev.preventDefault();
         if (ev.stopPropagation) ev.stopPropagation();
-        updateJoystickFromEvent(ev);
+        updateJoystickFromCoords(ev.clientX, ev.clientY);
       });
 
-      const endJoy = (ev) => {
-        if (ev.pointerId !== joyPid) return;
+      const endJoyPointer = (ev) => {
+        if (ev.pointerId !== joyPointerId) return;
         ev.preventDefault();
         if (ev.stopPropagation) ev.stopPropagation();
         resetJoystick();
       };
-      joyBase.addEventListener('pointerup', endJoy);
-      joyBase.addEventListener('pointercancel', endJoy);
-      joyBase.addEventListener('lostpointercapture', resetJoystick);
-      window.addEventListener('blur', resetJoystick);
+      leftBindTarget.addEventListener('pointerup', endJoyPointer);
+      leftBindTarget.addEventListener('pointercancel', endJoyPointer);
+      leftBindTarget.addEventListener('lostpointercapture', () => {
+        if (joyPointerId !== null) resetJoystick();
+      });
+
+      window.addEventListener('blur', () => {
+        resetJoystick();
+        activeRightTouches.clear();
+        activeRightPointers.clear();
+        syncRightButtonsFromMaps();
+        ACTIONS.forEach((a) => {
+          keyState[a] = false;
+          touchState[a] = false;
+          pendingPress[a] = false;
+        });
+      });
+    } else {
+      window.addEventListener('blur', () => {
+        ACTIONS.forEach((a) => {
+          keyState[a] = false;
+          touchState[a] = false;
+          pendingPress[a] = false;
+        });
+      });
     }
   }
 
@@ -246,22 +428,22 @@ window.DalsuGame = window.DalsuGame || {};
       return;
     }
 
-    const b = (idx) => !!(gp.buttons[idx] && (gp.buttons[idx].pressed || gp.buttons[idx].value > 0.45));
+    // Crisp low press threshold (0.25) so light thumb taps register instantly!
+    const b = (idx) => !!(gp.buttons[idx] && (gp.buttons[idx].pressed || gp.buttons[idx].value > 0.25));
     const ax0 = gp.axes[0] || 0;
     const ax1 = gp.axes[1] || 0;
-    const dead = 0.35;
+    const dead = 0.30;
     const mag = Math.hypot(ax0, ax1);
-    padStick.x = mag > 0.22 ? ax0 : 0;
-    padStick.y = mag > 0.22 ? ax1 : 0;
+    padStick.x = mag > 0.20 ? ax0 : 0;
+    padStick.y = mag > 0.20 ? ax1 : 0;
 
     lastRawPad = {
       id: gp.id,
       mapping: gp.mapping || 'raw',
-      buttons: gp.buttons.map((btn) => !!(btn && (btn.pressed || btn.value > 0.45))),
+      buttons: gp.buttons.map((btn) => !!(btn && (btn.pressed || btn.value > 0.25))),
       axes: Array.from(gp.axes).map((v) => Math.round(v * 100) / 100)
     };
 
-    // Any button press unlocks Web Audio on desktop browsers
     if (lastRawPad.buttons.some(Boolean)) {
       G.Audio.unlock();
     }
@@ -310,8 +492,14 @@ window.DalsuGame = window.DalsuGame || {};
     pollGamepad();
     ACTIONS.forEach((a) => {
       prevHeld[a] = held[a];
-      held[a] = !!(keyState[a] || padState[a] || touchState[a]);
-      justPressed[a] = held[a] && !prevHeld[a];
+      const liveHeld = !!(keyState[a] || padState[a] || touchState[a]);
+      const latched = !!pendingPress[a];
+      pendingPress[a] = false;
+
+      // Keep held accurate; if a super-quick tap pressed & released between frames,
+      // justPressed[a] is GUARANTEED true on this tick!
+      held[a] = liveHeld;
+      justPressed[a] = latched || (liveHeld && !prevHeld[a]);
 
       if (a === 'left' || a === 'right' || a === 'up' || a === 'down') {
         if (justPressed[a]) {

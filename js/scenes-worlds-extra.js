@@ -22,6 +22,9 @@ window.DalsuGame = window.DalsuGame || {};
     playerY: RUNNER_GROUND_Y,
     vy: 0,
     jumpsLeft: 2,
+    coyote: 0,
+    jumpBuf: 0,
+    jumpLockTimer: 0,
     spinTimer: 0,
     sliding: false,
     invuln: 0,
@@ -63,6 +66,9 @@ window.DalsuGame = window.DalsuGame || {};
       this.playerY = RUNNER_GROUND_Y;
       this.vy = 0;
       this.jumpsLeft = 2;
+      this.coyote = 0.14;
+      this.jumpBuf = 0;
+      this.jumpLockTimer = 0;
       this.spinTimer = 0;
       this.sliding = false;
       this.invuln = 0.7;
@@ -435,27 +441,49 @@ window.DalsuGame = window.DalsuGame || {};
         G.UI.toast('🔥 얼음왕국 폭풍 질주 구간!! 점프·슬라이드 & 박사모드로 돌파해요! ⚡', 3200);
       }
 
-      // ---- CONTROLS: Double Jump (✕ / Space) & Hold Slide/Duck (▼ / ○ / Shift)! ----
+      // ---- CONTROLS: Responsive Double Jump (✕ / Space / ▲) + Slide (▼ / ○ / Shift)! ----
+      // Includes 160ms Jump Buffer + 140ms Coyote Time + zero conflict when holding Slide & pressing Jump simultaneously!
       const onGround = this.playerY >= RUNNER_GROUND_Y - 1 && !this.isOverGap(this.distance);
-      if (onGround) this.jumpsLeft = 2;
+      if (onGround) {
+        this.coyote = 0.14;
+        this.jumpsLeft = 2;
+      } else {
+        this.coyote = Math.max(0, this.coyote - dt);
+      }
+      if (this.jumpLockTimer > 0) this.jumpLockTimer = Math.max(0, this.jumpLockTimer - dt);
 
-      this.sliding = onGround && (G.Input.held.down || G.Input.held.cancel);
-      if (!onGround && (G.Input.held.down || G.Input.held.cancel) && this.vy < 480) {
-        this.vy += 1250 * dt; // Crisp fast-fall so jumping a spike into an icicle slide feels snappy!
+      const jumpNow = G.Input.justPressed.confirm || G.Input.justPressed.up;
+      if (jumpNow) this.jumpBuf = 0.16;
+      else if (this.jumpBuf > 0) this.jumpBuf = Math.max(0, this.jumpBuf - dt);
+
+      if (this.jumpBuf > 0 && this.coyote > 0) {
+        // First Jump (always cleanly overrides Slide!)
+        this.vy = -675;
+        this.jumpsLeft = 1;
+        this.coyote = 0;
+        this.jumpBuf = 0;
+        this.jumpLockTimer = 0.24;
+        this.sliding = false;
+        G.Audio.sfx.jump();
+      } else if (jumpNow && this.jumpsLeft > 0) {
+        // Second Air Spin Jump!
+        this.vy = -610;
+        this.jumpsLeft = 0;
+        this.jumpBuf = 0;
+        this.jumpLockTimer = 0.20;
+        this.spinTimer = 0.48;
+        this.sliding = false;
+        G.Audio.sfx.flutter();
+        this.spawnBurst(RUNNER_PLAYER_X, this.playerY - 10, '#bae6fd', 8);
+      } else {
+        this.sliding = onGround && this.jumpLockTimer <= 0 && (G.Input.held.down || G.Input.held.cancel);
       }
 
-      if (G.Input.justPressed.confirm && this.jumpsLeft > 0) {
-        if (this.jumpsLeft === 2) {
-          this.vy = -665;
-          G.Audio.sfx.jump();
-        } else {
-          this.vy = -600;
-          this.spinTimer = 0.48;
-          G.Audio.sfx.flutter();
-          this.spawnBurst(RUNNER_PLAYER_X, this.playerY - 10, '#bae6fd', 8);
-        }
-        this.jumpsLeft -= 1;
-        this.sliding = false;
+      // Snappy fast-fall ONLY after takeoff peak or on fresh mid-air down/cancel tap (never fights a fresh Jump!)
+      const slideHeld = G.Input.held.down || G.Input.held.cancel;
+      const slideFresh = G.Input.justPressed.down || G.Input.justPressed.cancel;
+      if (!onGround && (slideFresh || (slideHeld && this.jumpLockTimer <= 0 && this.vy > -80)) && this.vy < 520) {
+        this.vy += 1400 * dt;
       }
 
       if (G.Input.justPressed.action) this.shootWeapon();
