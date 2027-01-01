@@ -50,7 +50,445 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.restore();
   }
 
-  G.SharedAdventure = { drawSuperTimerBar };
+  /* =====================================================================
+   * SHARED SLEEK THEMED STAGE EXIT GATES & CHECKERED FINISH LINES
+   * ===================================================================== */
+  function drawCaveExitPortal(ctx, gx, groundY, time, isExitToMtn) {
+    ctx.save();
+    ctx.translate(gx, groundY);
+
+    // 1. Warm diagonal light beam spilling onto the cave floor ahead of the gate!
+    const beam = ctx.createLinearGradient(-150, -10, 40, -160);
+    beam.addColorStop(0, isExitToMtn ? 'rgba(254, 240, 138, 0.0)' : 'rgba(186, 230, 253, 0.0)');
+    beam.addColorStop(0.55, isExitToMtn ? 'rgba(254, 240, 138, 0.24)' : 'rgba(125, 211, 252, 0.24)');
+    beam.addColorStop(1, isExitToMtn ? 'rgba(254, 249, 195, 0.55)' : 'rgba(224, 242, 254, 0.52)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(-190, 0);
+    ctx.lineTo(-68, -148);
+    ctx.lineTo(68, -148);
+    ctx.lineTo(74, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // 2. Plush royal welcome carpet & animated guiding chevrons on cave floor!
+    const carpGrad = ctx.createLinearGradient(-125, 0, 70, 0);
+    carpGrad.addColorStop(0, isExitToMtn ? 'rgba(34, 197, 94, 0.15)' : 'rgba(236, 72, 153, 0.15)');
+    carpGrad.addColorStop(1, isExitToMtn ? '#22c55e' : '#fb7185');
+    ctx.fillStyle = carpGrad;
+    G.Art.drawRoundedRect(ctx, -124, -10, 198, 14, 7);
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-112, -3); ctx.lineTo(68, -3);
+    ctx.stroke();
+
+    // Animated glowing guiding arrows leading into the exit!
+    for (let i = 0; i < 3; i++) {
+      const pulse = 0.35 + 0.65 * Math.max(0, Math.sin(time * 6 - i * 1.1));
+      const ax = -126 + i * 24;
+      ctx.save();
+      ctx.globalAlpha = pulse;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ax - 6, -34); ctx.lineTo(ax + 4, -26); ctx.lineTo(ax - 6, -18);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Outer Glowing Halo behind sculpted arch
+    const halo = ctx.createRadialGradient(0, -100, 20, 0, -100, 138);
+    halo.addColorStop(0, isExitToMtn ? 'rgba(254, 249, 195, 0.82)' : 'rgba(224, 242, 254, 0.82)');
+    halo.addColorStop(0.55, isExitToMtn ? 'rgba(74, 222, 128, 0.28)' : 'rgba(168, 85, 247, 0.28)');
+    halo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(0, -100, 138, 0, Math.PI * 2); ctx.fill();
+
+    // 4. Sculpted Double-Rim Storybook Archway Frame
+    ctx.fillStyle = isExitToMtn ? '#fef3c7' : '#ede9fe';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.arc(0, -104, 84, Math.PI, 0);
+    ctx.lineTo(84, 0);
+    ctx.lineTo(-84, 0);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // 5. Clipped Scenic Portal Interior!
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, -100, 64, Math.PI, 0);
+    ctx.lineTo(64, 0);
+    ctx.lineTo(-64, 0);
+    ctx.closePath();
+    ctx.clip();
+
+    if (isExitToMtn) {
+      // Bright sunlit mountain sky visible right through the cave exit!
+      const sky = ctx.createLinearGradient(0, -165, 0, 0);
+      sky.addColorStop(0, '#38bdf8');
+      sky.addColorStop(0.58, '#bae6fd');
+      sky.addColorStop(0.82, '#fef08a');
+      sky.addColorStop(1, '#86efac');
+      ctx.fillStyle = sky;
+      ctx.fillRect(-68, -170, 136, 175);
+      // Warm sun & fluffy cloud inside doorway
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(24, -128, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath(); ctx.arc(-24, -118, 13, 0, Math.PI * 2); ctx.arc(-10, -122, 16, 0, Math.PI * 2); ctx.arc(4, -118, 12, 0, Math.PI * 2); ctx.fill();
+      // Distant lush mountain silhouette!
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath(); ctx.moveTo(-66, 0); ctx.lineTo(-18, -74); ctx.lineTo(26, -24); ctx.lineTo(66, -64); ctx.lineTo(66, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath(); ctx.moveTo(-66, 0); ctx.lineTo(14, -46); ctx.lineTo(66, 0); ctx.closePath(); ctx.fill();
+    } else {
+      // Pearlescent shimmering starlight portal for 1-1 Clear!
+      const pg = ctx.createLinearGradient(0, -166, 0, 0);
+      pg.addColorStop(0, '#38bdf8');
+      pg.addColorStop(0.45, '#c084fc');
+      pg.addColorStop(0.82, '#f472b6');
+      pg.addColorStop(1, '#fef08a');
+      ctx.fillStyle = pg;
+      ctx.fillRect(-68, -170, 136, 175);
+      // Shimmering concentric light ripples
+      for (let r = 0; r < 3; r++) {
+        const rad = 18 + ((time * 28 + r * 26) % 68);
+        ctx.strokeStyle = `rgba(255,255,255,${Math.max(0, 0.72 - rad / 95)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, -82, rad, 0, Math.PI * 2); ctx.stroke();
+      }
+      // Rising golden sparkles inside portal
+      for (let s = 0; s < 7; s++) {
+        const sx = Math.sin(time * 2.2 + s * 1.9) * 38;
+        const sy = -((time * 42 + s * 25) % 150) - 8;
+        G.Art.drawStar(ctx, sx, sy, 4, 7, 3, '#fef08a');
+      }
+    }
+    ctx.restore();
+
+    // Inner Arch Crisp Gold Trim Outline
+    ctx.strokeStyle = isExitToMtn ? '#f59e0b' : '#a855f7';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, -100, 64, Math.PI, 0);
+    ctx.lineTo(64, 0);
+    ctx.moveTo(-64, 0);
+    ctx.lineTo(-64, -100);
+    ctx.stroke();
+
+    // Embedded Pastel Crystals along the outer arch curve!
+    const gemCols = isExitToMtn ? ['#22c55e', '#facc15', '#38bdf8', '#facc15', '#22c55e'] : ['#f472b6', '#fde047', '#38bdf8', '#fde047', '#f472b6'];
+    for (let i = 0; i < 5; i++) {
+      const ang = Math.PI * 1.14 + (i / 4) * Math.PI * 0.72;
+      const cx = Math.cos(ang) * 74;
+      const cy = -104 + Math.sin(ang) * 74;
+      ctx.fillStyle = gemCols[i];
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // Twin Warm Fairy Lanterns flanking the pillars!
+    [-74, 74].forEach((lx, idx) => {
+      const sway = Math.sin(time * 3.2 + idx * 1.5) * 2.5;
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(lx, -76); ctx.lineTo(lx + sway, -58); ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(lx + sway, -50, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+      ctx.beginPath(); ctx.arc(lx + sway, -50, 16 + Math.sin(time * 6 + idx) * 2, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // 6. Sleek Crowned Goal Ribbon Crest neatly mounted on arch top!
+    const bob = Math.sin(time * 4) * 3;
+    ctx.save();
+    ctx.translate(0, -206 + bob);
+    // Decorative flutter tails behind ribbon
+    ctx.fillStyle = isExitToMtn ? '#16a34a' : '#db2777';
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-114, -4); ctx.lineTo(-132, 6); ctx.lineTo(-124, 18); ctx.lineTo(-104, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(114, -4); ctx.lineTo(132, 6); ctx.lineTo(124, 18); ctx.lineTo(104, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Main sleek pill banner
+    const rbGrad = ctx.createLinearGradient(0, -22, 0, 22);
+    if (isExitToMtn) { rbGrad.addColorStop(0, '#34d399'); rbGrad.addColorStop(1, '#059669'); }
+    else { rbGrad.addColorStop(0, '#fb7185'); rbGrad.addColorStop(1, '#ec4899'); }
+    ctx.fillStyle = rbGrad;
+    G.Art.drawRoundedRect(ctx, -112, -22, 224, 44, 22);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 18.5px "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(isExitToMtn ? '☀️ 동굴 탈출!' : '🏁 GOAL · 골인!', 0, 7);
+    G.Art.drawStar(ctx, -96, -22, 5, 11, 5, '#fde047', '#92400e');
+    G.Art.drawStar(ctx, 96, -22, 5, 11, 5, '#fde047', '#92400e');
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawRacingFinishGate(ctx, ex, roadTopY, roadBotY, time, label, finished, finishTimer = 0) {
+    ctx.save();
+    // 1. Crisp 3-Column Checkered Finish Line painted across the full asphalt road!
+    const roadH = roadBotY - roadTopY;
+    const sq = 18;
+    const cols = 3;
+    const rows = Math.ceil(roadH / sq);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(ex - (cols * sq) / 2, roadTopY + 6, cols * sq, roadH - 12);
+    ctx.clip();
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#1e293b';
+        ctx.fillRect(ex - (cols * sq) / 2 + c * sq, roadTopY + 6 + r * sq, sq, sq);
+      }
+    }
+    ctx.restore();
+    // Golden border strips flanking the checkered finish line
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(ex - (cols * sq) / 2 - 4, roadTopY + 6, 4, roadH - 12);
+    ctx.fillRect(ex + (cols * sq) / 2, roadTopY + 6, 4, roadH - 12);
+
+    // 2. Victory Finish Ribbon Tape across the road (snaps & flutters dramatically when crossed!)
+    ctx.save();
+    if (!finished) {
+      const wave = Math.sin(time * 8) * 5;
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(ex, roadTopY + 12);
+      ctx.quadraticCurveTo(ex + wave, (roadTopY + roadBotY) / 2, ex, roadBotY - 12);
+      ctx.stroke();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.moveTo(ex, roadTopY + 12);
+      ctx.quadraticCurveTo(ex + wave, (roadTopY + roadBotY) / 2, ex, roadBotY - 12);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      const snap = Math.min(1, finishTimer * 3.2);
+      ctx.globalAlpha = Math.max(0, 1 - snap * 0.8);
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(ex, roadTopY + 12);
+      ctx.quadraticCurveTo(ex + 40 * snap, roadTopY + 85, ex + 85 * snap, roadTopY + 135 - 30 * snap);
+      ctx.moveTo(ex, roadBotY - 12);
+      ctx.quadraticCurveTo(ex + 40 * snap, roadBotY - 85, ex + 85 * snap, roadBotY - 135 + 30 * snap);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3. Sleek Striped Racing Towers at Top & Bottom Road Curbs (with depth!)
+    const drawPillar = (px, topY, botY) => {
+      const pw = 20;
+      const ph = botY - topY;
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3.5;
+      G.Art.drawRoundedRect(ctx, px - pw / 2, topY, pw, ph, 7);
+      ctx.fill();
+      ctx.save();
+      G.Art.drawRoundedRect(ctx, px - pw / 2, topY, pw, ph, 7);
+      ctx.clip();
+      ctx.fillStyle = '#fb7185';
+      for (let sy = topY - 10; sy < botY + 10; sy += 24) {
+        ctx.beginPath();
+        ctx.moveTo(px - pw / 2 - 4, sy);
+        ctx.lineTo(px + pw / 2 + 4, sy - 10);
+        ctx.lineTo(px + pw / 2 + 4, sy + 2);
+        ctx.lineTo(px - pw / 2 - 4, sy + 12);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      G.Art.drawRoundedRect(ctx, px - pw / 2, topY, pw, ph, 7);
+      ctx.stroke();
+      // Pedestal foot + golden star finial
+      ctx.fillStyle = '#334155';
+      G.Art.drawRoundedRect(ctx, px - 16, botY - 10, 32, 12, 5); ctx.fill();
+      G.Art.drawStar(ctx, px, topY - 8, 5, 13, 6, '#fde047', '#92400e');
+      ctx.restore();
+    };
+    // Back (top-edge) sleek gantry tower + fluttering checkered flag
+    drawPillar(ex - 110, 146, roadTopY + 10);
+    drawPillar(ex + 110, 146, roadTopY + 10);
+
+    // 4. Grand Overhead Festival Gantry Arch spanning cleanly above the road!
+    ctx.save();
+    const archGrad = ctx.createLinearGradient(0, 128, 0, 188);
+    archGrad.addColorStop(0, '#fb7185');
+    archGrad.addColorStop(1, '#e11d48');
+    ctx.fillStyle = archGrad;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 4;
+    G.Art.drawRoundedRect(ctx, ex - 126, 126, 252, 62, 22);
+    ctx.fill(); ctx.stroke();
+
+    // Crisp checkered trim stripe along bottom of gantry
+    for (let i = 0; i < 14; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#1e293b';
+      ctx.fillRect(ex - 112 + i * 16, 174, 16, 9);
+    }
+
+    // Twinkling warm festival bulbs along top of gantry!
+    for (let i = 0; i < 9; i++) {
+      const lit = (Math.floor(time * 7) + i) % 2 === 0;
+      ctx.fillStyle = lit ? '#fef08a' : '#fda4af';
+      ctx.beginPath(); ctx.arc(ex - 96 + i * 24, 134, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 22px "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label || '🏁 GOAL!', ex, 165);
+
+    // Fluttering pastel pennant flags on left & right gantry tips!
+    [-126, 126].forEach((dx, idx) => {
+      const dir = dx < 0 ? -1 : 1;
+      const flutter = Math.sin(time * 9 + idx * 1.8) * 5;
+      ctx.fillStyle = idx === 0 ? '#38bdf8' : '#facc15';
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(ex + dx, 134);
+      ctx.lineTo(ex + dx + dir * 32, 144 + flutter);
+      ctx.lineTo(ex + dx, 158);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    });
+    ctx.restore();
+
+    // Front-edge compact safety bollard at bottom curb (never obscures Dalsu's car!)
+    ctx.save();
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+    G.Art.drawRoundedRect(ctx, ex - 10, roadBotY - 22, 20, 30, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fb7185'; ctx.fillRect(ex - 8, roadBotY - 14, 16, 8);
+    G.Art.drawStar(ctx, ex, roadBotY - 28, 5, 10, 4.5, '#fde047', '#92400e');
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawIceFinishGate(ctx, gx, groundY, time, label, finished, finishTimer = 0) {
+    ctx.save();
+    ctx.translate(gx, groundY);
+
+    // 1. Shimmering Ice-Blue & White Checkered Finish Mat on the Snow!
+    const sq = 16;
+    for (let c = -2; c <= 2; c++) {
+      ctx.fillStyle = (c + 2) % 2 === 0 ? '#ffffff' : '#0284c7';
+      ctx.fillRect(c * sq - sq / 2, -6, sq, 12);
+    }
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+    ctx.strokeRect(-40, -6, 80, 12);
+
+    // 2. Soft Aurora Snow Glow behind Crystal Arch
+    const glow = ctx.createRadialGradient(0, -145, 20, 0, -145, 160);
+    glow.addColorStop(0, 'rgba(224, 242, 254, 0.85)');
+    glow.addColorStop(0.5, 'rgba(56, 189, 248, 0.28)');
+    glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(0, -145, 160, 0, Math.PI * 2); ctx.fill();
+
+    // 3. Twin Sleek Crystal Candy-Ice Pillars (wide archway so Dalsu zooms cleanly through!)
+    const drawCrystalPillar = (px) => {
+      const pg = ctx.createLinearGradient(px - 12, -260, px + 12, 0);
+      pg.addColorStop(0, '#e0f2fe');
+      pg.addColorStop(0.5, '#7dd3fc');
+      pg.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = pg;
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 3.5;
+      G.Art.drawRoundedRect(ctx, px - 12, -265, 24, 265, 10);
+      ctx.fill(); ctx.stroke();
+      // Diagonal frost shine stripes
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      for (let sy = -240; sy < -20; sy += 42) {
+        ctx.fillRect(px - 7, sy, 6, 22);
+      }
+      // Snow cushion base
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(px, 0, 22, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    };
+    drawCrystalPillar(-96);
+    drawCrystalPillar(96);
+
+    // 4. Sweeping Frozen Aurora Overhead Arch!
+    const archG = ctx.createLinearGradient(-115, -315, 115, -245);
+    archG.addColorStop(0, '#38bdf8');
+    archG.addColorStop(0.5, '#818cf8');
+    archG.addColorStop(1, '#f472b6');
+    ctx.fillStyle = archG;
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 4;
+    G.Art.drawRoundedRect(ctx, -124, -318, 248, 62, 26);
+    ctx.fill(); ctx.stroke();
+
+    // Sparkling winter fairy lights along arch edge
+    for (let i = 0; i < 9; i++) {
+      const lit = (Math.floor(time * 8) + i) % 2 === 0;
+      ctx.fillStyle = lit ? '#ffffff' : '#bae6fd';
+      ctx.beginPath(); ctx.arc(-96 + i * 24, -308, 4.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Gleaming Snowflake Crest on Top Center!
+    ctx.save();
+    ctx.translate(0, -330);
+    ctx.rotate(time * 0.8);
+    G.Art.drawStar(ctx, 0, 0, 6, 20, 8, '#ffffff', '#0284c7');
+    ctx.restore();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 22px "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label || '🏁 GOAL!', 0, -278);
+
+    // 5. Sparkling Ice Victory Finish Ribbon (snaps cleanly when crossed!)
+    if (!finished) {
+      const wave = Math.sin(time * 7) * 4;
+      ctx.strokeStyle = '#f472b6';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(-84, -90);
+      ctx.quadraticCurveTo(0, -82 + wave, 84, -90);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.moveTo(-84, -90);
+      ctx.quadraticCurveTo(0, -82 + wave, 84, -90);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      const snap = Math.min(1, finishTimer * 3.2);
+      ctx.globalAlpha = Math.max(0, 1 - snap * 0.85);
+      ctx.strokeStyle = '#f472b6';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(-84, -90); ctx.lineTo(-24 - 22 * snap, -70 - 30 * snap);
+      ctx.moveTo(84, -90);  ctx.lineTo(24 + 22 * snap, -70 - 30 * snap);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  G.SharedAdventure = {
+    drawSuperTimerBar,
+    drawCaveExitPortal,
+    drawRacingFinishGate,
+    drawIceFinishGate
+  };
 
   /* =====================================================================
    * 1. CAVE PLATFORMER SCENE (동굴 어드벤처 — Photo #1 + 슈퍼 박사 진화!)
@@ -1140,36 +1578,10 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      // Stage Exit Goal Arch at the end of the cave!
+      // Sleek Sculpted Crystal Cave Exit Portal at the end of the cave!
       const gx = this.levelLen - 170;
       const isExitToMtn = this.stage && this.stage.id === '1-2';
-      ctx.save();
-      ctx.translate(gx, 580);
-      const glow = ctx.createRadialGradient(0, -90, 15, 0, -90, 115);
-      glow.addColorStop(0, isExitToMtn ? 'rgba(254, 240, 138, 0.95)' : 'rgba(224, 242, 254, 0.95)');
-      glow.addColorStop(0.5, isExitToMtn ? 'rgba(74, 222, 128, 0.55)' : 'rgba(56, 189, 248, 0.55)');
-      glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(0, -90, 115, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = isExitToMtn ? '#dcfce7' : '#fef3c7';
-      ctx.strokeStyle = isExitToMtn ? '#16a34a' : '#d97706';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(0, -70, 68, Math.PI, 0);
-      ctx.lineTo(68, 0);
-      ctx.lineTo(-68, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = isExitToMtn ? '#166534' : '#92400e';
-      ctx.font = '900 21px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(isExitToMtn ? '🏔️ 동굴 탈출! 산으로!' : '🎉 1-1 클리어 골인!', 0, -150);
-      ctx.font = '44px sans-serif';
-      ctx.fillText(isExitToMtn ? '🚗🏔️✨' : '🎁✨', 0, -52);
-      ctx.restore();
+      drawCaveExitPortal(ctx, gx, 580, t, isExitToMtn);
 
       // Projectiles (Weapons + Super Professor Skills!)
       for (const pr of this.projectiles) {
@@ -2449,19 +2861,19 @@ window.DalsuGame = window.DalsuGame || {};
       this.drawThemeBackground(ctx, t);
       this.drawGimmicks(ctx, t);
 
-      // Approaching Stage Goal Banner
+      // Approaching Sleek Festival Checkered Finish Gate!
       const rem = this.goalDist - this.distance;
-      if (rem < 980) {
+      if (rem < 1100) {
         const ex = 280 + rem;
-        const goalTxt = (this.stage && this.stage.id === '4-2') ? '⛩️ 울보 조개 관문!' : `🎉 ${this.stage.id} 골인!!`;
-        ctx.save();
-        ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 5;
-        ctx.fillRect(ex - 10, 175, 20, 480); ctx.strokeRect(ex - 10, 175, 20, 480);
-        G.Art.drawRoundedRect(ctx, ex - 125, 150, 250, 56, 16);
-        ctx.fillStyle = '#fb7185'; ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffffff'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(goalTxt, ex, 186);
-        ctx.restore();
+        const isLastWorldStage = this.stage && this.stage.id.endsWith('-2');
+        const goalTxt = (this.stage && this.stage.id === '2-2')
+          ? '🐻 숲속 수문장 관문!'
+          : (this.stage && this.stage.id === '4-2')
+            ? '🐚 울보 조개 관문!'
+            : isLastWorldStage
+              ? '🏁 결승 통과!'
+              : '🏁 GOAL · 골인!';
+        drawRacingFinishGate(ctx, ex, 252, 648, t, goalTxt, this.finished, this.finishTimer);
       }
 
       // Collectibles (Coins, Mystic Peaches & Radiant Professor Books!)

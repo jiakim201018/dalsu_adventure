@@ -702,18 +702,14 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      // Approaching Finish Arch!
+      // Approaching Crystal Winter Festival Finish Arch!
       const rem = this.goalDist - this.distance;
-      if (rem < 1100) {
+      if (rem < 1150) {
         const gx = RUNNER_PLAYER_X + rem;
-        ctx.save();
-        ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 5;
-        ctx.fillRect(gx - 12, 240, 24, RUNNER_GROUND_Y - 240); ctx.strokeRect(gx - 12, 240, 24, RUNNER_GROUND_Y - 240);
-        G.Art.drawRoundedRect(ctx, gx - 120, 200, 240, 56, 16);
-        ctx.fillStyle = '#fb7185'; ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffffff'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(this.stage.id === '3-2' ? '⛩️ 펭귄 수문장!' : '🎉 3-1 골인!!', gx, 236);
-        ctx.restore();
+        const iceLabel = this.stage.id === '3-2' ? '🐧 펭귄 관문!' : '🏁 GOAL · 골인!';
+        if (G.SharedAdventure && G.SharedAdventure.drawIceFinishGate) {
+          G.SharedAdventure.drawIceFinishGate(ctx, gx, RUNNER_GROUND_Y, t, iceLabel, this.finished, this.finishTimer);
+        }
       }
 
       // Collectibles (Pastel Star-Candies, Big Stars, Mystic Peaches, Professor Book!)
