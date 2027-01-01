@@ -12,11 +12,8 @@ window.DalsuGame = window.DalsuGame || {};
     enter() {
       this.time = 0;
       G.UI.hideOverlay();
-      G.UI.setHints([
-        { badge: '◀▶', cls: 'ds-dpad', label: '난이도 선택 (🌱쉬움/⭐보통/🔥도전)' },
-        { badge: '✕', cls: 'ds-x', label: '이어하기 / 시작 (Enter / 터치)' },
-        { badge: '△', cls: 'ds-tri', label: '저장 불러오기 (C)' }
-      ]);
+      // Keep main title screen super clean — no cluttered bottom control hint bar!
+      G.UI.setHints([]);
     },
     cycleDifficulty(delta) {
       const list = G.Data.DIFFICULTIES || [];
@@ -34,6 +31,27 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.sfx.uiOk();
       G.UI.toast(`${cfg.emoji} 난이도: ${cfg.name} 선택!`);
     },
+    startContinue() {
+      G.Audio.unlock();
+      G.Audio.sfx.uiOk();
+      if (!G.Data.hasAnySave()) G.Data.saveState(G.state, { slotIdx: 0, silent: true });
+      G.switchScene('village');
+    },
+    startNewGame() {
+      G.Audio.unlock();
+      G.Audio.sfx.uiOk();
+      if (!G.Data.hasAnySave()) {
+        const curDiff = (G.state && G.state.difficulty) || 'normal';
+        G.state = G.Data.createDefaultState('달수 1');
+        G.state.difficulty = curDiff;
+        G.Data.saveState(G.state, { slotIdx: 0, manual: true });
+        G.UI.updateHUD();
+        G.switchScene('village');
+        return;
+      }
+      if (G.openNewGameModal) G.openNewGameModal();
+      else G.openSaveManager();
+    },
     update(dt) {
       this.time += dt;
       if (G.Input.menuDir.left || G.Input.justPressed.prevTab) {
@@ -42,35 +60,42 @@ window.DalsuGame = window.DalsuGame || {};
       } else if (G.Input.menuDir.right || G.Input.justPressed.nextTab) {
         G.Audio.unlock();
         this.cycleDifficulty(1);
-      } else if (G.Input.justPressed.confirm || G.Input.justPressed.action) {
-        G.Audio.unlock();
-        G.Audio.sfx.uiOk();
-        if (!G.Data.hasAnySave()) G.Data.saveState(G.state, { slotIdx: 0, silent: true });
-        G.switchScene('village');
+      } else if (G.Input.justPressed.confirm) {
+        this.startContinue();
+      } else if (G.Input.justPressed.action) {
+        this.startNewGame();
       } else if (G.Input.justPressed.special) {
         G.Audio.unlock();
         G.Audio.sfx.uiOk();
-        G.openSaveManager();
+        if (G.toggleFullscreen) G.toggleFullscreen();
       }
     },
     onCanvasClick(cx, cy) {
       G.Audio.unlock();
-      // 3-Button Easy Difficulty Picker Bar right below badges (y = 274..322)!
-      if (cy >= 270 && cy <= 326 && cx >= 375 && cx <= 905) {
-        if (cx < 550) this.selectDifficulty('easy');
-        else if (cx < 728) this.selectDifficulty('normal');
+      // 1. Big 3-Button Difficulty Picker Bar (x: 295..985, y: 198..272)
+      if (cy >= 198 && cy <= 272 && cx >= 295 && cx <= 985) {
+        if (cx < 525) this.selectDifficulty('easy');
+        else if (cx < 755) this.selectDifficulty('normal');
         else this.selectDifficulty('hard');
         return;
       }
-      // Right pill = Save Slot Manager!
-      if (cx >= 725 && cx <= 1015 && cy >= 605 && cy <= 685) {
+      // 2. Big Primary Row: [▶ 이어하기] & [✨ 새로 하기] (y: 552..630)
+      const hasSave = G.Data.hasAnySave();
+      if (cy >= 552 && cy <= 630) {
+        if (hasSave) {
+          if (cx >= 260 && cx <= 628) { this.startContinue(); return; }
+          if (cx >= 652 && cx <= 1020) { this.startNewGame(); return; }
+        } else if (cx >= 375 && cx <= 905) {
+          this.startNewGame();
+          return;
+        }
+      }
+      // 3. Big Fullscreen Button: [⛶ 화면 최대화] (x: 410..870, y: 636..702)
+      if (cy >= 636 && cy <= 702 && cx >= 410 && cx <= 870) {
         G.Audio.sfx.uiOk();
-        G.openSaveManager();
+        if (G.toggleFullscreen) G.toggleFullscreen();
         return;
       }
-      G.Audio.sfx.uiOk();
-      if (!G.Data.hasAnySave()) G.Data.saveState(G.state, { slotIdx: 0, silent: true });
-      G.switchScene('village');
     },
     drawMiniGacha(ctx, x, y, t) {
       ctx.save();
@@ -229,34 +254,33 @@ window.DalsuGame = window.DalsuGame || {};
       }
 
       // ---- 4. HERO DALSU CENTER STAGE + 4 WORLD GEMS ORBITING! ----
-      const heroHop = Math.abs(Math.sin(t * 4.2)) * -12;
-      // Soft golden spotlight ring beneath Hero Dalsu
+      const heroHop = Math.abs(Math.sin(t * 4.2)) * -11;
+      // Soft golden spotlight ring beneath Hero Dalsu (cleanly above bottom buttons!)
       ctx.save();
       ctx.fillStyle = 'rgba(254, 240, 138, 0.55)';
-      ctx.beginPath(); ctx.ellipse(640, 582, 86, 22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(640, 526, 84, 20, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
 
       // 4 World Treasure Gems floating in a sparkling semicircle around Hero Dalsu!
       const gems = ['💎', '🌰', '❄️', '🫧'];
       gems.forEach((em, idx) => {
         const ang = Math.PI * 1.15 + (idx / 3) * Math.PI * 0.7;
-        const gx = 640 + Math.cos(ang) * 148;
-        const gy = 505 + Math.sin(ang) * 86 + Math.sin(t * 4 + idx * 1.4) * 6;
+        const gx = 640 + Math.cos(ang) * 144;
+        const gy = 456 + Math.sin(ang) * 80 + Math.sin(t * 4 + idx * 1.4) * 6;
         ctx.save();
         ctx.fillStyle = 'rgba(255, 253, 247, 0.92)'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(gx, gy, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.beginPath(); ctx.arc(gx, gy, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.font = '23px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(em, gx, gy + 1);
         ctx.restore();
       });
 
-      G.Art.drawDalsu(ctx, 640, 578 + heroHop, { time: t, scale: 1.72, facing: 1, expression: 'cheer' });
+      G.Art.drawDalsu(ctx, 640, 522 + heroHop, { time: t, scale: 1.62, facing: 1, expression: 'cheer' });
 
-      // ---- 5. GRAND STORYBOOK TITLE LOGO & EXCITING FEATURE BADGES ----
+      // ---- 5. CLEAN STORYBOOK TITLE LOGO + BIG DIFFICULTY PICKER ----
       ctx.save();
       ctx.textAlign = 'center';
-      const titleY = 166 + Math.sin(t * 2.6) * 5;
-      // Twinkling stars flanking the title!
+      const titleY = 132 + Math.sin(t * 2.6) * 4;
       G.Art.drawStar(ctx, 378, titleY - 26, 5, 18, 8, '#fef08a', '#d97706');
       G.Art.drawStar(ctx, 902, titleY - 26, 5, 18, 8, '#fef08a', '#d97706');
 
@@ -274,91 +298,115 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = tg;
       ctx.fillText('달수의 모험', 640, titleY);
 
-      // Subtitle ribbon
-      ctx.font = '900 22px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+      ctx.font = '900 21px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
       ctx.fillStyle = '#1e293b';
-      ctx.fillText('✨ 지아가 구상하고 함께 만든 4세계 보물찾기 대모험 ✨', 640, 214);
+      ctx.fillText('✨ 지아가 만든 보물찾기 대모험 ✨', 640, 178);
 
-      // 4 Exciting Game Highlight Pills (clean single row, zero overlap!)
-      const badges = [
-        { x: 325, text: '🗺️ 동굴·산·얼음·바다', bg: '#e0f2fe', col: '#0369a1' },
-        { x: 545, text: '🎁 대형 뽑기·보물공방', bg: '#fef3c7', col: '#b45309' },
-        { x: 755, text: '🏕️ 별빛 모닥불 캠핑', bg: '#fce7f3', col: '#be185d' },
-        { x: 965, text: '🏡 집·옷·요리·병원', bg: '#dcfce7', col: '#166534' }
-      ];
-      badges.forEach((b) => {
-        ctx.fillStyle = b.bg; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.8;
-        G.Art.drawRoundedRect(ctx, b.x - 98, 226, 196, 34, 17); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = b.col; ctx.font = '900 14.5px "Malgun Gothic", sans-serif';
-        ctx.fillText(b.text, b.x, 248);
-      });
-
-      // ---- 5.5 EASY 1-TAP DIFFICULTY PICKER BAR RIGHT ON MAIN SCREEN! ----
+      // Big, chunky 3-button Difficulty Selector (y = 202..268)
       const curDiff = (G.state && G.state.difficulty) || 'normal';
       const diffBtns = [
-        { id: 'easy', x: 382, w: 168, label: '🌱 쉬움 (어린이)', activeBg: '#22c55e', activeBd: '#14532d' },
-        { id: 'normal', x: 558, w: 164, label: '⭐ 보통 (기본)', activeBg: '#3b82f6', activeBd: '#1e3a8a' },
-        { id: 'hard', x: 730, w: 168, label: '🔥 도전 (고수)', activeBg: '#ef4444', activeBd: '#7f1d1d' }
+        { id: 'easy', x: 308, w: 214, label: '🌱 쉬움 (어린이)', activeBg: '#22c55e', activeBd: '#14532d' },
+        { id: 'normal', x: 533, w: 214, label: '⭐ 보통', activeBg: '#3b82f6', activeBd: '#1e3a8a' },
+        { id: 'hard', x: 758, w: 214, label: '🔥 도전', activeBg: '#ef4444', activeBd: '#7f1d1d' }
       ];
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 253, 247, 0.88)';
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
-      G.Art.drawRoundedRect(ctx, 372, 270, 536, 52, 26); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.92)';
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 3.5;
+      G.Art.drawRoundedRect(ctx, 296, 202, 688, 66, 33); ctx.fill(); ctx.stroke();
       diffBtns.forEach((db) => {
         const isAct = db.id === curDiff;
         ctx.fillStyle = isAct ? db.activeBg : '#f8fafc';
         ctx.strokeStyle = isAct ? db.activeBd : '#cbd5e1';
-        ctx.lineWidth = isAct ? 3.5 : 2;
-        G.Art.drawRoundedRect(ctx, db.x, 276, db.w, 40, 20); ctx.fill(); ctx.stroke();
+        ctx.lineWidth = isAct ? 3.5 : 2.2;
+        G.Art.drawRoundedRect(ctx, db.x, 211, db.w, 48, 24); ctx.fill(); ctx.stroke();
         ctx.fillStyle = isAct ? '#ffffff' : '#334155';
-        ctx.font = '900 15px "Malgun Gothic", sans-serif';
-        ctx.fillText(isAct ? `✓ ${db.label}` : db.label, db.x + db.w / 2, 301);
+        ctx.font = '900 18.5px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+        ctx.fillText(isAct ? `✓ ${db.label}` : db.label, db.x + db.w / 2, 242);
       });
       ctx.restore();
 
-      // ---- 6. PULSING START / CONTINUE CTA & SAVE SLOT BUTTON ----
-      const pulse = 1 + Math.sin(t * 5) * 0.035;
+      // ---- 6. ULTRA-CLEAN BIG ACTION BUTTONS: [▶ 이어하기] · [✨ 새로 하기] · [⛶ 화면 최대화] ----
+      const pulse = 1 + Math.sin(t * 5) * 0.025;
       const hasSave = G.Data.hasAnySave();
-      const slotLabel = (G.state && G.state.slotName) ? G.state.slotName : '달수 1';
-      const startText = hasSave ? `▶ 이어하기 (${slotLabel})` : '▶ 모험 시작하기!';
 
-      ctx.save();
-      ctx.translate(505, 646);
-      ctx.scale(pulse, pulse);
-      ctx.fillStyle = '#fb7185';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 4.5;
-      G.Art.drawRoundedRect(ctx, -185, -34, 370, 68, 34);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '900 25px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-      ctx.fillText(`${startText} (✕)`, 0, 9);
-      ctx.restore();
+      if (hasSave) {
+        // Left Big Button: ▶ 이어하기
+        ctx.save();
+        ctx.translate(445, 591);
+        ctx.scale(pulse, pulse);
+        const contGrad = ctx.createLinearGradient(0, -34, 0, 34);
+        contGrad.addColorStop(0, '#fb7185');
+        contGrad.addColorStop(1, '#ec4899');
+        ctx.fillStyle = contGrad;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 4.5;
+        G.Art.drawRoundedRect(ctx, -180, -34, 360, 68, 34);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 28px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+        ctx.fillText('▶ 이어하기', 0, 10);
+        ctx.restore();
 
+        // Right Big Button: ✨ 새로 하기
+        ctx.save();
+        ctx.translate(835, 591);
+        const newGrad = ctx.createLinearGradient(0, -34, 0, 34);
+        newGrad.addColorStop(0, '#38bdf8');
+        newGrad.addColorStop(1, '#0284c7');
+        ctx.fillStyle = newGrad;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 4.5;
+        G.Art.drawRoundedRect(ctx, -180, -34, 360, 68, 34);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 28px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+        ctx.fillText('✨ 새로 하기', 0, 10);
+        ctx.restore();
+      } else {
+        // First time: Single Extra-Big Button: ✨ 새로 시작하기!
+        ctx.save();
+        ctx.translate(640, 591);
+        ctx.scale(pulse, pulse);
+        const startGrad = ctx.createLinearGradient(0, -35, 0, 35);
+        startGrad.addColorStop(0, '#fb7185');
+        startGrad.addColorStop(1, '#ec4899');
+        ctx.fillStyle = startGrad;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 4.5;
+        G.Art.drawRoundedRect(ctx, -260, -35, 520, 70, 35);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 30px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+        ctx.fillText('✨ 새로 시작하기!', 0, 11);
+        ctx.restore();
+      }
+
+      // Row 2: Big Prominent Fullscreen Button [⛶ 화면 최대화] (with iPhone Guide Popup on iOS!)
+      const isFs = G.isFullscreenActive && G.isFullscreenActive();
       ctx.save();
-      ctx.translate(870, 646);
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#334155';
+      ctx.translate(640, 668);
+      ctx.fillStyle = isFs ? '#10b981' : '#fde047';
+      ctx.strokeStyle = isFs ? '#065f46' : '#92400e';
       ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, -140, -32, 280, 64, 32);
+      G.Art.drawRoundedRect(ctx, -220, -28, 440, 56, 28);
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#1e293b';
+      ctx.fillStyle = isFs ? '#ffffff' : '#78350f';
       ctx.font = '900 22px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-      ctx.fillText('💾 저장 불러오기 (△)', 0, 8);
+      ctx.fillText(isFs ? '✅ 전체화면으로 즐기는 중!' : '⛶ 화면 최대화 (꽉 찬 화면!)', 0, 8);
       ctx.restore();
 
-      // Official Release Version Pill Badge on Main Title Screen (bottom-right!)
-      const verStr = `v${(G.Data && G.Data.APP_VERSION) || '1.0'}`;
+      // Quiet tiny version tag in far bottom-right corner
+      const verStr = `v${(G.Data && G.Data.APP_VERSION) || '1.3'}`;
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 253, 247, 0.92)';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 3;
-      G.Art.drawRoundedRect(ctx, 1146, 656, 112, 38, 19);
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.78)';
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.5)';
+      ctx.lineWidth = 2;
+      G.Art.drawRoundedRect(ctx, 1184, 676, 80, 30, 15);
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#be185d';
-      ctx.font = '900 17px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '900 13.5px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`✨ ${verStr}`, 1202, 681);
+      ctx.fillText(verStr, 1224, 696);
       ctx.restore();
 
       ctx.restore();

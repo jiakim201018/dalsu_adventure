@@ -15,6 +15,9 @@ window.DalsuGame = window.DalsuGame || {};
   let settingsModalOpen = false;
   let pauseModalOpen = false;
   let defeatAdviceOpen = false;
+  let iosFsModalOpen = false;
+  let newGameModalOpen = false;
+  let touchControlsPref = false;
   let localDevMode = false;
 
   G.stageFailCounts = {};
@@ -59,11 +62,17 @@ window.DalsuGame = window.DalsuGame || {};
     const leftHud = document.getElementById('hud-top-left');
     const rightHud = document.getElementById('hud-top-right');
     const pauseBtn = document.getElementById('btn-pause');
-    const hideLeft = sceneName === 'title' || sceneName === 'ending';
+    const touchEl = document.getElementById('touch-controls');
+    const isMenuOnlyScene = sceneName === 'title' || sceneName === 'ending';
+    const hideLeft = isMenuOnlyScene;
     const hideRight = sceneName === 'ending';
     if (leftHud) leftHud.classList.toggle('hud-hidden', hideLeft);
     if (rightHud) rightHud.classList.toggle('hud-hidden', hideRight);
     if (pauseBtn) pauseBtn.classList.toggle('hidden', !isAdventureScene(sceneName));
+    if (touchEl) {
+      // Never show virtual joystick / touch buttons on Title or Ending screens!
+      touchEl.classList.toggle('hidden', isMenuOnlyScene || !touchControlsPref);
+    }
   }
 
   function updateHUD() {
@@ -196,6 +205,8 @@ window.DalsuGame = window.DalsuGame || {};
     closeSettingsModal(true);
     closePauseModal(true);
     closeDefeatAdviceModal(true);
+    closeIosFullscreenModal(true);
+    closeNewGameModal(true);
     if (G.SaveUI) {
       G.SaveUI.open(() => restoreSceneOverlay());
     }
@@ -357,25 +368,203 @@ window.DalsuGame = window.DalsuGame || {};
 
   G.handleAdventureDefeat = handleAdventureDefeat;
 
+  function isIOSDevice() {
+    const ua = (navigator && navigator.userAgent) || '';
+    const plat = (navigator && navigator.platform) || '';
+    return /iPhone|iPod|iPad/i.test(ua) || (plat === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+  }
+
+  function isFullscreenActive() {
+    const isStandalone = window.navigator.standalone === true ||
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    return isStandalone || !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  function openIosFullscreenModal() {
+    closePadModal(true);
+    closeSettingsModal(true);
+    closePauseModal(true);
+    closeDefeatAdviceModal(true);
+    closeNewGameModal(true);
+    if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
+    iosFsModalOpen = true;
+    const html = `
+      <div class="ui-card" style="max-width:560px;">
+        <div class="ui-header">
+          <div class="ui-title">🍎 아이폰 화면 최대화 방법!</div>
+          <button class="ui-close-btn" id="ios-fs-close-x" type="button">닫기</button>
+        </div>
+        <div style="padding:16px 20px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;">
+          <div style="background:#f0f9ff;border:2.5px solid #38bdf8;border-radius:16px;padding:12px 14px;font-size:14.5px;font-weight:800;color:#0c4a6e;line-height:1.5;">
+            아이폰 사파리는 버튼 하나로 바로 커지지 않지만, 딱 한 번만 <b>홈 화면에 추가</b>해두면 주소창 없이 <b>화면 가득 꽉 차게</b> 즐길 수 있어요! ✨
+          </div>
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <div style="display:flex;align-items:center;gap:12px;background:#fffbeb;border:2.5px solid #f59e0b;border-radius:15px;padding:10px 13px;">
+              <div style="font-size:28px;flex-shrink:0;">⬆️</div>
+              <div style="font-size:14px;font-weight:800;color:#1e293b;line-height:1.4;">
+                <b style="color:#b45309;">1단계.</b> 사파리 맨 아래(또는 위)의 <b>공유 버튼 [⬆️]</b>을 눌러주세요!
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;background:#fdf2f8;border:2.5px solid #f472b6;border-radius:15px;padding:10px 13px;">
+              <div style="font-size:28px;flex-shrink:0;">➕</div>
+              <div style="font-size:14px;font-weight:800;color:#1e293b;line-height:1.4;">
+                <b style="color:#be185d;">2단계.</b> 메뉴를 살짝 올려 <b>[홈 화면에 추가]</b> → 오른쪽 위 <b>[추가]</b>를 눌러주세요!
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;background:#f0fdf4;border:2.5px solid #22c55e;border-radius:15px;padding:10px 13px;">
+              <div style="font-size:28px;flex-shrink:0;">📱</div>
+              <div style="font-size:14px;font-weight:800;color:#1e293b;line-height:1.4;">
+                <b style="color:#15803d;">3단계.</b> 바탕화면에 생긴 <b>달수의 모험 아이콘</b>을 눌러 열면 진짜 전체화면 완성! 🎉
+              </div>
+            </div>
+          </div>
+          <div style="font-size:12.5px;font-weight:800;color:#64748b;line-height:1.4;">
+            💡 카카오톡이나 다른 앱에서 열었다면, 오른쪽 아래 <b>[Safari로 열기]</b>로 먼저 연 다음 따라해 주세요!
+          </div>
+          <button id="ios-fs-ok" class="shop-cta-btn cta-owned" style="font-size:16px;padding:11px;" type="button">
+            👍 알겠어요! 닫기
+          </button>
+        </div>
+      </div>
+    `;
+    showOverlay(html);
+    document.getElementById('ios-fs-close-x').onclick = () => { G.Audio.sfx.uiBack(); closeIosFullscreenModal(); };
+    document.getElementById('ios-fs-ok').onclick = () => { G.Audio.sfx.uiOk(); closeIosFullscreenModal(); };
+  }
+
+  function closeIosFullscreenModal(silent = false) {
+    if (!iosFsModalOpen) return;
+    iosFsModalOpen = false;
+    hideOverlay();
+    if (!silent) restoreSceneOverlay();
+  }
+
+  function openNewGameModal() {
+    closePadModal(true);
+    closeSettingsModal(true);
+    closePauseModal(true);
+    closeDefeatAdviceModal(true);
+    closeIosFullscreenModal(true);
+    if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
+    newGameModalOpen = true;
+    const slots = G.Data.getAllSlots();
+    const curDiff = (G.state && G.state.difficulty) || 'normal';
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const rowsHtml = slots.map((sl, i) => {
+      if (!sl) {
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f0fdf4;border:2.5px solid #22c55e;border-radius:16px;padding:11px 14px;">
+            <div>
+              <div style="font-size:15.5px;font-weight:900;color:#166534;">✨ ${i + 1}번 칸 (비어 있음)</div>
+              <div style="font-size:12.5px;font-weight:800;color:#475569;">기존 기록을 지우지 않고 여기서 바로 새로 시작해요!</div>
+            </div>
+            <button class="shop-cta-btn cta-owned newgame-start-btn" data-slot="${i}" data-empty="1" style="width:auto;padding:9px 16px;font-size:14px;white-space:nowrap;" type="button">
+              ✨ 새로 시작!
+            </button>
+          </div>
+        `;
+      }
+      const cleared = (sl.adventure && Array.isArray(sl.adventure.clearedStages)) ? sl.adventure.clearedStages.length : 0;
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fffbeb;border:2.5px solid #f59e0b;border-radius:16px;padding:11px 14px;">
+          <div style="min-width:0;">
+            <div style="font-size:15px;font-weight:900;color:#1e293b;">📖 ${i + 1}번 칸 · ${esc(sl.slotName || `달수 ${i + 1}`)}</div>
+            <div style="font-size:12px;font-weight:800;color:#64748b;">🪙 ${sl.money}원 · 모험 ${cleared}/8 완료</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button class="ui-tab newgame-cont-btn" data-slot="${i}" style="font-size:12.5px;padding:7px 11px;" type="button">▶ 이어하기</button>
+            <button class="ui-close-btn newgame-start-btn" data-slot="${i}" data-empty="0" style="font-size:12.5px;padding:7px 11px;" type="button">🔄 새로 시작</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const html = `
+      <div class="ui-card" style="max-width:580px;">
+        <div class="ui-header">
+          <div class="ui-title">✨ 새로 하기 — 어느 칸에서 시작할까요?</div>
+          <button class="ui-close-btn" id="newgame-close" type="button">닫기</button>
+        </div>
+        <div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;">
+          ${rowsHtml}
+          <div style="display:flex;justify-content:flex-end;padding-top:4px;">
+            <button id="newgame-open-save" class="ui-tab" style="font-size:13px;" type="button">💾 저장 관리 열기</button>
+          </div>
+        </div>
+      </div>
+    `;
+    showOverlay(html);
+
+    document.getElementById('newgame-close').onclick = () => { G.Audio.sfx.uiBack(); closeNewGameModal(); };
+    document.getElementById('newgame-open-save').onclick = () => { G.Audio.sfx.uiOk(); closeNewGameModal(true); openSaveManager(); };
+    document.querySelectorAll('.newgame-cont-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.slot);
+        G.state = G.Data.loadState(idx);
+        G.state.difficulty = curDiff;
+        G.Data.saveState(G.state, { slotIdx: idx, silent: true });
+        updateHUD();
+        G.Audio.sfx.uiOk();
+        closeNewGameModal(true);
+        switchScene('village');
+      };
+    });
+    document.querySelectorAll('.newgame-start-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.slot);
+        const isEmpty = btn.dataset.empty === '1';
+        if (!isEmpty) {
+          const existing = G.Data.getAllSlots()[idx];
+          const label = existing ? existing.slotName : `달수 ${idx + 1}`;
+          if (!window.confirm(`'${label}'의 기록을 지우고 처음부터 새로 시작할까요?`)) return;
+        }
+        const defaultName = `달수 ${idx + 1}`;
+        const fresh = G.Data.createDefaultState(defaultName);
+        fresh.difficulty = curDiff;
+        G.state = fresh;
+        G.Data.saveState(G.state, { slotIdx: idx, manual: true });
+        updateHUD();
+        G.Audio.sfx.buy();
+        closeNewGameModal(true);
+        switchScene('village');
+        toast(`✨ '${defaultName}'의 새 모험이 시작되었어요!`);
+      };
+    });
+  }
+
+  function closeNewGameModal(silent = false) {
+    if (!newGameModalOpen) return;
+    newGameModalOpen = false;
+    hideOverlay();
+    if (!silent) restoreSceneOverlay();
+  }
+
   function toggleFullscreen() {
     const el = document.documentElement;
-    const isIOS = /iPhone|iPod|iPad/i.test(navigator.userAgent);
+    const isIOS = isIOSDevice();
     const isStandalone = window.navigator.standalone === true ||
       (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
 
     if (isStandalone) {
-      toast('✨ 이미 전체화면으로 실행 중이에요!');
+      toast('✨ 이미 꽉 찬 전체화면으로 실행 중이에요!');
+      return;
+    }
+    if (isIOS) {
+      openIosFullscreenModal();
       return;
     }
     if (!document.fullscreenElement && !document.webkitFullscreenElement) {
       if (el.requestFullscreen) {
-        el.requestFullscreen().catch(() => {
-          toast('🍎 아이폰 Safari는 [공유 → 홈 화면에 추가]로 실행하면 전체화면이 돼요!', 4200);
+        el.requestFullscreen().then(() => {
+          toast('⛶ 화면 최대화 완료! 시원하게 즐겨보세요! ✨');
+        }).catch(() => {
+          openIosFullscreenModal();
         });
-      } else if (el.webkitRequestFullscreen && !isIOS) {
+      } else if (el.webkitRequestFullscreen) {
         el.webkitRequestFullscreen();
       } else {
-        toast('🍎 아이폰은 Safari [공유 → 홈 화면에 추가]로 열면 전체화면이 돼요!', 4500);
+        openIosFullscreenModal();
       }
     } else if (document.exitFullscreen) {
       document.exitFullscreen().catch(() => {});
@@ -384,25 +573,31 @@ window.DalsuGame = window.DalsuGame || {};
     }
   }
 
+  G.toggleFullscreen = toggleFullscreen;
+  G.isFullscreenActive = isFullscreenActive;
+  G.openIosFullscreenModal = openIosFullscreenModal;
+  G.openNewGameModal = openNewGameModal;
+
   function openSettingsModal() {
     closePadModal(true);
     closePauseModal(true);
     closeDefeatAdviceModal(true);
+    closeIosFullscreenModal(true);
+    closeNewGameModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     settingsModalOpen = true;
     const curDiff = (G.state && G.state.difficulty) || 'normal';
     const soundOn = G.Audio.isEnabled();
-    const touchEl = document.getElementById('touch-controls');
-    const touchShown = touchEl && !touchEl.classList.contains('hidden');
+    const touchShown = touchControlsPref;
     const padConnected = G.Input && G.Input.isGamepadConnected && G.Input.isGamepadConnected();
     const diffList = (G.Data && G.Data.DIFFICULTIES) ? G.Data.DIFFICULTIES : [];
     const inAdv = isAdventureScene(currentSceneName);
-    const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const isFs = isFullscreenActive();
 
     const html = `
       <div class="ui-card" style="max-width:740px;">
         <div class="ui-header">
-          <div class="ui-title">⚙️ 메뉴 & 설정 <span class="shop-count-pill">v${(G.Data && G.Data.APP_VERSION) || '1.2'}</span></div>
+          <div class="ui-title">⚙️ 메뉴 & 설정 <span class="shop-count-pill">v${(G.Data && G.Data.APP_VERSION) || '1.3'}</span></div>
           <button class="ui-close-btn" id="settings-close" type="button">닫기</button>
         </div>
         <div style="padding:14px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;">
@@ -432,7 +627,7 @@ window.DalsuGame = window.DalsuGame || {};
             </button>
             <button id="set-save-btn" class="ui-tab" type="button">💾 저장하기 / 불러오기</button>
             <button id="set-fs-btn" class="ui-tab ${isFs ? 'active' : ''}" type="button">
-              ${isFs ? '⛶ 전체화면 끄기' : '⛶ 전체화면'}
+              ${isFs ? '⛶ 전체화면 끄기' : '⛶ 화면 최대화'}
             </button>
             <button id="set-touch-btn" class="ui-tab ${touchShown ? 'active' : ''}" type="button">
               ${touchShown ? '📱 화면 버튼: 켜짐' : '📱 화면 버튼: 숨김'}
@@ -444,7 +639,7 @@ window.DalsuGame = window.DalsuGame || {};
             ${currentSceneName !== 'title' ? '<button id="set-title-btn" class="ui-tab" style="background:#fef3c7;border-color:#d97706;color:#92400e;" type="button">🏠 처음 화면으로</button>' : ''}
           </div>
           <div style="text-align:right;font-size:12px;font-weight:900;color:#64748b;">
-            🌟 달수의 모험 v${(G.Data && G.Data.APP_VERSION) || '1.2'}
+            🌟 달수의 모험 v${(G.Data && G.Data.APP_VERSION) || '1.3'}
           </div>
         </div>
       </div>
@@ -475,11 +670,12 @@ window.DalsuGame = window.DalsuGame || {};
     };
     document.getElementById('set-fs-btn').onclick = () => {
       G.Audio.sfx.uiOk();
+      closeSettingsModal(true);
       toggleFullscreen();
-      closeSettingsModal();
     };
     document.getElementById('set-touch-btn').onclick = () => {
-      if (touchEl) touchEl.classList.toggle('hidden');
+      touchControlsPref = !touchControlsPref;
+      syncHudVisibility(currentSceneName);
       G.Audio.sfx.uiOk();
       openSettingsModal();
     };
@@ -521,6 +717,8 @@ window.DalsuGame = window.DalsuGame || {};
     closeSettingsModal(true);
     closePauseModal(true);
     closeDefeatAdviceModal(true);
+    closeIosFullscreenModal(true);
+    closeNewGameModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     if (G.Input && G.Input.set360Mode) G.Input.set360Mode(false);
     currentSceneName = name;
@@ -803,16 +1001,14 @@ window.DalsuGame = window.DalsuGame || {};
       };
     }
 
-    // Auto-show touch controls on mobile/tablet touch devices
-    const isTouchDevice = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    if (isTouchDevice && touchEl) {
-      touchEl.classList.remove('hidden');
-    }
+    // Auto-enable touch controls preference on mobile/tablet touch devices (hidden on Title/Ending!)
+    const isTouchDevice = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0);
+    touchControlsPref = !!isTouchDevice;
     if (touchBtn && touchEl) {
       touchBtn.onclick = () => {
-        touchEl.classList.toggle('hidden');
-        const shown = !touchEl.classList.contains('hidden');
-        toast(shown ? '📱 화면 터치 패드 켜짐!' : '📱 화면 터치 패드 숨김!');
+        touchControlsPref = !touchControlsPref;
+        syncHudVisibility(currentSceneName);
+        toast(touchControlsPref ? '📱 화면 버튼 켜짐!' : '📱 화면 버튼 숨김!');
       };
     }
 
@@ -845,6 +1041,8 @@ window.DalsuGame = window.DalsuGame || {};
 
     if (G.Input.justPressed.pause) {
       if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close();
+      else if (iosFsModalOpen) closeIosFullscreenModal();
+      else if (newGameModalOpen) closeNewGameModal();
       else if (defeatAdviceOpen) closeDefeatAdviceModal();
       else if (pauseModalOpen) closePauseModal();
       else if (settingsModalOpen) closeSettingsModal();
@@ -853,7 +1051,7 @@ window.DalsuGame = window.DalsuGame || {};
       else openSettingsModal();
     }
 
-    const modalBlocking = padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || (G.SaveUI && G.SaveUI.isOpen());
+    const modalBlocking = padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || iosFsModalOpen || newGameModalOpen || (G.SaveUI && G.SaveUI.isOpen());
     if (G.SaveUI && G.SaveUI.isOpen()) {
       G.SaveUI.updateInput();
     } else if (!modalBlocking && currentScene) {
@@ -910,7 +1108,7 @@ window.DalsuGame = window.DalsuGame || {};
     // Pointer / tap support on canvas
     canvas.addEventListener('pointerdown', (ev) => {
       G.Audio.unlock();
-      if (padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || (G.SaveUI && G.SaveUI.isOpen())) return;
+      if (padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || iosFsModalOpen || newGameModalOpen || (G.SaveUI && G.SaveUI.isOpen())) return;
       const rect = canvas.getBoundingClientRect();
       const cx = ((ev.clientX - rect.left) / rect.width) * canvas.width;
       const cy = ((ev.clientY - rect.top) / rect.height) * canvas.height;
