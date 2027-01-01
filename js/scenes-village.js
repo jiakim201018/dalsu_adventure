@@ -638,21 +638,26 @@ window.DalsuGame = window.DalsuGame || {};
   };
 
   /* =====================================================================
-   * 3. HOSPITAL SCENE (병원 — Photo #3 with every detail!)
+   * 3. HOSPITAL SCENE (병원 — 깔끔한 3구역 + 익살스러운 치료 연출 + 가림 제로!)
    * ===================================================================== */
   const HospitalScene = {
     time: 0,
     selectedIdx: 0,
-    anim: null, // { treat, timer, duration, healed, startInjury }
+    anim: null, // { treat, timer, duration, healed }
+    ambulanceHonk: 0,
+    teddyCheer: 0,
     particles: [],
     enter() {
       this.time = 0;
       this.selectedIdx = 0;
       this.anim = null;
+      this.ambulanceHonk = 0;
+      this.teddyCheer = 0;
       this.particles = [];
       G.Audio.playBgm('hospital');
       if (G.state.arrivedByAmbulance) {
         G.state.arrivedByAmbulance = false;
+        this.ambulanceHonk = 2.6;
         G.Data.saveState(G.state);
         G.UI.toast('🚑 구급차로 병원에 무사히 도착했어요! 치료를 받아보아요!');
       }
@@ -665,11 +670,10 @@ window.DalsuGame = window.DalsuGame || {};
     },
     getTreatmentsList() {
       const list = G.Data.TREATMENTS.slice();
-      // Kid-friendly safety net: if hurt and short on money, nurse offers free water/care!
       if (G.state.money < 15 && G.state.energy < G.state.maxEnergy) {
         list.unshift({
           id: 'free_water',
-          name: '간호사 선생님의 응원 물',
+          name: '응원 물 (무료)',
           emoji: '💧',
           price: 0,
           heal: 5,
@@ -681,19 +685,24 @@ window.DalsuGame = window.DalsuGame || {};
       return list;
     },
     renderBar() {
+      if (this.anim) {
+        // Hide bottom bar completely during treatment animation so 100% of the funny show is unobstructed!
+        G.UI.hideOverlay();
+        return;
+      }
       const list = this.getTreatmentsList();
       if (this.selectedIdx >= list.length) this.selectedIdx = 0;
       const html = `
-        <div class="ui-card compact-bottom">
+        <div class="ui-card compact-bottom hospital-dock">
           <div class="ui-header">
-            <div class="ui-title">🏥 달수 병원 — 어떤 치료를 받을까요?</div>
+            <div class="ui-title">🏥 달수 병원 — 어떤 치료를 받을까요? <span class="shop-count-pill">구급차·곰돌이 터치해 봐요!</span></div>
             <button class="ui-close-btn" id="hosp-close" type="button">○ 마을로 나가기</button>
           </div>
           <div class="hospital-bar">
             ${list.map((tr, i) => {
               const sel = i === this.selectedIdx ? 'selected' : '';
               const priceLabel = tr.price === 0 ? '무료!' : `${tr.price}원`;
-              const healLabel = tr.heal >= 999 ? '에너지 풀(만피)!' : `에너지 +${tr.heal}`;
+              const healLabel = tr.heal >= 999 ? '만피!' : `+${tr.heal}`;
               return `
                 <button class="treat-card ${sel}" data-idx="${i}" type="button">
                   <div class="item-top">
@@ -701,7 +710,7 @@ window.DalsuGame = window.DalsuGame || {};
                     <span class="item-price">${priceLabel}</span>
                   </div>
                   <div class="item-name">${tr.name}</div>
-                  <div class="item-desc">💚 ${healLabel}</div>
+                  <div class="item-desc">💚 에너지 ${healLabel}</div>
                 </button>
               `;
             }).join('')}
@@ -724,7 +733,7 @@ window.DalsuGame = window.DalsuGame || {};
       const tr = list[this.selectedIdx];
       if (!tr) return;
       if (G.state.energy >= G.state.maxEnergy && tr.id !== 'snack' && tr.id !== 'meal') {
-        G.UI.toast('✨ 달수는 이미 에너지가 풀(만피)이에요! 간식이나 요리는 먹을 수 있어요!');
+        G.UI.toast('✨ 달수는 이미 에너지가 풀(만피)이에요! 간식이나 간호방 요리는 먹을 수 있어요!');
         G.Audio.sfx.uiMove();
         return;
       }
@@ -737,30 +746,54 @@ window.DalsuGame = window.DalsuGame || {};
       G.Data.saveState(G.state);
       G.UI.updateHUD();
 
-      // Trigger themed sound!
       if (tr.id === 'disinfect') G.Audio.sfx.disinfect();
       else if (tr.id === 'snack' || tr.id === 'free_water') G.Audio.sfx.snack();
       else if (tr.id === 'meal') G.Audio.sfx.sizzle();
       else if (tr.id === 'iv') G.Audio.sfx.syringe();
-      else if (tr.id === 'laser') G.Audio.sfx.laser();
+      else if (tr.id === 'laser') {
+        G.Audio.sfx.laser();
+        this.ambulanceHonk = 2.4;
+      }
 
       G.Input.vibrate(140, 0.25, 0.35);
 
       this.anim = {
         treat: tr,
         timer: 0,
-        duration: 2.9,
+        duration: 3.1,
         healed: false
       };
-      this.renderBar();
+      // Hide bottom dock so 100% of the stage & funny animations show cleanly at ANY resolution!
+      G.UI.hideOverlay();
+    },
+    onCanvasClick(cx, cy) {
+      // Tap Ambulance Bay -> Funny siren honk & bounce!
+      if (cx >= 770 && cx <= 1220 && cy >= 72 && cy <= 232) {
+        this.ambulanceHonk = 2.2;
+        G.Audio.sfx.ambulance();
+        this.spawnSparkles(990, 150, 10);
+        return;
+      }
+      // Tap Teddy Friend on Bed #2 -> Teddy waves & cheers!
+      if (Math.hypot(cx - 900, cy - 395) < 95) {
+        this.teddyCheer = 2.2;
+        G.Audio.sfx.jump();
+        this.spawnSparkles(900, 360, 10);
+        return;
+      }
+      // Tap Nurse Kitchen -> Sizzle fun!
+      if (cx >= 65 && cx <= 525 && cy >= 72 && cy <= 232) {
+        G.Audio.sfx.sizzle();
+        this.spawnSparkles(285, 155, 8);
+      }
     },
     spawnSparkles(x, y, count = 14) {
       for (let i = 0; i < count; i++) {
         this.particles.push({
-          x: x + (Math.random() - 0.5) * 90,
-          y: y + (Math.random() - 0.5) * 50,
-          vx: (Math.random() - 0.5) * 80,
-          vy: -40 - Math.random() * 80,
+          x: x + (Math.random() - 0.5) * 110,
+          y: y + (Math.random() - 0.5) * 60,
+          vx: (Math.random() - 0.5) * 90,
+          vy: -45 - Math.random() * 85,
           life: 1.0 + Math.random() * 0.5,
           kind: Math.random() > 0.45 ? 'heart' : 'star'
         });
@@ -768,7 +801,9 @@ window.DalsuGame = window.DalsuGame || {};
     },
     update(dt) {
       this.time += dt;
-      // Update particles
+      if (this.ambulanceHonk > 0) this.ambulanceHonk -= dt;
+      if (this.teddyCheer > 0) this.teddyCheer -= dt;
+
       this.particles.forEach((p) => {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
@@ -778,13 +813,13 @@ window.DalsuGame = window.DalsuGame || {};
 
       if (this.anim) {
         this.anim.timer += dt;
-        if (!this.anim.healed && this.anim.timer >= 1.45) {
+        if (!this.anim.healed && this.anim.timer >= 1.55) {
           this.anim.healed = true;
           const prev = G.state.energy;
           G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + this.anim.treat.heal);
           G.Data.saveState(G.state);
           G.UI.updateHUD();
-          this.spawnSparkles(420, 385, 18);
+          this.spawnSparkles(400, 390, 22);
           G.Audio.sfx.peach();
           if (G.state.energy === G.state.maxEnergy && prev < G.state.maxEnergy) {
             G.UI.toast('✨ 와아! 에너지가 풀(만피)이 되어서 밴드가 싹 사라졌어요!');
@@ -815,267 +850,341 @@ window.DalsuGame = window.DalsuGame || {};
     },
     draw(ctx) {
       const t = this.time;
-      // Cozy bright hospital interior background
-      ctx.fillStyle = '#f0fdf4';
+      // Clean sunny pastel hospital background
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#ecfdf5');
+      bg.addColorStop(0.55, '#f0f9ff');
+      bg.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // Header Banner (Matches Photo #3: "병원 +")
+      // Top Center Signboard ("병원 +")
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, 430, 14, 420, 56, 18);
-      ctx.fill();
-      ctx.stroke();
+      G.Art.drawRoundedRect(ctx, 515, 12, 250, 50, 18);
+      ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#1e293b';
-      ctx.font = '900 32px "Malgun Gothic", sans-serif';
+      ctx.font = '900 28px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('병  원', 605, 52);
+      ctx.fillText('병  원', 615, 47);
       ctx.fillStyle = '#ef4444';
-      ctx.fillRect(686, 26, 11, 32);
-      ctx.fillRect(675, 37, 33, 11);
+      ctx.fillRect(686, 22, 10, 28);
+      ctx.fillRect(677, 31, 28, 10);
 
-      // ---- TOP 2-ROW HOSPITAL ROOMS GRID (Faithful to Jia's Photo #3!) ----
-      const gridX = 80;
-      const gridY = 74;
-      const gridW = 1120;
-      const rowH = 82;
-      const cols = 6;
-      const colW = gridW / cols;
+      // ---- TOP-LEFT ZONE: 🍳 간호방 오픈 키친 & 스낵·소독 코너 (Clean & Spacious!) ----
+      ctx.save();
+      ctx.fillStyle = '#fffbeb';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3.5;
+      G.Art.drawRoundedRect(ctx, 64, 74, 460, 148, 20);
+      ctx.fill(); ctx.stroke();
+      // Header strip
+      ctx.fillStyle = '#fed7aa';
+      G.Art.drawRoundedRect(ctx, 76, 84, 240, 28, 10);
+      ctx.fill();
+      ctx.fillStyle = '#9a3412';
+      ctx.font = '900 14px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🍳 간호방 주방 · 스낵 · 소독 처치', 196, 103);
 
-      const roomsRow1 = [
-        { title: '처치제', icon: '🧴🩹', bg: '#fef3c7' },
-        { title: '소독', icon: '🧼✨', bg: '#e0f2fe' },
-        { title: '음식', icon: '🍲🥗', bg: '#ffedd5' },
-        { title: '수액', icon: '💧🩺', bg: '#ede9fe' },
-        { title: '스낵', icon: '🍪🥨', bg: '#fce7f3' },
-        { title: '레이저', icon: '⚡🌈', bg: '#ecfeff' }
-      ];
-      const roomsRow2 = [
-        { title: '거즈', icon: '🧻', bg: '#f8fafc' },
-        { title: '주차장·구급차', icon: 'ambulance', bg: '#fee2e2' },
-        { title: '냄비·후라이팬', icon: 'pots', bg: '#fef9c3' },
-        { title: '주사', icon: '💉', bg: '#f3e8ff' },
-        { title: '간호방', icon: 'nurse', bg: '#fff1f2' },
-        { title: '주스·물', icon: '🧃💧', bg: '#dbeafe' }
-      ];
+      // Kitchen stove counter with bubbling pot & sizzling frying pan!
+      ctx.fillStyle = '#fde68a';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 2.5;
+      G.Art.drawRoundedRect(ctx, 84, 166, 215, 44, 10);
+      ctx.fill(); ctx.stroke();
+      const cookingNow = this.anim && this.anim.treat.id === 'meal' && this.anim.timer < 1.1;
+      const rattle = cookingNow ? Math.sin(t * 28) * 3 : 0;
+      ctx.font = '32px sans-serif';
+      ctx.fillText('🍲', 140, 160 + rattle);
+      ctx.fillText('🍳', 225, 160 - rattle);
+      if (cookingNow) {
+        ctx.fillStyle = '#f97316';
+        ctx.font = '18px sans-serif';
+        ctx.fillText('🔥🔥', 182, 185);
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.beginPath();
+        ctx.arc(140, 126 - ((t * 36) % 18), 9, 0, Math.PI * 2);
+        ctx.arc(225, 124 - ((t * 42) % 18), 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Snack/Juice & Disinfectant shelf
+      ctx.font = '24px sans-serif';
+      ctx.fillText('🧴🩹  🍪🧃💧', 392, 134);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '800 12px "Malgun Gothic", sans-serif';
+      ctx.fillText('소독·거즈 · 스낵·주스', 392, 158);
+      // Nurse waiting in station when idle!
+      if (!this.anim) {
+        G.Art.drawNurse(ctx, 466, 198, t, { scale: 0.72 });
+      } else {
+        ctx.fillStyle = '#059669';
+        ctx.font = '900 14px "Malgun Gothic", sans-serif';
+        ctx.fillText('간호사 출동! 💨', 420, 198);
+      }
+      ctx.restore();
 
-      [roomsRow1, roomsRow2].forEach((row, rIdx) => {
-        row.forEach((rm, cIdx) => {
-          const rx = gridX + cIdx * colW;
-          const ry = gridY + rIdx * rowH;
-          ctx.fillStyle = rm.bg;
-          ctx.strokeStyle = '#475569';
-          ctx.lineWidth = 3;
-          ctx.fillRect(rx, ry, colW, rowH);
-          ctx.strokeRect(rx, ry, colW, rowH);
+      // ---- TOP-RIGHT ZONE: 🚑 구급차 주차장 & ⚡ 레이저 장치 (Interactive!) ----
+      ctx.save();
+      ctx.fillStyle = '#fff1f2';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3.5;
+      G.Art.drawRoundedRect(ctx, 756, 74, 460, 148, 20);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fecdd3';
+      G.Art.drawRoundedRect(ctx, 770, 84, 240, 28, 10);
+      ctx.fill();
+      ctx.fillStyle = '#9f1239';
+      ctx.font = '900 14px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🚑 구급차 주차장 · ⚡ 힐링 레이저', 890, 103);
 
-          // Room title label
-          ctx.fillStyle = '#334155';
-          ctx.font = '900 15px "Malgun Gothic", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(rm.title, rx + colW / 2, ry + 22);
-
-          if (rm.icon === 'ambulance') {
-            G.Art.drawAmbulance(ctx, rx + colW / 2, ry + 70, t, 0.52, true);
-          } else if (rm.icon === 'pots') {
-            // Boiling pot & sizzling frying pan!
-            const steam = Math.sin(t * 7) * 4;
-            ctx.font = '26px sans-serif';
-            ctx.fillText('🍲  🍳', rx + colW / 2, ry + 60);
-            if (this.anim && this.anim.treat.id === 'meal' && this.anim.timer < 1.2) {
-              ctx.fillStyle = 'rgba(255,255,255,0.85)';
-              ctx.beginPath();
-              ctx.arc(rx + colW / 2 - 14, ry + 34 + steam, 8, 0, Math.PI * 2);
-              ctx.arc(rx + colW / 2 + 16, ry + 30 - steam, 9, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          } else if (rm.icon === 'nurse') {
-            if (!this.anim) {
-              G.Art.drawNurse(ctx, rx + colW / 2, ry + 58, t, { scale: 0.6 });
-            } else {
-              ctx.fillStyle = '#94a3b8';
-              ctx.font = '700 13px "Malgun Gothic", sans-serif';
-              ctx.fillText('치료 중~ 💨', rx + colW / 2, ry + 54);
-            }
-          } else {
-            ctx.font = '28px sans-serif';
-            ctx.fillText(rm.icon, rx + colW / 2, ry + 60);
-          }
+      // Garage driveway floor
+      ctx.fillStyle = '#e2e8f0';
+      G.Art.drawRoundedRect(ctx, 776, 178, 265, 32, 8);
+      ctx.fill();
+      const ambSiren = this.ambulanceHonk > 0 || G.Data.getInjuryLevel(G.state) >= 3;
+      const ambHop = this.ambulanceHonk > 0 ? Math.abs(Math.sin(t * 14)) * -10 : 0;
+      G.Art.drawAmbulance(ctx, 908, 196 + ambHop, t, 0.96, ambSiren);
+      if (this.ambulanceHonk > 0) {
+        G.Art.drawSpeechBubble(ctx, 908, 118, '삐뽀삐뽀~ 달수 힘내!! 🚑✨', {
+          bg: '#fef08a', border: '#ef4444', color: '#991b1b', fontSize: 14
         });
-      });
+      }
 
-      // ---- WARD FLOOR WITH 2 HOSPITAL BEDS (병상 침대 2개 — Photo #3!) ----
+      // Laser Power Console on far right
+      ctx.fillStyle = '#ecfeff';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 2.5;
+      G.Art.drawRoundedRect(ctx, 1062, 108, 136, 98, 14);
+      ctx.fill(); ctx.stroke();
+      ctx.font = '34px sans-serif';
+      ctx.fillText(this.anim && this.anim.treat.id === 'laser' ? '🌈⚡' : '⚡✨', 1130, 158);
+      ctx.fillStyle = '#0369a1';
+      ctx.font = '900 13px "Malgun Gothic", sans-serif';
+      ctx.fillText('무지개 레이저', 1130, 190);
+      ctx.restore();
+
+      // ---- MAIN SPACIOUS WARD STAGE (병상 침대 2개 — y = 236..525, NEVER covered!) ----
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3.5;
+      G.Art.drawRoundedRect(ctx, 64, 236, 1152, 286, 24);
+      ctx.fill(); ctx.stroke();
+      // Cozy soft pastel floor band
       ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(80, 242, 1120, 232);
-      ctx.strokeStyle = '#475569';
+      ctx.fillRect(68, 434, 1144, 84);
+      // Soft divider curtain between the 2 beds
+      ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 3;
-      ctx.strokeRect(80, 242, 1120, 232);
-      // Dividing curtain between 2 beds (just like the vertical line in Photo #3!)
       ctx.setLineDash([8, 6]);
-      ctx.beginPath();
-      ctx.moveTo(640, 242);
-      ctx.lineTo(640, 474);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(665, 244); ctx.lineTo(665, 514); ctx.stroke();
       ctx.setLineDash([]);
 
-      // Draw Bed 1 (Dalsu's bed!) & Bed 2 (Cozy teddy friend bed)
+      // Overhead Rainbow Laser Pod mounted above Bed #1!
+      ctx.save();
+      ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3;
+      G.Art.drawRoundedRect(ctx, 355, 236, 90, 26, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = (this.anim && this.anim.treat.id === 'laser') ? '#fde047' : '#bae6fd';
+      ctx.beginPath(); ctx.arc(400, 262, 12, 0, Math.PI); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // Draw 2 Spacious Hospital Beds!
       [
-        { bx: 360, label: '1번 달수 침대' },
-        { bx: 920, label: '2번 휴식 침대' }
+        { bx: 400, label: '1번 달수 침대' },
+        { bx: 925, label: '2번 곰돌이 침대' }
       ].forEach(({ bx, label }) => {
         ctx.save();
-        ctx.translate(bx, 396);
+        ctx.translate(bx, 434);
         ctx.strokeStyle = '#334155';
         ctx.lineWidth = 3.5;
-        // Bed headboard
         ctx.fillStyle = '#bae6fd';
-        G.Art.drawRoundedRect(ctx, -140, -68, 22, 85, 6);
-        ctx.fill(); ctx.stroke();
-        // Mattress
+        G.Art.drawRoundedRect(ctx, -148, -72, 24, 90, 7); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#ffffff';
-        G.Art.drawRoundedRect(ctx, -120, -24, 240, 42, 10);
-        ctx.fill(); ctx.stroke();
-        // Cute pastel blanket
+        G.Art.drawRoundedRect(ctx, -126, -26, 252, 46, 12); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#fbcfe8';
-        G.Art.drawRoundedRect(ctx, -40, -26, 158, 44, 10);
-        ctx.fill(); ctx.stroke();
-        // Pillow
+        G.Art.drawRoundedRect(ctx, -40, -28, 166, 48, 12); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#fef3c7';
-        G.Art.drawRoundedRect(ctx, -112, -38, 60, 22, 10);
-        ctx.fill(); ctx.stroke();
-        // Bed legs
+        G.Art.drawRoundedRect(ctx, -118, -42, 64, 24, 10); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#64748b';
-        ctx.fillRect(-130, 18, 12, 24);
-        ctx.fillRect(108, 18, 12, 24);
+        ctx.fillRect(-138, 20, 12, 26);
+        ctx.fillRect(114, 20, 12, 26);
         ctx.fillStyle = '#475569';
-        ctx.font = '800 15px "Malgun Gothic", sans-serif';
+        ctx.font = '900 15px "Malgun Gothic", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(label, 0, 58);
+        ctx.fillText(label, 0, 66);
         ctx.restore();
       });
 
-      // Cute teddy bear resting in Bed 2!
+      // ---- EXPRESSIVE TEDDY FRIEND ON BED #2 (Reacts Comically to Every Treatment!) ----
+      const activeId = this.anim ? this.anim.treat.id : null;
+      const animT = this.anim ? this.anim.timer : 0;
       ctx.save();
-      ctx.translate(875, 368);
-      ctx.font = '46px sans-serif';
+      const teddyHop = (this.teddyCheer > 0 || (this.anim && animT > 1.55)) ? Math.abs(Math.sin(t * 10)) * -14 : 0;
+      const teddyShiver = (activeId === 'iv' && animT < 1.5) ? Math.sin(t * 36) * 4 : 0;
+      ctx.translate(888 + teddyShiver, 404 + teddyHop);
+      ctx.font = '56px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('🧸', 0, 0);
-      ctx.fillStyle = '#64748b';
-      ctx.font = '700 14px "Malgun Gothic", sans-serif';
-      ctx.fillText('zzZ', 34, -26 + Math.sin(t * 3) * 4);
+      if (activeId === 'laser') {
+        // Cool sunglasses watching the rainbow laser show!
+        ctx.font = '26px sans-serif';
+        ctx.fillText('😎', 2, -22);
+        G.Art.drawSpeechBubble(ctx, 25, -62, '우와 무지개 레이저 쇼!! 😎✨', {
+          bg: '#ecfeff', border: '#0284c7', color: '#0369a1', fontSize: 15
+        });
+      } else if (activeId === 'iv' && animT < 1.5) {
+        G.Art.drawSpeechBubble(ctx, 25, -62, '으악 왕주사기다!! 난 눈 가릴래 🫣', {
+          bg: '#fff1f2', border: '#e11d48', color: '#9f1239', fontSize: 15
+        });
+      } else if (activeId === 'meal') {
+        G.Art.drawSpeechBubble(ctx, 25, -62, '우와 요리 냄새 최고!! 나도 한 입! 😋', {
+          bg: '#fef3c7', border: '#d97706', color: '#92400e', fontSize: 15
+        });
+      } else if (this.teddyCheer > 0 || (this.anim && animT >= 1.55)) {
+        G.Art.drawSpeechBubble(ctx, 25, -62, '달수야 최고!! 완전 씩씩해!! 💖', {
+          bg: '#fff1f2', border: '#ec4899', color: '#be185d', fontSize: 15
+        });
+      } else {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '800 15px "Malgun Gothic", sans-serif';
+        ctx.fillText('zzZ', 38, -28 + Math.sin(t * 3) * 4);
+      }
       ctx.restore();
 
-      // Determine Dalsu's expression during treatment!
+      // ---- DALSU & NURSE COMIC TREATMENT PERFORMANCE! ----
       let dalsuExpr = G.Data.getInjuryLevel(G.state) > 0 ? 'bed' : 'happy';
       let dalsuFloatY = 0;
-      let nurseX = 540;
-      let nurseY = 378;
+      let dalsuShakeX = 0;
+      let dalsuRot = 0;
+      let nurseX = 575;
+      let nurseY = 412;
       let nurseProp = null;
 
       if (this.anim) {
         const at = this.anim.timer;
         const tid = this.anim.treat.id;
         if (tid === 'disinfect') {
-          dalsuExpr = at < 1.3 ? 'hurt' : 'excited';
+          dalsuExpr = at < 1.35 ? 'hurt' : 'cheer';
+          if (at < 1.35) {
+            dalsuFloatY = -Math.abs(Math.sin(at * 14)) * 18;
+            dalsuShakeX = Math.sin(at * 34) * 5;
+          }
         } else if (tid === 'snack' || tid === 'free_water') {
-          dalsuExpr = at < 1.8 ? 'eating' : 'excited';
+          dalsuExpr = at < 1.9 ? 'eating' : 'cheer';
           nurseProp = 'snack';
         } else if (tid === 'meal') {
-          dalsuExpr = at < 0.9 ? 'happy' : at < 2.0 ? 'eating' : 'excited';
+          dalsuExpr = at < 0.95 ? 'excited' : at < 2.1 ? 'eating' : 'cheer';
           nurseProp = 'pan';
-          if (at < 0.9) {
-            nurseX = 540 + (1 - at / 0.9) * 180;
+          if (at < 0.95) {
+            // Nurse sprints from kitchen carrying steaming frying pan!
+            const p = at / 0.95;
+            nurseX = 280 + (575 - 280) * p;
+            nurseY = 215 + (412 - 215) * p;
           }
         } else if (tid === 'iv') {
-          dalsuExpr = at < 1.35 ? 'scared' : 'cheer';
           nurseProp = 'syringe';
+          if (at < 1.45) {
+            // Hilarious panic jump seeing giant cartoon syringe!
+            dalsuExpr = 'scared';
+            dalsuFloatY = -36 - Math.abs(Math.sin(at * 16)) * 22;
+            dalsuShakeX = Math.sin(at * 40) * 6;
+          } else {
+            dalsuExpr = 'cheer';
+            dalsuFloatY = -Math.abs(Math.sin((at - 1.45) * 10)) * 14;
+          }
         } else if (tid === 'laser') {
-          dalsuExpr = at < 1.5 ? 'excited' : 'cheer';
-          dalsuFloatY = Math.sin(at * 6) * -12 - 8;
+          // Weightless spinning rainbow disco heal!
+          dalsuExpr = at < 1.6 ? 'excited' : 'cheer';
+          dalsuFloatY = -34 + Math.sin(at * 6) * -16;
+          if (at < 2.0) dalsuRot = Math.sin(at * 5) * 0.28;
         }
       }
 
-      // Draw Dalsu sitting/resting on Bed #1 (keeps cave bandages!)
-      G.Art.drawDalsu(ctx, 360, 384 + dalsuFloatY, {
-        time: t,
-        scale: 1.28,
-        facing: 1,
-        expression: dalsuExpr,
-        noShadow: true
-      });
+      // Rainbow Laser Beam shining down from overhead Laser Pod onto Dalsu!
+      if (this.anim && this.anim.treat.id === 'laser' && this.anim.timer < 2.2) {
+        ctx.save();
+        const grad = ctx.createLinearGradient(400, 260, 400, 445);
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0.78)');
+        grad.addColorStop(0.45, 'rgba(244, 114, 182, 0.65)');
+        grad.addColorStop(1, 'rgba(250, 204, 21, 0.78)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(372, 262); ctx.lineTo(428, 262);
+        ctx.lineTo(495, 445); ctx.lineTo(305, 445);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
 
-      // Treatment visual effects & Nurse!
+      // IV Drip Stand next to Bed #1
+      if (this.anim && this.anim.treat.id === 'iv') {
+        ctx.save();
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(230, 465); ctx.lineTo(230, 300); ctx.lineTo(266, 300); ctx.stroke();
+        ctx.fillStyle = '#bae6fd'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2.5;
+        G.Art.drawRoundedRect(ctx, 250, 306, 32, 46, 8); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw Dalsu on Bed #1!
+      ctx.save();
+      ctx.translate(400 + dalsuShakeX, 418 + dalsuFloatY);
+      ctx.rotate(dalsuRot);
+      G.Art.drawDalsu(ctx, 0, 0, {
+        time: t, scale: 1.42, facing: 1, expression: dalsuExpr, noShadow: true
+      });
+      ctx.restore();
+
+      // Treatment visual effects & Expressive Nurse!
       if (this.anim) {
         const at = this.anim.timer;
         const tr = this.anim.treat;
+        G.Art.drawNurse(ctx, nurseX, nurseY, t, { scale: 1.15, prop: nurseProp });
 
-        // Laser rainbow beam from top-right Laser room!
-        if (tr.id === 'laser' && at < 2.0) {
+        // Giant comical cartoon syringe / disinfectant spray puff!
+        if (tr.id === 'iv' && at < 1.55) {
           ctx.save();
-          const grad = ctx.createLinearGradient(1105, 148, 360, 360);
-          grad.addColorStop(0, 'rgba(56, 189, 248, 0.72)');
-          grad.addColorStop(0.5, 'rgba(244, 114, 182, 0.62)');
-          grad.addColorStop(1, 'rgba(250, 204, 21, 0.75)');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.moveTo(1090, 148);
-          ctx.lineTo(1120, 148);
-          ctx.lineTo(425, 390);
-          ctx.lineTo(295, 390);
-          ctx.closePath();
-          ctx.fill();
+          ctx.font = '46px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('💉', nurseX - 42, nurseY - 12 + Math.sin(t * 16) * 5);
+          ctx.restore();
+        } else if (tr.id === 'disinfect' && at < 1.35) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.85)';
+          for (let i = 0; i < 6; i++) {
+            const p = (at * 3 + i * 0.2) % 1;
+            ctx.beginPath(); ctx.arc(470 - p * 65, 368 + Math.sin(i * 2) * 20, 7 * (1 - p * 0.5), 0, Math.PI * 2); ctx.fill();
+          }
           ctx.restore();
         }
 
-        // IV drip stand next to bed for iv treatment!
-        if (tr.id === 'iv') {
-          ctx.save();
-          ctx.strokeStyle = '#64748b';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(245, 428); ctx.lineTo(245, 285);
-          ctx.lineTo(275, 285);
-          ctx.stroke();
-          ctx.fillStyle = '#bae6fd';
-          ctx.strokeStyle = '#0284c7';
-          ctx.lineWidth = 2.5;
-          G.Art.drawRoundedRect(ctx, 260, 290, 28, 42, 8);
-          ctx.fill(); ctx.stroke();
-          ctx.restore();
-        }
-
-        // Nurse next to Bed #1
-        G.Art.drawNurse(ctx, nurseX, nurseY, t, { scale: 1.0, prop: nurseProp });
-
-        // Cute dialogue speech bubbles!
-        if (at < 1.35) {
-          G.Art.drawSpeechBubble(ctx, nurseX, nurseY - 62, tr.nurseLine, {
-            bg: '#ffffff', border: '#10b981', color: '#065f46', fontSize: 16
+        if (at < 1.5) {
+          G.Art.drawSpeechBubble(ctx, Math.min(620, nurseX), nurseY - 76, tr.nurseLine, {
+            bg: '#ffffff', border: '#10b981', color: '#065f46', fontSize: 18
           });
         } else {
-          G.Art.drawSpeechBubble(ctx, 360, 268, tr.dalsuLine, {
-            bg: '#fff1f2', border: '#ec4899', color: '#9d174d', fontSize: 17
+          G.Art.drawSpeechBubble(ctx, 400, 294, tr.dalsuLine, {
+            bg: '#fff1f2', border: '#ec4899', color: '#9d174d', fontSize: 19
           });
         }
       } else {
-        // Idle status bubble from Dalsu
         const inj = G.Data.getInjuryLevel(G.state);
         const line = inj === 0
-          ? '난 지금 완전 건강해! 간식 먹을까? ✨'
+          ? '난 지금 완전 건강해! 맛있는 요리나 간식 먹을까? ✨'
           : inj === 1
             ? '얼굴에 밴드가 붙었어... 치료해 줘! 🩹'
             : '으앙 많이 다쳤어! 간호사 선생님 도와줘요! 🩹';
-        G.Art.drawSpeechBubble(ctx, 360, 268, line, {
-          bg: '#ffffff', border: '#334155', color: '#1e293b', fontSize: 16
+        G.Art.drawSpeechBubble(ctx, 400, 298, line, {
+          bg: '#ffffff', border: '#334155', color: '#1e293b', fontSize: 17
         });
       }
 
-      // Draw healing sparkles & hearts
+      // Draw healing sparkles & hearts!
       this.particles.forEach((p) => {
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
-        if (p.kind === 'heart') G.Art.drawHeart(ctx, p.x, p.y, 10, '#fb7185');
-        else G.Art.drawStar(ctx, p.x, p.y, 5, 9, 4, '#facc15', '#b45309');
+        if (p.kind === 'heart') G.Art.drawHeart(ctx, p.x, p.y, 11, '#fb7185');
+        else G.Art.drawStar(ctx, p.x, p.y, 5, 10, 4.5, '#facc15', '#b45309');
         ctx.restore();
       });
     }
@@ -1569,11 +1678,13 @@ window.DalsuGame = window.DalsuGame || {};
           <div class="ui-body shop-body">
             <div class="preview-pane shop-preview">
               <div class="preview-stage-title">${tabId === 'gear' ? '⛰️ 동굴 실전 미리보기 ⛰️' : tabId === 'books' ? '⚡ 슈퍼 박사 진화 미리보기 ⚡' : tabId === 'craft' ? '🔨 보물 공방 무료 제작 🔨' : '✨ 달수 피팅룸 ✨'}</div>
-              <canvas id="shop-preview-canvas" width="260" height="210"></canvas>
-              <div class="preview-detail-box">
-                <div class="preview-item-title">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
-                <div id="shop-preview-caption" class="preview-item-desc">
-                  ${this.reactionTimer > 0 && this.reactionText ? this.reactionText : (selItem ? selItem.desc : '')}
+              <canvas id="shop-preview-canvas" class="preview-canvas-dalsu" width="260" height="210"></canvas>
+              <div class="preview-meta-col">
+                <div class="preview-detail-box">
+                  <div class="preview-item-title">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
+                  <div id="shop-preview-caption" class="preview-item-desc">
+                    ${this.reactionTimer > 0 && this.reactionText ? this.reactionText : (selItem ? selItem.desc : '')}
+                  </div>
                 </div>
               </div>
               <button id="shop-buy-btn" class="${actionBtnCls}" type="button">${actionBtnTxt}</button>
@@ -1854,12 +1965,15 @@ window.DalsuGame = window.DalsuGame || {};
           </div>
           <div class="ui-body shop-body">
             <div class="preview-pane shop-preview">
-              <button id="btn-pose" class="shop-cta-btn cta-buy" type="button">📸 포즈 바꾸기 (□)</button>
-              <canvas id="wardrobe-preview-canvas" width="260" height="210"></canvas>
-              <div class="preview-detail-box">
-                <div class="preview-item-title">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
-                <div id="wardrobe-caption" class="preview-item-desc">${this.poses[this.poseIdx].line}</div>
+              <div class="preview-stage-title">✨ 달수 거울 ✨</div>
+              <canvas id="wardrobe-preview-canvas" class="preview-canvas-dalsu" width="260" height="210"></canvas>
+              <div class="preview-meta-col">
+                <div class="preview-detail-box">
+                  <div class="preview-item-title">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
+                  <div id="wardrobe-caption" class="preview-item-desc">${this.poses[this.poseIdx].line}</div>
+                </div>
               </div>
+              <button id="btn-pose" class="shop-cta-btn cta-buy" type="button">📸 포즈 바꾸기 (□)</button>
             </div>
             <div class="shelf-scroll">
               <div class="shelf-section">

@@ -122,12 +122,12 @@ window.DalsuGame = window.DalsuGame || {};
       if (this.selIdx >= recipes.length) this.selIdx = 0;
 
       const html = `
-        <div class="ui-card compact-bottom" style="max-width:1000px;">
+        <div class="ui-card compact-bottom hospital-dock" style="max-width:1000px;">
           <div class="ui-header">
             <div class="ui-title">🍳 달수의 요리 레시피 북</div>
             <button class="ui-close-btn" id="cook-close" type="button">○ 달수 집으로</button>
           </div>
-          <div class="hospital-bar" style="gap:9px;padding:10px 12px;">
+          <div class="hospital-bar">
             ${recipes.map((r, i) => {
               const unlocked = this.isUnlocked(r);
               const ready = this.canCook(r);

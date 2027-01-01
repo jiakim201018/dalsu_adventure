@@ -223,8 +223,8 @@ window.DalsuGame = window.DalsuGame || {};
             </div>
             <button class="ui-close-btn" id="decor-close" type="button">○ 닫기</button>
           </div>
-          <div style="padding:10px 14px;max-height:240px;overflow-y:auto;">
-            <div class="shelf-grid" style="grid-template-columns:repeat(auto-fill,minmax(132px,1fr));">
+          <div class="compact-shelf-body">
+            <div class="shelf-grid" style="grid-template-columns:repeat(auto-fill,minmax(122px,1fr));">
               ${items.map((item, i) => {
                 const eq = item.id === equippedId;
                 return `
@@ -612,7 +612,14 @@ window.DalsuGame = window.DalsuGame || {};
           <div class="ui-body shop-body">
             <div class="preview-pane shop-preview interior-left-pane">
               <div class="preview-stage-title">${this.consultPreviewTitle || '🏡 달수의 집 미리보기'}</div>
-              <canvas id="int-room-preview" width="260" height="146" style="width:244px;height:137px;"></canvas>
+              <canvas id="int-room-preview" class="preview-canvas-room" width="260" height="146"></canvas>
+
+              <div class="preview-meta-col">
+                <div class="preview-detail-box" style="padding:5px 7px;">
+                  <div class="preview-item-title">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
+                  <div class="preview-item-desc">${selItem ? selItem.desc : ''}</div>
+                </div>
+              </div>
 
               <div class="consult-box">
                 <div class="consult-head">
@@ -625,10 +632,6 @@ window.DalsuGame = window.DalsuGame || {};
                 </div>
               </div>
 
-              <div class="preview-detail-box" style="padding:6px 8px;">
-                <div class="preview-item-title">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
-                <div class="preview-item-desc">${selItem ? selItem.desc : ''}</div>
-              </div>
               <button id="int-buy-btn" class="${ctaCls}" type="button">${ctaTxt}</button>
             </div>
 
