@@ -34,7 +34,7 @@ window.DalsuGame = window.DalsuGame || {};
     onCanvasClick(cx, cy) {
       G.Audio.unlock();
       // Right pill = Save Slot Manager!
-      if (cx >= 725 && cx <= 1010 && cy >= 605 && cy <= 685) {
+      if (cx >= 725 && cx <= 1015 && cy >= 605 && cy <= 685) {
         G.Audio.sfx.uiOk();
         G.openSaveManager();
         return;
@@ -43,94 +43,253 @@ window.DalsuGame = window.DalsuGame || {};
       if (!G.Data.hasAnySave()) G.Data.saveState(G.state, { slotIdx: 0, silent: true });
       G.switchScene('village');
     },
+    drawMiniGacha(ctx, x, y, t) {
+      ctx.save();
+      ctx.translate(x, y);
+      // Machine body
+      ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3.5;
+      G.Art.drawRoundedRect(ctx, -46, -112, 92, 114, 18); ctx.fill(); ctx.stroke();
+      // Glass dome
+      ctx.fillStyle = '#e0f2fe';
+      G.Art.drawRoundedRect(ctx, -36, -100, 72, 54, 12); ctx.fill(); ctx.stroke();
+      // Colorful bouncing capsules inside!
+      const caps = [[-18, -62, '#fde047'], [2, -64, '#38bdf8'], [20, -60, '#f472b6'], [-8, -80, '#34d399'], [14, -79, '#c084fc']];
+      caps.forEach(([cx, cy, col], i) => {
+        const bob = Math.sin(t * 4 + i * 1.3) * 2.5;
+        ctx.fillStyle = col; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy + bob, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.beginPath(); ctx.arc(cx, cy + bob, 10, Math.PI, 0); ctx.fill();
+      });
+      // Glowing turn dial & slot
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(0, -24, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      G.Art.drawRoundedRect(ctx, 20, -32, 18, 22, 5); ctx.fill();
+      ctx.restore();
+    },
+    drawMiniCamp(ctx, x, y, t) {
+      ctx.save();
+      ctx.translate(x, y);
+      // Cute pastel tent
+      ctx.fillStyle = '#a855f7'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-44, 0); ctx.lineTo(0, -58); ctx.lineTo(44, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(0, -32); ctx.lineTo(14, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Tiny flickering campfire beside tent!
+      ctx.fillStyle = '#78350f'; ctx.fillRect(46, -6, 24, 6);
+      const fh = 18 + Math.sin(t * 11) * 3;
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath(); ctx.moveTo(48, -4); ctx.quadraticCurveTo(58, -4 - fh, 68, -4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.moveTo(52, -4); ctx.quadraticCurveTo(58, -4 - fh * 0.65, 64, -4); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    },
     draw(ctx) {
       const t = this.time;
-      // Sunny pastel sky
+      // ---- 1. RADIANT ADVENTURE SKY + SUNBEAMS ----
       const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#7dd3fc');
-      sky.addColorStop(0.6, '#e0f2fe');
-      sky.addColorStop(1, '#fef9c3');
+      sky.addColorStop(0, '#38bdf8');
+      sky.addColorStop(0.45, '#bae6fd');
+      sky.addColorStop(0.82, '#fef3c7');
+      sky.addColorStop(1, '#fde68a');
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
 
-      // Soft clouds
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      [[180, 120, 1], [540, 95, 0.85], [960, 130, 1.1], [1160, 88, 0.75]].forEach(([cx, cy, s]) => {
+      // Soft rotating golden sunbeams radiating from behind the title!
+      ctx.save();
+      ctx.translate(640, 260);
+      ctx.rotate(t * 0.14);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      for (let i = 0; i < 12; i++) {
+        ctx.rotate(Math.PI / 6);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-34, -820); ctx.lineTo(34, -820); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+
+      // Drifting fluffy clouds
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      [[150, 118, 0.95], [470, 88, 0.8], [890, 108, 1.0], [1160, 128, 0.78]].forEach(([cx, cy, s]) => {
         const dx = ((cx + t * 14 * s) % (W + 180)) - 90;
         ctx.beginPath();
-        ctx.arc(dx, cy, 34 * s, 0, Math.PI * 2);
-        ctx.arc(dx + 32 * s, cy - 10 * s, 40 * s, 0, Math.PI * 2);
-        ctx.arc(dx + 68 * s, cy, 32 * s, 0, Math.PI * 2);
+        ctx.arc(dx, cy, 32 * s, 0, Math.PI * 2);
+        ctx.arc(dx + 30 * s, cy - 10 * s, 38 * s, 0, Math.PI * 2);
+        ctx.arc(dx + 64 * s, cy, 30 * s, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // Rolling green hills
+      // ---- 2. FOUR-WORLD PANORAMIC HORIZON SHOWCASE! ----
+      // World 2 Mountain Peaks (mid-left)
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.moveTo(190, 520); ctx.lineTo(340, 285); ctx.lineTo(490, 520);
+      ctx.moveTo(350, 520); ctx.lineTo(490, 320); ctx.lineTo(640, 520);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(340, 285); ctx.lineTo(308, 336); ctx.lineTo(372, 336); ctx.closePath(); ctx.fill();
+
+      // World 3 Shimmering Ice Palace Spires (mid-right)
+      ctx.save();
+      ctx.fillStyle = '#bae6fd'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3;
+      [[825, 365, 28, 115], [872, 320, 38, 160], [918, 365, 28, 115]].forEach(([ix, iy, iw, ih]) => {
+        ctx.fillRect(ix - iw / 2, iy, iw, ih); ctx.strokeRect(ix - iw / 2, iy, iw, ih);
+        ctx.beginPath(); ctx.moveTo(ix - iw / 2 - 4, iy); ctx.lineTo(ix, iy - 34); ctx.lineTo(ix + iw / 2 + 4, iy); ctx.closePath();
+        ctx.fillStyle = '#38bdf8'; ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#bae6fd';
+      });
+      ctx.restore();
+
+      // World 4 Sparkling Ocean Bay & Golden Treasure Island (far-right!)
+      const sea = ctx.createLinearGradient(960, 415, 1280, 565);
+      sea.addColorStop(0, '#38bdf8'); sea.addColorStop(1, '#0284c7');
+      ctx.fillStyle = sea;
+      ctx.beginPath(); ctx.ellipse(1155, 515, 250, 92, 0, Math.PI, 0); ctx.fill();
+      // Mini Sailboat cruising gently on the sparkling bay!
+      const boatX = 1045 + Math.sin(t * 1.4) * 26;
+      const boatY = 468 + Math.sin(t * 3.2) * 3;
+      ctx.save(); ctx.translate(boatX, boatY);
+      ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(26, 0); ctx.lineTo(18, 12); ctx.lineTo(-18, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -34); ctx.lineTo(22, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      // Mini Golden Treasure Chest gleaming on Treasure Island!
+      ctx.fillStyle = '#fde68a'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(1185, 492, 72, 34, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (G.WorldArt && G.WorldArt.drawTreasureChest) {
+        G.WorldArt.drawTreasureChest(ctx, 1185, 476, 0.55 + Math.sin(t * 2) * 0.12, t, 0.44);
+      }
+
+      // World 1 Crystal Cave Entrance (far-left!)
+      G.Art.drawCaveEntrance(ctx, 125, 478, t, 0.78);
+
+      // ---- 3. LUSH FOREGROUND MEADOW STAGE ----
       ctx.fillStyle = '#86efac';
       ctx.beginPath();
-      ctx.ellipse(320, 680, 520, 180, 0, Math.PI, 0);
-      ctx.ellipse(980, 690, 560, 200, 0, Math.PI, 0);
+      ctx.ellipse(320, 685, 560, 190, 0, Math.PI, 0);
+      ctx.ellipse(970, 695, 580, 195, 0, Math.PI, 0);
       ctx.fill();
       ctx.fillStyle = '#4ade80';
-      ctx.fillRect(0, 580, W, 140);
+      ctx.fillRect(0, 568, W, 152);
 
-      // Iconic Cave Tunnel in center (Photo #1!)
-      G.Art.drawCaveEntrance(ctx, 640, 530, t, 1.25);
+      // Little Sunny Adventure Path curving from Dalsu to the 4 Worlds!
+      ctx.save();
+      ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 18; ctx.lineCap = 'round'; ctx.setLineDash([22, 16]);
+      ctx.beginPath(); ctx.moveTo(150, 540); ctx.quadraticCurveTo(640, 610, 1140, 530); ctx.stroke();
+      ctx.restore();
 
-      // Monster peeking on upper right (Photo #1!)
-      G.Art.drawMonster(ctx, 975, 440, { time: t, scale: 1.3, variant: 'cave', facing: -1 });
+      // Cute Cruising Mini Car on the mountain hillside!
+      const carX = 425 + Math.sin(t * 1.6) * 32;
+      ctx.save(); ctx.translate(carX, 502 + Math.sin(t * 9) * 1.5);
+      ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+      G.Art.drawRoundedRect(ctx, -36, -24, 72, 22, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e0f2fe'; G.Art.drawRoundedRect(ctx, -20, -40, 40, 18, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(-20, -2, 8, 0, Math.PI * 2); ctx.arc(20, -2, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
 
-      // Dalsu standing cheerfully on right/center-right
-      G.Art.drawDalsu(ctx, 935, 610, { time: t, scale: 1.55, facing: -1, expression: 'happy' });
+      // Mini Campfire & Tent (left-mid) + Giant Capsule Gacha Machine (left foreground!)
+      this.drawMiniCamp(ctx, 105, 578, t);
+      this.drawMiniGacha(ctx, 255, 578, t);
+      G.Art.drawMysticPeach(ctx, 352, 438 + Math.sin(t * 3.5) * 6, t, 1.05);
 
-      // Sparkling Mystic Peach floating nearby
-      G.Art.drawMysticPeach(ctx, 320, 440, t, 1.2);
+      // Playful Cave Monster + Radiant Professor Book (right foreground!)
+      G.Art.drawMonster(ctx, 1030, 566, { time: t, scale: 1.24, variant: 'cave', facing: -1 });
+      if (G.Art.drawRadiantProfessorBook) {
+        G.Art.drawRadiantProfessorBook(ctx, 912, 444 + Math.sin(t * 4) * 7, t, 0.95);
+      }
 
-      // Title banner
+      // ---- 4. HERO DALSU CENTER STAGE + 4 WORLD GEMS ORBITING! ----
+      const heroHop = Math.abs(Math.sin(t * 4.2)) * -12;
+      // Soft golden spotlight ring beneath Hero Dalsu
+      ctx.save();
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.55)';
+      ctx.beginPath(); ctx.ellipse(640, 582, 86, 22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // 4 World Treasure Gems floating in a sparkling semicircle around Hero Dalsu!
+      const gems = ['💎', '🌰', '❄️', '🫧'];
+      gems.forEach((em, idx) => {
+        const ang = Math.PI * 1.15 + (idx / 3) * Math.PI * 0.7;
+        const gx = 640 + Math.cos(ang) * 148;
+        const gy = 505 + Math.sin(ang) * 86 + Math.sin(t * 4 + idx * 1.4) * 6;
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 253, 247, 0.92)'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(gx, gy, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(em, gx, gy + 1);
+        ctx.restore();
+      });
+
+      G.Art.drawDalsu(ctx, 640, 578 + heroHop, { time: t, scale: 1.72, facing: 1, expression: 'cheer' });
+
+      // ---- 5. GRAND STORYBOOK TITLE LOGO & EXCITING FEATURE BADGES ----
       ctx.save();
       ctx.textAlign = 'center';
-      ctx.font = '900 72px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-      ctx.lineWidth = 12;
+      const titleY = 166 + Math.sin(t * 2.6) * 5;
+      // Twinkling stars flanking the title!
+      G.Art.drawStar(ctx, 378, titleY - 26, 5, 18, 8, '#fef08a', '#d97706');
+      G.Art.drawStar(ctx, 902, titleY - 26, 5, 18, 8, '#fef08a', '#d97706');
+
+      ctx.font = '900 76px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText('달수의 모험', 640, titleY);
+      ctx.lineWidth = 9;
       ctx.strokeStyle = '#334155';
-      ctx.strokeText('달수의 모험', 640, 180 + Math.sin(t * 2.5) * 6);
-      const tg = ctx.createLinearGradient(0, 110, 0, 200);
+      ctx.strokeText('달수의 모험', 640, titleY);
+      const tg = ctx.createLinearGradient(0, titleY - 68, 0, titleY + 12);
       tg.addColorStop(0, '#fef08a');
       tg.addColorStop(0.5, '#fb7185');
-      tg.addColorStop(1, '#f472b6');
+      tg.addColorStop(1, '#ec4899');
       ctx.fillStyle = tg;
-      ctx.fillText('달수의 모험', 640, 180 + Math.sin(t * 2.5) * 6);
+      ctx.fillText('달수의 모험', 640, titleY);
 
-      ctx.font = '800 24px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+      // Subtitle ribbon
+      ctx.font = '900 22px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
       ctx.fillStyle = '#1e293b';
-      ctx.fillText('✨ 지아가 만든 4세계 보물찾기 · 자동차 · 스키 · 배 · 마을 꾸미기 게임 ✨', 640, 232);
+      ctx.fillText('✨ 지아가 구상하고 함께 만든 4세계 보물찾기 대모험 ✨', 640, 214);
 
-      // Start / Continue button pill + Save Slot button pill
+      // 4 Exciting Game Highlight Pills (clean single row, zero overlap!)
+      const badges = [
+        { x: 325, text: '🗺️ 동굴·산·얼음·바다', bg: '#e0f2fe', col: '#0369a1' },
+        { x: 545, text: '🎁 대형 뽑기·보물공방', bg: '#fef3c7', col: '#b45309' },
+        { x: 755, text: '🏕️ 별빛 모닥불 캠핑', bg: '#fce7f3', col: '#be185d' },
+        { x: 965, text: '🏡 집·옷·요리·병원', bg: '#dcfce7', col: '#166534' }
+      ];
+      badges.forEach((b) => {
+        ctx.fillStyle = b.bg; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.8;
+        G.Art.drawRoundedRect(ctx, b.x - 98, 232, 196, 36, 18); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = b.col; ctx.font = '900 15px "Malgun Gothic", sans-serif';
+        ctx.fillText(b.text, b.x, 256);
+      });
+
+      // ---- 6. PULSING START / CONTINUE CTA & SAVE SLOT BUTTON ----
       const pulse = 1 + Math.sin(t * 5) * 0.035;
       const hasSave = G.Data.hasAnySave();
       const slotLabel = (G.state && G.state.slotName) ? G.state.slotName : '달수 1';
-      const startText = hasSave ? `▶ 이어하기 (${slotLabel})` : '▶ 모험 시작하기';
+      const startText = hasSave ? `▶ 이어하기 (${slotLabel})` : '▶ 모험 시작하기!';
 
       ctx.save();
-      ctx.translate(510, 646);
+      ctx.translate(505, 646);
       ctx.scale(pulse, pulse);
       ctx.fillStyle = '#fb7185';
       ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, -180, -32, 360, 64, 32);
-      ctx.fill();
-      ctx.stroke();
+      ctx.lineWidth = 4.5;
+      G.Art.drawRoundedRect(ctx, -185, -34, 370, 68, 34);
+      ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 24px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+      ctx.font = '900 25px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
       ctx.fillText(`${startText} (✕)`, 0, 9);
       ctx.restore();
 
       ctx.save();
-      ctx.translate(865, 646);
+      ctx.translate(870, 646);
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, -135, -32, 270, 64, 32);
-      ctx.fill();
-      ctx.stroke();
+      G.Art.drawRoundedRect(ctx, -140, -32, 280, 64, 32);
+      ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#1e293b';
       ctx.font = '900 22px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
       ctx.fillText('💾 저장 슬롯 (△)', 0, 8);

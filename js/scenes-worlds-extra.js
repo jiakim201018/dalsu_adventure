@@ -887,12 +887,65 @@ window.DalsuGame = window.DalsuGame || {};
   const ARENA_H = 1600;
 
   const OCEAN_UPGRADES = [
-    { id: 'wave_cannon', emoji: '🌊', name: '파도 대포 진화', maxLv: 5, color: '#38bdf8', desc: '가장 가까운 괴물에게 자동 발사하는 파도탄 개수 & 연사력 UP!' },
-    { id: 'orbit_stars', emoji: '⭐', name: '회전 별빛 수호구', maxLv: 5, color: '#facc15', desc: '달수 배 주변을 빙글빙글 돌며 괴물을 갈아버리는 황금 별 추가!' },
-    { id: 'sea_lightning', emoji: '⚡', name: '하늘 번개 소환', maxLv: 5, color: '#c084fc', desc: '하늘에서 괴물 무리 위로 자동 연쇄 번개가 동시에 내리쳐요!' },
-    { id: 'bubble_nova', emoji: '🫧', name: '진주 버블 대폭발', maxLv: 5, color: '#f472b6', desc: '주기적으로 거대한 진주 파동이 퍼져 주변 괴물을 몽땅 펑!' },
-    { id: 'magnet_sail', emoji: '🧲', name: '보물 자석 & 쾌속 돛', maxLv: 4, color: '#34d399', desc: '멀리 있는 경험치 보석을 쭉~ 빨아들이고 배 속도가 빨라져요!' },
-    { id: 'ocean_peach', emoji: '🍑', name: '바다 신비 복숭아', maxLv: 99, color: '#fb7185', desc: '즉시 에너지 +6 회복 & 보너스 용돈 +30원!' }
+    {
+      id: 'wave_cannon', emoji: '🌊', name: '파도 대포 진화', maxLv: 5, color: '#38bdf8',
+      desc: '파도탄이 부채꼴·거대화·전방위 360° 폭풍으로 확 진화해요!',
+      tiers: [
+        '2연발 파도탄 자동 발사!',
+        '4연발 부채꼴 쌍포 + 2관통 확대!',
+        '6연발 광폭 파도포 + 3관통 고속연사!',
+        '8연발 전방+후방 엄호 거대 황금포!',
+        '12방향 360° 초거대 무지개 파도 폭풍!!'
+      ]
+    },
+    {
+      id: 'orbit_stars', emoji: '⭐', name: '회전 별빛 수호구', maxLv: 5, color: '#facc15',
+      desc: '황금 별들이 고속 회전하며 이중 은하 궤도로 적을 갈아버려요!',
+      tiers: [
+        '황금 별 2개 회전 수호!',
+        '별 4개 고속 회전 + 크기 대폭 확대!',
+        '별 6개 초고속 회전 + 폭발 스플래시!',
+        '이중 은하 궤도! 안쪽4+바깥6=10개!!',
+        '무지개 초신성 이중 궤도 총 13개!!'
+      ]
+    },
+    {
+      id: 'sea_lightning', emoji: '⚡', name: '하늘 번개 소환', maxLv: 5, color: '#c084fc',
+      desc: '하늘에서 괴물 무리 위로 광역 감전 번개 폭풍이 내리쳐요!',
+      tiers: [
+        '3발 동시 낙뢰 + 주변 감전 스플래시!',
+        '5발 광역 낙뢰 + 감전 범위 확대!',
+        '8발 연속 폭풍 낙뢰 + 쿨타임 단축!',
+        '12발 핑크-시안 초강력 번개 폭풍!',
+        '16발 화면 전체 썬더 스톰 초토화!!'
+      ]
+    },
+    {
+      id: 'bubble_nova', emoji: '🫧', name: '진주 버블 대폭발', maxLv: 5, color: '#f472b6',
+      desc: '거대한 진주 충격파와 사방으로 터지는 진주 파편탄이 폭발해요!',
+      tiers: [
+        '초대형 진주 파동(230px) 일격 폭발!',
+        '광폭 폭발(310px) + 사방 8발 진주탄!',
+        '더블링 연쇄 폭발 + 12발 관통 진주탄!',
+        '핑크 슈퍼노바(470px) + 16발 대형탄!',
+        '전화면 진주 빅뱅 초신성 + 20발 폭격!!'
+      ]
+    },
+    {
+      id: 'magnet_sail', emoji: '🧲', name: '보물 자석 & 쾌속 돛', maxLv: 4, color: '#34d399',
+      desc: '보석을 통째로 빨아들이며 배 뒤로 황금 폭발 물보라를 뿌려요!',
+      tiers: [
+        '광역 자석 + 쾌속 항해 + 물보라 공격!',
+        '초광역 자석 + 황금 폭발 물보라 지뢰!',
+        '화면 전체 진공 자석 + 초고속 돌진!',
+        '맵 전체 무한 자석 + 황금 해일 폭풍!!'
+      ]
+    },
+    {
+      id: 'ocean_peach', emoji: '🍑', name: '바다 신비 복숭아', maxLv: 99, color: '#fb7185',
+      desc: '즉시 에너지 +6 회복 & 보너스 용돈 +30원!',
+      tiers: ['즉시 에너지 +6 회복 & 보너스 +30원!']
+    }
   ];
 
   const OceanArenaScene = {
@@ -974,15 +1027,16 @@ window.DalsuGame = window.DalsuGame || {};
       this.shootCd = 0;
       this.level = 1;
       this.exp = 0;
-      this.expNext = 7;
+      this.expNext = 4; // Fast snappy early level-up so players feel dramatic power spikes within seconds!
       this.kills = 0;
       this.coinsEarned = 0;
       this.upgrades = { wave_cannon: 1, orbit_stars: 1, sea_lightning: 0, bubble_nova: 0, magnet_sail: 0 };
       this.levelUpCards = null;
       this.selCard = 0;
-      this.waveCd = 0.2;
-      this.boltCd = 1.0;
-      this.novaCd = 2.0;
+      this.waveCd = 0.15;
+      this.boltCd = 0.4;
+      this.novaCd = 0.8;
+      this.wakeMineCd = 0;
       this.novaWaves = [];
       this.enemies = [];
       this.gems = [];
@@ -993,7 +1047,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.laserFx = null;
       this.particles = [];
       this.popTexts = [];
-      this.spawnTimer = 0.35;
+      this.spawnTimer = 0.25;
       this.bossSpawned = false;
       this.swarmAnnounced = false;
       this.swarmBannerTimer = 0;
@@ -1007,6 +1061,16 @@ window.DalsuGame = window.DalsuGame || {};
       this.superSkillCd = 0;
       this.superLaserCd = 0;
       this.shakeTimer = 0;
+
+      // Seed welcoming opening star-pearls (just outside initial magnet so player sails to scoop them!) & monsters for fast Lv.2!
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + 0.4;
+        this.gems.push({ x: this.px + Math.cos(a) * 245, y: this.py + Math.sin(a) * 190, val: 1, color: '#38bdf8' });
+      }
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI * 2) / 6;
+        this.enemies.push({ x: this.px + Math.cos(a) * 340, y: this.py + Math.sin(a) * 260, kind: 'monster', hp: 1, spd: 120, flash: 0, alive: true });
+      }
 
       // Guaranteed Radiant Professor Book drops right inside the arena!
       this.bookTimes = this.stage.id === '4-2' ? [18, 40] : [20];
@@ -1105,18 +1169,27 @@ window.DalsuGame = window.DalsuGame || {};
         this.addPop(this.px, this.py - 70, '🍑 에너지 +6 & +30원!!', '#fbcfe8');
       } else {
         this.upgrades[card.id] = (this.upgrades[card.id] || 0) + 1;
+        // Reset upgraded weapon cooldown to 0 so player IMMEDIATELY sees the dramatic new evolution fire!
+        if (card.id === 'wave_cannon') this.waveCd = 0;
+        else if (card.id === 'sea_lightning') this.boltCd = 0;
+        else if (card.id === 'bubble_nova') this.novaCd = 0;
         G.Audio.sfx.craftDone();
-        this.addPop(this.px, this.py - 75, `${card.emoji} ${card.name} Lv.${this.upgrades[card.id]}!! ✨`, '#fde047');
+        this.shakeTimer = 0.16;
+        // Celebratory Power-Up Shockwave clears tight surroundings immediately!
+        this.novaWaves.push({ x: this.px, y: this.py - 10, r: 24, maxR: 220, hitSet: new Set(), dmg: 3, color: '#fde047' });
+        const nextLv = this.upgrades[card.id];
+        const tierMsg = (card.tiers && card.tiers[nextLv - 1]) || `${card.name} Lv.${nextLv}!`;
+        this.addPop(this.px, this.py - 78, `${card.emoji} Lv.${nextLv} ${tierMsg}`, '#fde047');
       }
       this.levelUpCards = null;
-      this.spawnBurst(this.px, this.py, '#fde047', 18);
+      this.spawnBurst(this.px, this.py, '#fde047', 24);
     },
 
     spawnArenaWave() {
       const prog = this.elapsed / this.surviveGoal;
       const isFinal = this.stage.id === '4-2';
       const inSwarm = prog >= (this.stage.swarmAt || 0.5);
-      const batch = inSwarm ? (isFinal ? 6 : 4) : (isFinal ? 3 : 2);
+      const batch = inSwarm ? (isFinal ? 8 : 6) : (isFinal ? 4 : 3);
 
       for (let i = 0; i < batch; i++) {
         const ang = Math.random() * Math.PI * 2;
@@ -1147,86 +1220,170 @@ window.DalsuGame = window.DalsuGame || {};
     runAutoWeapons(dt) {
       const up = this.upgrades;
 
-      // 1. AUTO WAVE CANNON (fires spread volleys at nearest enemy!)
+      // 1. DRAMATIC WAVE CANNON (2 -> 4 -> 6 -> 8+rear -> 12-way 360° Rainbow Storm!)
       this.waveCd -= dt;
       if (this.waveCd <= 0 && up.wave_cannon > 0) {
         const wLv = up.wave_cannon;
-        this.waveCd = Math.max(0.24, 0.72 - wLv * 0.09);
+        this.waveCd = [0.65, 0.54, 0.42, 0.33, 0.26, 0.20][wLv] || 0.20;
         const nearest = this.enemies
           .filter((e) => e.alive)
           .sort((a, b) => Math.hypot(a.x - this.px, a.y - this.py) - Math.hypot(b.x - this.px, b.y - this.py))[0];
         if (nearest) {
           const baseAng = Math.atan2(nearest.y - this.py, nearest.x - this.px);
-          const count = [0, 1, 2, 3, 5, 7][wLv] || 7;
-          const spread = 0.16;
-          for (let i = 0; i < count; i++) {
-            const a = baseAng + (i - (count - 1) / 2) * spread;
-            this.projectiles.push({
-              x: this.px, y: this.py - 12,
-              vx: Math.cos(a) * 640, vy: Math.sin(a) * 640,
-              kind: 'wave', pierce: wLv >= 4 ? 2 : 1, life: 1.05
-            });
+          const rad = [11, 12, 15, 17, 20, 23][wLv] || 22;
+          const pierce = [1, 1, 2, 3, 4, 6][wLv] || 5;
+          const dmg = wLv >= 4 ? 4 : wLv >= 2 ? 3 : 2;
+          const col = wLv >= 5 ? '#f472b6' : wLv >= 4 ? '#fde047' : wLv >= 3 ? '#38bdf8' : '#e0f2fe';
+
+          if (wLv >= 5) {
+            // LV.5 MAX: FULL 360° 12-WAY GIANT RAINBOW WAVE STORM!!
+            for (let i = 0; i < 12; i++) {
+              const a = baseAng + (i * Math.PI * 2) / 12;
+              this.projectiles.push({
+                x: this.px, y: this.py - 12,
+                vx: Math.cos(a) * 720, vy: Math.sin(a) * 720,
+                kind: 'wave', r: rad, dmg, color: i % 2 === 0 ? '#f472b6' : '#fde047', pierce, life: 1.1
+              });
+            }
+          } else {
+            const count = [0, 2, 4, 6, 8][wLv] || 8;
+            const spread = wLv >= 3 ? 0.14 : 0.18;
+            for (let i = 0; i < count; i++) {
+              const a = baseAng + (i - (count - 1) / 2) * spread;
+              this.projectiles.push({
+                x: this.px, y: this.py - 12,
+                vx: Math.cos(a) * (660 + wLv * 25), vy: Math.sin(a) * (660 + wLv * 25),
+                kind: 'wave', r: rad, dmg, color: col, pierce, life: 1.05
+              });
+            }
+            if (wLv >= 4) {
+              // Rear twin cover cannons!
+              [-0.16, 0.16].forEach((off) => {
+                const ra = baseAng + Math.PI + off;
+                this.projectiles.push({
+                  x: this.px, y: this.py - 12,
+                  vx: Math.cos(ra) * 680, vy: Math.sin(ra) * 680,
+                  kind: 'wave', r: rad - 2, dmg, color: '#fde047', pierce: 3, life: 0.95
+                });
+              });
+            }
           }
           G.Audio.sfx.shoot();
         }
       }
 
-      // 2. ORBITING GOLDEN STARS (shred nearby enemies continuously!)
-      const oLv = up.orbit_stars + (this.superTimer > 0 && this.superLevel >= 2 ? 2 : 0);
+      // 2. DRAMATIC ORBITING GOLDEN STARS (2 -> 4 -> 6 Splash -> Dual Galaxy 10 -> Rainbow Supernova 13!)
+      const oLv = Math.min(6, up.orbit_stars + (this.superTimer > 0 && this.superLevel >= 2 ? 2 : 0));
       if (oLv > 0) {
-        const starCount = Math.min(8, oLv + 1);
-        const radius = 92 + oLv * 9;
-        const speed = 3.2 + oLv * 0.45;
-        for (let i = 0; i < starCount; i++) {
-          const a = this.time * speed + (i * Math.PI * 2) / starCount;
-          const sx = this.px + Math.cos(a) * radius;
-          const sy = this.py - 12 + Math.sin(a) * radius;
-          for (const en of this.enemies) {
-            if (en.alive && (!en.orbitHitCd || en.orbitHitCd <= 0) && Math.hypot(en.x - sx, en.y - sy) < (en.boss ? 56 : 38)) {
-              en.orbitHitCd = 0.28;
-              G.Audio.sfx.superSmash();
-              this.damageEnemy(en, 2, '#fde047');
+        const rings = oLv >= 5
+          ? [{ n: 5, r: 92, spd: 4.8, sz: 20, splash: true }, { n: 8, r: 162, spd: -3.6, sz: 24, splash: true }]
+          : oLv === 4
+            ? [{ n: 4, r: 90, spd: 4.5, sz: 19, splash: true }, { n: 6, r: 152, spd: -3.2, sz: 22, splash: true }]
+            : oLv === 3
+              ? [{ n: 6, r: 126, spd: 4.4, sz: 22, splash: true }]
+              : oLv === 2
+                ? [{ n: 4, r: 112, spd: 3.9, sz: 19, splash: false }]
+                : [{ n: 2, r: 95, spd: 3.3, sz: 16, splash: false }];
+
+        for (const ring of rings) {
+          for (let i = 0; i < ring.n; i++) {
+            const a = this.time * ring.spd + (i * Math.PI * 2) / ring.n;
+            const sx = this.px + Math.cos(a) * ring.r;
+            const sy = this.py - 12 + Math.sin(a) * ring.r;
+            for (const en of this.enemies) {
+              if (en.alive && (!en.orbitHitCd || en.orbitHitCd <= 0) && Math.hypot(en.x - sx, en.y - sy) < (en.boss ? 62 : 42 + ring.sz * 0.4)) {
+                en.orbitHitCd = 0.22;
+                G.Audio.sfx.superSmash();
+                this.damageEnemy(en, oLv >= 3 ? 4 : 2, '#fde047');
+                if (ring.splash) {
+                  this.spawnBurst(sx, sy, '#fde047', 5);
+                  for (const o2 of this.enemies) {
+                    if (o2.alive && o2 !== en && Math.hypot(o2.x - sx, o2.y - sy) < 92) {
+                      this.damageEnemy(o2, 2, '#facc15');
+                    }
+                  }
+                }
+              }
             }
           }
         }
       }
 
-      // 3. SKY SEA LIGHTNING (strikes multiple random enemies simultaneously!)
-      const lLv = up.sea_lightning + (this.superTimer > 0 && this.superLevel >= 3 ? 3 : 0);
+      // 3. DRAMATIC SKY LIGHTNING STORM (3 -> 5 -> 8 -> 12 -> 16 Screen-Wide Thunderbolts + AoE Shock!)
+      const lLv = Math.min(6, up.sea_lightning + (this.superTimer > 0 && this.superLevel >= 3 ? 2 : 0));
       if (lLv > 0) {
         this.boltCd -= dt;
         if (this.boltCd <= 0) {
-          this.boltCd = Math.max(0.32, 1.35 - lLv * 0.16);
-          const inRange = this.enemies.filter((e) => e.alive && Math.hypot(e.x - this.px, e.y - this.py) < 560);
+          this.boltCd = [1.1, 0.98, 0.80, 0.64, 0.48, 0.34, 0.28][lLv] || 0.34;
+          const inRange = this.enemies.filter((e) => e.alive && Math.hypot(e.x - this.px, e.y - this.py) < 640);
           if (inRange.length > 0) {
-            const strikes = Math.min(inRange.length, [0, 1, 2, 3, 4, 6, 7, 8][lLv] || 6);
+            const strikes = Math.min(inRange.length, [0, 3, 5, 8, 12, 16, 18][lLv] || 16);
+            const splashR = 85 + lLv * 22;
             G.Audio.sfx.zap();
-            this.shakeTimer = Math.max(this.shakeTimer, 0.08);
+            this.shakeTimer = Math.max(this.shakeTimer, lLv >= 3 ? 0.14 : 0.08);
             for (let i = 0; i < strikes; i++) {
-              const target = inRange[Math.floor(Math.random() * inRange.length)];
+              const target = inRange[i % inRange.length];
               this.lightningFx.push({
-                x1: target.x + (Math.random() - 0.5) * 40, y1: target.y - 320,
+                x1: target.x + (Math.random() - 0.5) * 44, y1: target.y - 360,
                 x2: target.x, y2: target.y,
-                life: 0.25, max: 0.25,
-                color: i % 2 === 0 ? '#38bdf8' : '#fde047',
+                life: 0.28, max: 0.28,
+                color: lLv >= 4 ? (i % 2 === 0 ? '#f472b6' : '#38bdf8') : (i % 2 === 0 ? '#38bdf8' : '#fde047'),
                 seed: Math.floor(this.time * 40) + i * 11
               });
-              this.damageEnemy(target, 3, '#38bdf8', '⚡');
+              this.damageEnemy(target, 4 + lLv, '#38bdf8', '⚡');
+              // AoE electric splash zaps tightly packed monsters around every bolt!
+              for (const near of inRange) {
+                if (near.alive && near !== target && Math.hypot(near.x - target.x, near.y - target.y) < splashR) {
+                  this.damageEnemy(near, 3, '#fde047');
+                }
+              }
             }
           }
         }
       }
 
-      // 4. PEARL BUBBLE NOVA SHOCKWAVE!
+      // 4. DRAMATIC PEARL BUBBLE SUPERNOVA (Expanding Double-Rings + Radial Shrapnel Pearl Barrage!)
       const nLv = up.bubble_nova;
       if (nLv > 0) {
         this.novaCd -= dt;
         if (this.novaCd <= 0) {
-          this.novaCd = Math.max(1.4, 3.3 - nLv * 0.35);
-          const maxR = 165 + nLv * 38;
-          this.novaWaves.push({ x: this.px, y: this.py - 10, r: 22, maxR, hitSet: new Set() });
+          this.novaCd = [2.4, 2.2, 1.85, 1.55, 1.32, 1.08][nLv] || 1.08;
+          const maxR = [0, 230, 310, 385, 470, 580][nLv] || 580;
+          const col = nLv >= 4 ? '#f472b6' : '#fbcfe8';
+          this.novaWaves.push({ x: this.px, y: this.py - 10, r: 24, maxR, hitSet: new Set(), dmg: 2 + nLv, color: col });
+          if (nLv >= 3) {
+            // Double trailing shockwave ring!
+            this.novaWaves.push({ x: this.px, y: this.py - 10, r: 4, maxR: maxR * 0.82, hitSet: new Set(), dmg: 2 + nLv, color: '#fde047' });
+          }
+          // Radial pearl shrapnel projectiles explode outward at Lv.2+!
+          if (nLv >= 2) {
+            const pellets = [0, 0, 8, 12, 16, 20][nLv] || 20;
+            for (let i = 0; i < pellets; i++) {
+              const a = (i * Math.PI * 2) / pellets + this.time;
+              this.projectiles.push({
+                x: this.px, y: this.py - 10,
+                vx: Math.cos(a) * 560, vy: Math.sin(a) * 560,
+                kind: 'pearl', r: nLv >= 4 ? 14 : 11, dmg: 2 + nLv, color: '#fbcfe8', pierce: nLv >= 3 ? 3 : 2, life: 0.95
+              });
+            }
+          }
           G.Audio.sfx.boatSplash();
-          this.shakeTimer = Math.max(this.shakeTimer, 0.1);
+          this.shakeTimer = Math.max(this.shakeTimer, nLv >= 3 ? 0.16 : 0.10);
+        }
+      }
+
+      // 5. MAGNET SAIL GOLDEN WAKE MINES! (Lv.1+ sailing wake damages & explodes monsters chasing behind you!)
+      const mLv = up.magnet_sail;
+      if (mLv > 0 && Math.hypot(this.vx, this.vy) > 45) {
+        this.wakeMineCd -= dt;
+        if (this.wakeMineCd <= 0) {
+          this.wakeMineCd = Math.max(0.14, 0.42 - mLv * 0.08);
+          this.projectiles.push({
+            x: this.px - Math.cos(this.headingAng) * 32,
+            y: this.py + 8 - Math.sin(this.headingAng) * 24,
+            vx: 0, vy: 0,
+            kind: 'wake_mine', r: 16 + mLv * 5, dmg: 2 + mLv * 2, color: '#fde047', pierce: 4, life: 1.4
+          });
         }
       }
 
@@ -1468,14 +1625,14 @@ window.DalsuGame = window.DalsuGame || {};
 
       // Update Expanding Bubble Nova Shockwaves!
       for (const nw of this.novaWaves) {
-        nw.r += 420 * dt;
+        nw.r += 480 * dt;
         for (const en of this.enemies) {
-          if (en.alive && !nw.hitSet.has(en) && Math.hypot(en.x - nw.x, en.y - nw.y) < nw.r + 20) {
+          if (en.alive && !nw.hitSet.has(en) && Math.hypot(en.x - nw.x, en.y - nw.y) < nw.r + 24) {
             nw.hitSet.add(en);
             const d = Math.hypot(en.x - nw.x, en.y - nw.y) || 1;
-            en.x += ((en.x - nw.x) / d) * 48;
-            en.y += ((en.y - nw.y) / d) * 48;
-            this.damageEnemy(en, 2, '#f472b6', '🫧 펑!');
+            en.x += ((en.x - nw.x) / d) * 62;
+            en.y += ((en.y - nw.y) / d) * 62;
+            this.damageEnemy(en, nw.dmg || 3, nw.color || '#f472b6', '🫧 펑!');
           }
         }
       }
@@ -1486,10 +1643,10 @@ window.DalsuGame = window.DalsuGame || {};
         pr.x += pr.vx * dt;
         pr.y += pr.vy * dt;
         pr.life -= dt;
-        const hitR = pr.kind === 'comet' ? 76 : 44;
+        const hitR = pr.kind === 'comet' ? 76 : (pr.r ? pr.r + 28 : 44);
         for (const en of this.enemies) {
           if (en.alive && Math.hypot(pr.x - en.x, pr.y - en.y) < hitR + (en.boss ? 26 : 0)) {
-            this.damageEnemy(en, pr.kind === 'comet' ? 4 : 2, '#fde047');
+            this.damageEnemy(en, pr.dmg || (pr.kind === 'comet' ? 5 : 2), pr.color || '#fde047');
             pr.pierce = (pr.pierce || 1) - 1;
             if (pr.pierce <= 0) { pr.life = 0; break; }
           }
@@ -1554,25 +1711,26 @@ window.DalsuGame = window.DalsuGame || {};
       }
       this.enemies = this.enemies.filter((e) => e.alive);
 
-      // Magnetic Vacuum for EXP Star-Pearls!
-      const magRange = 145 + this.upgrades.magnet_sail * 75 + (this.superTimer > 0 ? 150 : 0);
+      // Dramatic Magnetic Vacuum for EXP Star-Pearls!
+      const magTable = [175, 290, 460, 740, 1650];
+      const magRange = (magTable[this.upgrades.magnet_sail] || 1650) + (this.superTimer > 0 ? 220 : 0);
       for (const gm of this.gems) {
         const dx = this.px - gm.x;
         const dy = this.py - gm.y;
         const d = Math.hypot(dx, dy);
         if (d < magRange && d > 1) {
-          const pullSpd = 460 + (1 - d / magRange) * 340;
+          const pullSpd = 520 + (1 - d / magRange) * 420;
           gm.x += (dx / d) * pullSpd * dt;
           gm.y += (dy / d) * pullSpd * dt;
         }
-        if (d < 34) {
+        if (d < 38) {
           gm.got = true;
           this.exp += gm.val;
           G.Audio.sfx.coin();
           if (this.exp >= this.expNext) {
             this.exp -= this.expNext;
             this.level += 1;
-            this.expNext = Math.round(this.expNext * 1.38 + 4);
+            this.expNext = Math.round(this.expNext * 1.24 + 3);
             this.openLevelUpPicker();
             break;
           }
@@ -1676,11 +1834,11 @@ window.DalsuGame = window.DalsuGame || {};
       // Pearl Bubble Nova Expanding Rings!
       for (const nw of this.novaWaves) {
         ctx.save();
-        ctx.globalAlpha = Math.max(0, 1 - nw.r / nw.maxR) * 0.85;
-        ctx.strokeStyle = '#fbcfe8'; ctx.lineWidth = 10;
+        ctx.globalAlpha = Math.max(0, 1 - nw.r / nw.maxR) * 0.9;
+        ctx.strokeStyle = nw.color || '#fbcfe8'; ctx.lineWidth = 12;
         ctx.beginPath(); ctx.arc(nw.x, nw.y, nw.r, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(nw.x, nw.y, nw.r - 6, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(nw.x, nw.y, Math.max(2, nw.r - 7), 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
 
@@ -1727,17 +1885,27 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       }
 
-      // Orbiting Golden Stars around Dalsu's Boat!
-      const oLv = this.upgrades.orbit_stars + (this.superTimer > 0 && this.superLevel >= 2 ? 2 : 0);
+      // Orbiting Golden Stars (scales dramatically into Dual Galaxy Rings & Rainbow Supernova!)
+      const oLv = Math.min(6, this.upgrades.orbit_stars + (this.superTimer > 0 && this.superLevel >= 2 ? 2 : 0));
       if (oLv > 0) {
-        const starCount = Math.min(8, oLv + 1);
-        const radius = 92 + oLv * 9;
-        const speed = 3.2 + oLv * 0.45;
-        ctx.strokeStyle = 'rgba(254, 240, 138, 0.28)'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(this.px, this.py - 12, radius, 0, Math.PI * 2); ctx.stroke();
-        for (let i = 0; i < starCount; i++) {
-          const a = t * speed + (i * Math.PI * 2) / starCount;
-          G.Art.drawStar(ctx, this.px + Math.cos(a) * radius, this.py - 12 + Math.sin(a) * radius, 5, 16, 7, '#fde047', '#d97706');
+        const rings = oLv >= 5
+          ? [{ n: 5, r: 92, spd: 4.8, sz: 20, col: '#f472b6' }, { n: 8, r: 162, spd: -3.6, sz: 24, col: '#fde047' }]
+          : oLv === 4
+            ? [{ n: 4, r: 90, spd: 4.5, sz: 19, col: '#38bdf8' }, { n: 6, r: 152, spd: -3.2, sz: 22, col: '#fde047' }]
+            : oLv === 3
+              ? [{ n: 6, r: 126, spd: 4.4, sz: 22, col: '#fde047' }]
+              : oLv === 2
+                ? [{ n: 4, r: 112, spd: 3.9, sz: 19, col: '#fde047' }]
+                : [{ n: 2, r: 95, spd: 3.3, sz: 16, col: '#fde047' }];
+
+        for (const ring of rings) {
+          ctx.strokeStyle = 'rgba(254, 240, 138, 0.34)'; ctx.lineWidth = oLv >= 4 ? 3.5 : 2.5;
+          ctx.beginPath(); ctx.arc(this.px, this.py - 12, ring.r, 0, Math.PI * 2); ctx.stroke();
+          for (let i = 0; i < ring.n; i++) {
+            const a = t * ring.spd + (i * Math.PI * 2) / ring.n;
+            const col = oLv >= 5 ? ['#f472b6', '#fde047', '#38bdf8', '#34d399'][i % 4] : ring.col;
+            G.Art.drawStar(ctx, this.px + Math.cos(a) * ring.r, this.py - 12 + Math.sin(a) * ring.r, 5, ring.sz, ring.sz * 0.44, col, '#b45309');
+          }
         }
       }
 
@@ -1798,11 +1966,25 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       }
 
-      // Player & Enemy Projectiles
+      // Player & Enemy Projectiles (dramatically larger & flashier per level!)
       for (const pr of this.projectiles) {
         if (pr.kind === 'wave') {
-          ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(pr.x, pr.y, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          const r = pr.r || 12;
+          ctx.fillStyle = pr.color || '#e0f2fe'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = r > 15 ? 4 : 3;
+          ctx.beginPath(); ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.7)';
+          ctx.beginPath(); ctx.arc(pr.x - r * 0.28, pr.y - r * 0.28, r * 0.34, 0, Math.PI * 2); ctx.fill();
+        } else if (pr.kind === 'pearl') {
+          const r = pr.r || 12;
+          ctx.fillStyle = '#fff1f2'; ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (pr.kind === 'wake_mine') {
+          const r = (pr.r || 18) + Math.sin(t * 14) * 3;
+          ctx.save(); ctx.globalAlpha = Math.min(1, pr.life * 1.4);
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.55)'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          G.Art.drawStar(ctx, pr.x, pr.y, 4, r * 0.55, r * 0.25, '#ffffff');
+          ctx.restore();
         } else if (pr.kind === 'arrow') {
           G.Art.drawHeart(ctx, pr.x, pr.y, 9, '#fb7185');
         } else {
@@ -1916,13 +2098,18 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.fillStyle = '#1e293b'; ctx.font = '900 21px "Malgun Gothic", sans-serif';
           ctx.fillText(card.name, bx + bw / 2, by + 168 - (sel ? 10 : 0));
 
-          // Wrap description cleanly in 2 lines
-          ctx.fillStyle = '#475569'; ctx.font = '800 15px "Malgun Gothic", sans-serif';
-          const mid = Math.floor(card.desc.length / 2);
-          const sp = card.desc.indexOf(' ', mid - 4);
-          const cut = sp > 0 ? sp : mid;
-          ctx.fillText(card.desc.slice(0, cut), bx + bw / 2, by + 206 - (sel ? 10 : 0));
-          ctx.fillText(card.desc.slice(cut).trim(), bx + bw / 2, by + 230 - (sel ? 10 : 0));
+          // Highlight exact dramatic next-level evolution right on the card!
+          const tierTxt = (card.tiers && card.tiers[Math.min(curLv, card.tiers.length - 1)]) || card.desc;
+          ctx.fillStyle = '#be185d'; ctx.font = '900 15.5px "Malgun Gothic", sans-serif';
+          const mid = Math.floor(tierTxt.length / 2);
+          const sp = tierTxt.indexOf(' ', mid - 4);
+          const cut = tierTxt.length > 17 && sp > 0 ? sp : (tierTxt.length > 19 ? mid : -1);
+          if (cut > 0) {
+            ctx.fillText(tierTxt.slice(0, cut), bx + bw / 2, by + 205 - (sel ? 10 : 0));
+            ctx.fillText(tierTxt.slice(cut).trim(), bx + bw / 2, by + 229 - (sel ? 10 : 0));
+          } else {
+            ctx.fillText(tierTxt, bx + bw / 2, by + 216 - (sel ? 10 : 0));
+          }
 
           ctx.fillStyle = sel ? '#fb7185' : '#e2e8f0';
           G.Art.drawRoundedRect(ctx, bx + 38, by + 252 - (sel ? 10 : 0), bw - 76, 44, 22);
