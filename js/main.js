@@ -18,6 +18,7 @@ window.DalsuGame = window.DalsuGame || {};
   let iosFsModalOpen = false;
   let newGameModalOpen = false;
   let nameCreateModalOpen = false;
+  let mapModalOpen = false;
   let touchControlsPref = false;
   let localDevMode = false;
 
@@ -63,6 +64,7 @@ window.DalsuGame = window.DalsuGame || {};
     const leftHud = document.getElementById('hud-top-left');
     const rightHud = document.getElementById('hud-top-right');
     const pauseBtn = document.getElementById('btn-pause');
+    const mapBtn = document.getElementById('btn-map');
     const touchEl = document.getElementById('touch-controls');
     const isMenuOnlyScene = sceneName === 'title' || sceneName === 'ending';
     const hideLeft = isMenuOnlyScene;
@@ -70,6 +72,13 @@ window.DalsuGame = window.DalsuGame || {};
     if (leftHud) leftHud.classList.toggle('hud-hidden', hideLeft);
     if (rightHud) rightHud.classList.toggle('hud-hidden', hideRight);
     if (pauseBtn) pauseBtn.classList.toggle('hidden', !isAdventureScene(sceneName));
+    if (mapBtn) {
+      const showMap = sceneName === 'village' || sceneName === 'home';
+      mapBtn.classList.toggle('hidden', !showMap);
+      if (showMap) {
+        mapBtn.textContent = sceneName === 'home' ? '🗺️ 집 지도' : '🗺️ 마을 지도';
+      }
+    }
     if (touchEl) {
       // Never show virtual joystick / touch buttons on Title or Ending screens!
       touchEl.classList.toggle('hidden', isMenuOnlyScene || !touchControlsPref);
@@ -209,6 +218,7 @@ window.DalsuGame = window.DalsuGame || {};
     closeIosFullscreenModal(true);
     closeNewGameModal(true);
     closeNameCreateModal(true);
+    closeInteractiveMapModal(true);
     if (G.SaveUI) {
       G.SaveUI.open(() => restoreSceneOverlay());
     }
@@ -676,6 +686,147 @@ window.DalsuGame = window.DalsuGame || {};
   G.openNewGameModal = openNewGameModal;
   G.openNameCreateModal = openNameCreateModal;
 
+  function openInteractiveMapModal() {
+    if (currentSceneName !== 'village' && currentSceneName !== 'home') return;
+    closePadModal(true);
+    closeSettingsModal(true);
+    closePauseModal(true);
+    closeDefeatAdviceModal(true);
+    closeIosFullscreenModal(true);
+    closeNewGameModal(true);
+    closeNameCreateModal(true);
+    if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
+    mapModalOpen = true;
+
+    if (currentSceneName === 'village') {
+      const vx = (G.Scenes.village && typeof G.Scenes.village.x === 'number') ? G.Scenes.village.x : 620;
+      const spots = [
+        { id: 'interior', x: 240,  emoji: '🛋️', name: '인테리어 가게', sub: '방 열기 · 꾸미기', scene: 'interior' },
+        { id: 'home',     x: 620,  emoji: '🏡', name: '우리 집',       sub: '옷장 · 요리 · 휴식', scene: 'home' },
+        { id: 'cave',     x: 1040, emoji: '⛰️', name: '보물찾기 모험', sub: '4개 세계 탐험!',    scene: 'worldmap' },
+        { id: 'shop',     x: 1420, emoji: '🛍️', name: '달수 상점',     sub: '옷 · 책 · 펫 · 뽑기', scene: 'shop' },
+        { id: 'hospital', x: 1790, emoji: '🏥', name: '튼튼 병원',     sub: '치료 · 간호방 요리', scene: 'hospital' }
+      ];
+      let nearestId = spots[1].id;
+      let bestDist = Infinity;
+      spots.forEach((sp) => {
+        const d = Math.abs(vx - sp.x);
+        if (d < bestDist) { bestDist = d; nearestId = sp.id; }
+      });
+
+      const html = `
+        <div class="ui-card" style="max-width:780px;">
+          <div class="ui-header">
+            <div class="ui-title">🗺️ 달수 마을 지도</div>
+            <button class="ui-close-btn" id="bigmap-close" type="button">닫기</button>
+          </div>
+          <div class="bigmap-body">
+            <div class="bigmap-hint">가고 싶은 곳을 누르면 달수가 바로 이동해요! ✨</div>
+            <div class="town-map-road-wrap">
+              <div class="town-map-road-line" aria-hidden="true"></div>
+              ${spots.map((sp) => {
+                const here = sp.id === nearestId;
+                return `
+                  <button class="map-node-btn ${here ? 'is-here' : ''}" data-spot-scene="${sp.scene}" data-spot-id="${sp.id}" type="button">
+                    <span class="map-node-emoji">${sp.emoji}</span>
+                    <span class="map-node-name">${sp.name}</span>
+                    <span class="map-node-sub">${sp.sub}</span>
+                    ${here ? '<span class="map-here-badge">👼 지금 여기!</span>' : '<span class="map-go-badge">바로 가기 →</span>'}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      showOverlay(html);
+      document.getElementById('bigmap-close').onclick = () => { G.Audio.sfx.uiBack(); closeInteractiveMapModal(); };
+      document.querySelectorAll('.map-node-btn[data-spot-scene]').forEach((btn) => {
+        btn.onclick = () => {
+          const targetScene = btn.dataset.spotScene;
+          G.Audio.sfx.uiOk();
+          closeInteractiveMapModal(true);
+          if (targetScene) switchScene(targetScene);
+        };
+      });
+      return;
+    }
+
+    // Home Scene: Large Visual T-Shaped Architectural Floorplan Map!
+    const curRoom = (G.Scenes.home && G.Scenes.home.roomId) || 'living';
+    const unlocked = (G.state.house && Array.isArray(G.state.house.unlockedRooms)) ? G.state.house.unlockedRooms : ['living'];
+    const roomMeta = [
+      { id: 'kitchen',  cls: 'fp-room-kitchen',  emoji: '🍳', name: '햇살 주방',   sub: '요리 · 식사',   price: 320 },
+      { id: 'living',   cls: 'fp-room-living',   emoji: '🛏️', name: '아늑한 거실', sub: '침대 · 옷장',   price: 0 },
+      { id: 'playroom', cls: 'fp-room-playroom', emoji: '🧸', name: '별빛 놀이방', sub: '보물 · 아지트', price: 620 },
+      { id: 'garden',   cls: 'fp-room-garden',   emoji: '🌸', name: '하늘 정원',   sub: '꽃그네 · 분수', price: 1000 }
+    ];
+
+    const html = `
+      <div class="ui-card" style="max-width:740px;">
+        <div class="ui-header">
+          <div class="ui-title">🗺️ 우리 집 지도 <span class="shop-count-pill">방 ${unlocked.length}/4개</span></div>
+          <button class="ui-close-btn" id="bigmap-close" type="button">닫기</button>
+        </div>
+        <div class="bigmap-body">
+          <div class="bigmap-hint">가운데 거실에서 서·동·남쪽 방으로 바로 이어져요! 방을 눌러 이동해 보세요! 🏡</div>
+          <div class="house-floorplan-grid">
+            ${roomMeta.map((rm) => {
+              const isOpen = unlocked.includes(rm.id);
+              const here = rm.id === curRoom;
+              return `
+                <button class="map-node-btn ${rm.cls} ${here ? 'is-here' : ''} ${!isOpen ? 'is-locked' : ''}" data-room-id="${rm.id}" type="button">
+                  <span class="map-node-emoji">${rm.emoji}</span>
+                  <span class="map-node-name">${rm.name}</span>
+                  <span class="map-node-sub">${rm.sub}</span>
+                  ${here
+                    ? '<span class="map-here-badge">👼 지금 여기!</span>'
+                    : isOpen
+                      ? '<span class="map-go-badge">바로 이동 →</span>'
+                      : `<span class="map-lock-badge">🔒 열기 (${rm.price}원)</span>`}
+                </button>
+              `;
+            }).join('')}
+            <div class="fp-conn-h fp-conn-west" aria-hidden="true"></div>
+            <div class="fp-conn-h fp-conn-east" aria-hidden="true"></div>
+            <div class="fp-conn-v fp-conn-south" aria-hidden="true"></div>
+          </div>
+          <div style="display:flex;justify-content:center;padding-top:4px;">
+            <button id="bigmap-go-village" class="ui-tab" style="background:#dcfce7;border-color:#16a34a;color:#166534;padding:8px 18px;font-size:14px;" type="button">
+              🌳 집 밖 마을로 나가기
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    showOverlay(html);
+    document.getElementById('bigmap-close').onclick = () => { G.Audio.sfx.uiBack(); closeInteractiveMapModal(); };
+    document.getElementById('bigmap-go-village').onclick = () => {
+      G.Audio.sfx.uiOk();
+      closeInteractiveMapModal(true);
+      switchScene('village', { spawnAt: 'home' });
+    };
+    document.querySelectorAll('.map-node-btn[data-room-id]').forEach((btn) => {
+      btn.onclick = () => {
+        const rid = btn.dataset.roomId;
+        G.Audio.sfx.uiOk();
+        closeInteractiveMapModal(true);
+        if (G.Scenes.home && G.Scenes.home.switchRoom && rid !== curRoom) {
+          G.Scenes.home.switchRoom(rid);
+        }
+      };
+    });
+  }
+
+  function closeInteractiveMapModal(silent = false) {
+    if (!mapModalOpen) return;
+    mapModalOpen = false;
+    hideOverlay();
+    if (!silent) restoreSceneOverlay();
+  }
+
+  G.openInteractiveMapModal = openInteractiveMapModal;
+
   function openSettingsModal() {
     closePadModal(true);
     closePauseModal(true);
@@ -683,6 +834,7 @@ window.DalsuGame = window.DalsuGame || {};
     closeIosFullscreenModal(true);
     closeNewGameModal(true);
     closeNameCreateModal(true);
+    closeInteractiveMapModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     settingsModalOpen = true;
     const curDiff = (G.state && G.state.difficulty) || 'normal';
@@ -834,6 +986,7 @@ window.DalsuGame = window.DalsuGame || {};
     closeIosFullscreenModal(true);
     closeNewGameModal(true);
     closeNameCreateModal(true);
+    closeInteractiveMapModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     if (G.Input && G.Input.set360Mode) G.Input.set360Mode(false);
     currentSceneName = name;
@@ -1063,6 +1216,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   function setupTopButtons() {
+    const mapBtn = document.getElementById('btn-map');
     const pauseBtn = document.getElementById('btn-pause');
     const settingsBtn = document.getElementById('btn-settings');
     const saveBtn = document.getElementById('btn-save');
@@ -1071,6 +1225,11 @@ window.DalsuGame = window.DalsuGame || {};
     const touchBtn = document.getElementById('btn-touch-toggle');
     const fsBtn = document.getElementById('btn-fullscreen');
     const touchEl = document.getElementById('touch-controls');
+
+    bindHudTap(mapBtn, () => {
+      if (mapModalOpen) closeInteractiveMapModal();
+      else openInteractiveMapModal();
+    });
 
     bindHudTap(pauseBtn, () => {
       if (pauseModalOpen) closePauseModal();
@@ -1156,6 +1315,7 @@ window.DalsuGame = window.DalsuGame || {};
 
     if (G.Input.justPressed.pause) {
       if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close();
+      else if (mapModalOpen) closeInteractiveMapModal();
       else if (iosFsModalOpen) closeIosFullscreenModal();
       else if (nameCreateModalOpen) closeNameCreateModal();
       else if (newGameModalOpen) closeNewGameModal();
@@ -1167,7 +1327,7 @@ window.DalsuGame = window.DalsuGame || {};
       else openSettingsModal();
     }
 
-    const modalBlocking = padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || iosFsModalOpen || newGameModalOpen || nameCreateModalOpen || (G.SaveUI && G.SaveUI.isOpen());
+    const modalBlocking = padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || iosFsModalOpen || newGameModalOpen || nameCreateModalOpen || mapModalOpen || (G.SaveUI && G.SaveUI.isOpen());
     if (G.SaveUI && G.SaveUI.isOpen()) {
       G.SaveUI.updateInput();
     } else if (!modalBlocking && currentScene) {
@@ -1224,7 +1384,7 @@ window.DalsuGame = window.DalsuGame || {};
     // Pointer / tap support on canvas
     canvas.addEventListener('pointerdown', (ev) => {
       G.Audio.unlock();
-      if (padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || iosFsModalOpen || newGameModalOpen || nameCreateModalOpen || (G.SaveUI && G.SaveUI.isOpen())) return;
+      if (padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || iosFsModalOpen || newGameModalOpen || nameCreateModalOpen || mapModalOpen || (G.SaveUI && G.SaveUI.isOpen())) return;
       const rect = canvas.getBoundingClientRect();
       const cx = ((ev.clientX - rect.left) / rect.width) * canvas.width;
       const cy = ((ev.clientY - rect.top) / rect.height) * canvas.height;
