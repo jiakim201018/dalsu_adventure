@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dalsu-adventure-v32';
+const CACHE_NAME = 'dalsu-adventure-v33';
 const ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const ASSETS = [
   './js/home-renderer.js',
   './js/world-art.js',
   './js/save-ui.js',
+  './js/scenes-neighbors.js',
   './js/scenes-village.js',
   './js/scenes-home.js',
   './js/scenes-cooking.js',

@@ -61,8 +61,9 @@ window.DalsuGame = window.DalsuGame || {};
       this.stage = (opts && opts.stage) || G.Data.STAGES[4];
       this.time = 0;
       this.distance = 0;
+      const dc = G.Data.getDifficultyConfig(G.state);
       this.goalDist = this.stage.length || 19200;
-      this.baseSpeed = this.stage.speed || 495;
+      this.baseSpeed = Math.round((this.stage.speed || 495) * dc.speedScale);
       this.playerY = RUNNER_GROUND_Y;
       this.vy = 0;
       this.jumpsLeft = 2;
@@ -174,8 +175,9 @@ window.DalsuGame = window.DalsuGame || {};
           }
           this.patternCursor += gateW + (isAurora ? 340 : 410);
         } else if (roll < 0.50) {
-          // PATTERN 2: Double-Jump Icy Crevasse Gap + High Rainbow Star-Coin Arc!
-          const gapW = isAurora ? 245 : 210;
+          // PATTERN 2: Double-Jump Icy Crevasse Gap + High Rainbow Star-Coin Arc! (narrower on Easy!)
+          const dc = G.Data.getDifficultyConfig(G.state);
+          const gapW = Math.round((isAurora ? 245 : 210) * dc.gapScale);
           this.gaps.push({ startX: wx + 150, endX: wx + 150 + gapW });
           for (let i = 0; i < 7; i++) {
             const p = i / 6;
@@ -327,10 +329,12 @@ window.DalsuGame = window.DalsuGame || {};
 
     hurtDalsu(dmg, line) {
       if (this.invuln > 0 || this.superTimer > 0) return;
-      G.state.energy = Math.max(0, G.state.energy - dmg);
+      const dc = G.Data.getDifficultyConfig(G.state);
+      const realDmg = Math.max(1, Math.round(dmg * dc.dmgScale));
+      G.state.energy = Math.max(0, G.state.energy - realDmg);
       G.Data.saveState(G.state);
       G.UI.updateHUD();
-      this.invuln = 1.45;
+      this.invuln = 1.45 * dc.invulnScale;
       this.hurtTimer = 0.6;
       this.combo = 0;
       this.shakeTimer = 0.16;
@@ -403,7 +407,7 @@ window.DalsuGame = window.DalsuGame || {};
           if (G.Data.GATEKEEPERS && G.Data.GATEKEEPERS[st.id]) {
             G.switchScene('gatekeeper', { stage: st, coinsEarned: this.coinsEarned });
           } else {
-            const bonus = st.clearBonus || 120;
+            const bonus = Math.round((st.clearBonus || 120) * G.Data.getDifficultyConfig(G.state).rewardScale);
             G.Data.markStageCleared(G.state, st.id);
             G.state.money += this.coinsEarned + bonus;
             G.Data.saveState(G.state); G.UI.updateHUD();
@@ -595,9 +599,10 @@ window.DalsuGame = window.DalsuGame || {};
             G.Input.vibrate(420, 0.75, 0.9);
             return;
           } else if (it.kind === 'peach') {
-            G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + 4);
+            const healAmt = 4 + G.Data.getDifficultyConfig(G.state).healBonus;
+            G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + healAmt);
             G.Data.saveState(G.state); G.UI.updateHUD(); G.Audio.sfx.peach();
-            this.addPop(sx, it.y - 30, '🍑 신비의 복숭아! +4!', '#fbcfe8');
+            this.addPop(sx, it.y - 30, `🍑 신비의 복숭아! +${healAmt}!`, '#fbcfe8');
           } else if (it.kind === 'big_star') {
             this.coinsEarned += 15; this.combo += 1; this.comboTimer = 2.6;
             if (G.Audio.sfx.bigStar) G.Audio.sfx.bigStar(); else G.Audio.sfx.peach();
@@ -1198,7 +1203,9 @@ window.DalsuGame = window.DalsuGame || {};
       const prog = this.elapsed / this.surviveGoal;
       const isFinal = this.stage.id === '4-2';
       const inSwarm = prog >= (this.stage.swarmAt || 0.5);
-      const batch = inSwarm ? (isFinal ? 14 : 10) : (isFinal ? 7 : 5);
+      const dc = G.Data.getDifficultyConfig(G.state);
+      const spdMul = dc.enemySpdScale;
+      const batch = Math.max(2, Math.round((inSwarm ? (isFinal ? 14 : 10) : (isFinal ? 7 : 5)) / dc.spawnIntervalScale));
 
       // Dramatic 360° Encirclement Ring Wave right at the climax rush!
       if (inSwarm && !this.ringWaveDone) {
@@ -1219,11 +1226,11 @@ window.DalsuGame = window.DalsuGame || {};
         const ey = Math.max(80, Math.min(ARENA_H - 80, this.py + Math.sin(ang) * dist));
         const roll = Math.random();
         if (roll < 0.17 && prog > 0.18) {
-          this.enemies.push({ x: ex, y: ey, kind: 'shark', hp: 2, spd: 215 + prog * 65, flash: 0, alive: true });
+          this.enemies.push({ x: ex, y: ey, kind: 'shark', hp: dc.id === 'easy' ? 1 : 2, spd: (215 + prog * 65) * spdMul, flash: 0, alive: true });
         } else if (roll < 0.30 && prog > 0.15) {
-          this.enemies.push({ x: ex, y: ey, kind: 'octopus', hp: 3, spd: 118, shootCd: 1.9, flash: 0, alive: true });
+          this.enemies.push({ x: ex, y: ey, kind: 'octopus', hp: dc.id === 'easy' ? 2 : 3, spd: 118 * spdMul, shootCd: 1.9 * dc.spawnIntervalScale, flash: 0, alive: true });
         } else {
-          this.enemies.push({ x: ex, y: ey, kind: 'monster', hp: prog > 0.65 ? 2 : 1, spd: 128 + prog * 58, flash: 0, alive: true });
+          this.enemies.push({ x: ex, y: ey, kind: 'monster', hp: dc.id === 'easy' ? 1 : (prog > 0.65 ? 2 : 1), spd: (128 + prog * 58) * spdMul, flash: 0, alive: true });
         }
       }
 
@@ -1553,7 +1560,7 @@ window.DalsuGame = window.DalsuGame || {};
           if (G.Data.GATEKEEPERS && G.Data.GATEKEEPERS[st.id]) {
             G.switchScene('gatekeeper', { stage: st, coinsEarned: this.coinsEarned });
           } else {
-            const bonus = st.clearBonus || 165;
+            const bonus = Math.round((st.clearBonus || 165) * G.Data.getDifficultyConfig(G.state).rewardScale);
             G.Data.markStageCleared(G.state, st.id);
             G.state.money += this.coinsEarned + bonus;
             G.Data.saveState(G.state); G.UI.updateHUD();
@@ -1637,10 +1644,11 @@ window.DalsuGame = window.DalsuGame || {};
         G.UI.toast('📘 바다 위에 빛나는 슈퍼 박사책이 나타났어요!! 화살표를 따라가 먹어보세요! ⚡', 3400);
       }
 
-      // Spawn Massive Sea Monster Swarms (matches dramatic weapon power, same 48s/62s playtime!)
+      // Spawn Massive Sea Monster Swarms (matches dramatic weapon power & respects difficulty!)
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.enemies.length < (this.stage.id === '4-2' ? 135 : 95)) {
-        this.spawnTimer = prog > 0.62 ? 0.42 : prog > 0.32 ? 0.56 : 0.72;
+        const dc = G.Data.getDifficultyConfig(G.state);
+        this.spawnTimer = (prog > 0.62 ? 0.42 : prog > 0.32 ? 0.56 : 0.72) * dc.spawnIntervalScale;
         this.spawnArenaWave();
       }
 
@@ -1684,9 +1692,10 @@ window.DalsuGame = window.DalsuGame || {};
         if (!ep.dead && Math.hypot(ep.x - this.px, ep.y - this.py) < 36) {
           ep.dead = true;
           if (this.superTimer <= 0 && this.invuln <= 0) {
-            G.state.energy = Math.max(0, G.state.energy - 2);
+            const dc = G.Data.getDifficultyConfig(G.state);
+            G.state.energy = Math.max(0, G.state.energy - Math.max(1, Math.round(2 * dc.dmgScale)));
             G.Data.saveState(G.state); G.UI.updateHUD();
-            this.invuln = 1.3; this.hurtTimer = 0.5; G.Audio.sfx.hurt();
+            this.invuln = 1.3 * dc.invulnScale; this.hurtTimer = 0.5; G.Audio.sfx.hurt();
             this.addPop(this.px, this.py - 70, '🐙 먹물 앗 차가워! 🩹', '#fda4af');
             if (G.state.energy <= 0) {
               this.ambulanceRescue = { timer: 0, x: this.camX - 100 };
@@ -1720,10 +1729,11 @@ window.DalsuGame = window.DalsuGame || {};
           if (this.superTimer > 0) {
             this.damageEnemy(en, 99, '#fde047', '💥 무적 돌진!');
           } else if (this.invuln <= 0) {
+            const dc = G.Data.getDifficultyConfig(G.state);
             if (!en.boss) en.alive = false;
-            G.state.energy = Math.max(0, G.state.energy - 3);
+            G.state.energy = Math.max(0, G.state.energy - Math.max(1, Math.round(3 * dc.dmgScale)));
             G.Data.saveState(G.state); G.UI.updateHUD();
-            this.invuln = 1.35; this.hurtTimer = 0.55; this.shakeTimer = 0.16;
+            this.invuln = 1.35 * dc.invulnScale; this.hurtTimer = 0.55; this.shakeTimer = 0.16;
             G.Audio.sfx.hurt(); G.Input.vibrate(190, 0.65, 0.75);
             this.addPop(this.px, this.py - 76, '아야!! 바다괴물 부딪혔어! 🩹', '#fda4af');
             if (G.state.energy <= 0) {
@@ -1774,9 +1784,10 @@ window.DalsuGame = window.DalsuGame || {};
             G.Audio.sfx.superTransform(); G.Input.vibrate(420, 0.75, 0.9);
             return;
           } else {
-            G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + 4);
+            const healAmt = 4 + G.Data.getDifficultyConfig(G.state).healBonus;
+            G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + healAmt);
             G.Data.saveState(G.state); G.UI.updateHUD(); G.Audio.sfx.peach();
-            this.addPop(this.px, this.py - 70, '🍑 신비의 복숭아! +4!', '#fbcfe8');
+            this.addPop(this.px, this.py - 70, `🍑 신비의 복숭아! +${healAmt}!`, '#fbcfe8');
           }
         }
       }

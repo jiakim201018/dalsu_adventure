@@ -845,6 +845,156 @@ window.DalsuGame = window.DalsuGame || {};
     return { ingredients: pickedIngs, newRecipe };
   }
 
+  const DIFFICULTIES = [
+    {
+      id: 'easy',
+      name: '쉬움 (어린이 추천)',
+      emoji: '🌱',
+      color: '#16a34a',
+      bg: '#dcfce7',
+      desc: '괴물 피해 절반 · 속도 20% 천천히 · 무적 시간 길게 · 복숭아 회복 +2 보너스!',
+      dmgScale: 0.5,
+      speedScale: 0.80,
+      enemySpdScale: 0.76,
+      spawnIntervalScale: 1.38,
+      invulnScale: 1.45,
+      healBonus: 2,
+      gapScale: 0.78,
+      rewardScale: 1.0,
+      oceanExpScale: 0.80
+    },
+    {
+      id: 'normal',
+      name: '보통 (기본)',
+      emoji: '⭐',
+      color: '#2563eb',
+      bg: '#dbeafe',
+      desc: '딱 신나는 기본 밸런스! 달수의 모험을 온전히 즐겨요!',
+      dmgScale: 1.0,
+      speedScale: 1.0,
+      enemySpdScale: 1.0,
+      spawnIntervalScale: 1.0,
+      invulnScale: 1.0,
+      healBonus: 0,
+      gapScale: 1.0,
+      rewardScale: 1.0,
+      oceanExpScale: 1.0
+    },
+    {
+      id: 'hard',
+      name: '도전 (고수용)',
+      emoji: '🔥',
+      color: '#dc2626',
+      bg: '#fee2e2',
+      desc: '괴물이 더 빠르고 많이 등장! 스테이지 클리어 보너스 돈 +30%!',
+      dmgScale: 1.25,
+      speedScale: 1.10,
+      enemySpdScale: 1.16,
+      spawnIntervalScale: 0.82,
+      invulnScale: 0.88,
+      healBonus: 0,
+      gapScale: 1.08,
+      rewardScale: 1.30,
+      oceanExpScale: 1.0
+    }
+  ];
+
+  function getDifficultyConfig(state) {
+    const id = (state && state.difficulty) || 'normal';
+    return DIFFICULTIES.find((d) => d.id === id) || DIFFICULTIES[1];
+  }
+
+  const HOUSE_RANKS = [
+    { lv: 1, minScore: 0,   name: '포근 새싹집',       emoji: '🌱', reward: 0,   badgeColor: '#22c55e' },
+    { lv: 2, minScore: 150, name: '아기자기 다락방',   emoji: '🌼', reward: 60,  badgeColor: '#38bdf8' },
+    { lv: 3, minScore: 320, name: '반짝 햇살하우스',   emoji: '☀️', reward: 100, badgeColor: '#f59e0b' },
+    { lv: 4, minScore: 520, name: '꿈꾸는 동화별장',   emoji: '🎀', reward: 150, badgeColor: '#ec4899' },
+    { lv: 5, minScore: 740, name: '환상의 드림캐슬',   emoji: '🏰', reward: 220, badgeColor: '#a855f7' },
+    { lv: 6, minScore: 920, name: '전설의 별빛 대저택', emoji: '👑', reward: 350, badgeColor: '#eab308' }
+  ];
+
+  function getHouseReport(house) {
+    if (!house) {
+      return { score: 0, rank: HOUSE_RANKS[0], nextRank: HOUSE_RANKS[1], stars: 1, matchedSet: null, setBonus: 0, ownedCount: 0, totalCatalog: 30, ambiance: 'none' };
+    }
+    const cats = ['wallpaper', 'floor', 'bed', 'window', 'furniture', 'decor'];
+    const ownedKeys = ['ownedWallpapers', 'ownedFloors', 'ownedBeds', 'ownedWindows', 'ownedFurniture', 'ownedDecor'];
+    let itemScore = 0;
+    let equippedCustom = 0;
+    cats.forEach((cat) => {
+      const list = INTERIOR_CATALOG[cat] || [];
+      const item = list.find((it) => it.id === house[cat]);
+      if (item && item.price > 0) {
+        equippedCustom += 1;
+        // Scale each placed item generously so decorating immediately feels super rewarding!
+        itemScore += Math.round(45 + item.price * 0.48);
+      }
+    });
+
+    // Collection pride bonus (+14 pts per owned non-default item!)
+    let ownedCount = 0;
+    let totalCatalog = 0;
+    cats.forEach((cat, idx) => {
+      const list = INTERIOR_CATALOG[cat] || [];
+      totalCatalog += list.filter((it) => it.price > 0).length;
+      const owned = Array.isArray(house[ownedKeys[idx]]) ? house[ownedKeys[idx]] : [];
+      owned.forEach((id) => {
+        const it = list.find((x) => x.id === id);
+        if (it && it.price > 0) ownedCount += 1;
+      });
+    });
+    const collectBonus = Math.min(240, ownedCount * 14);
+
+    // Check Designer Theme Set Combo matching!
+    let matchedSet = null;
+    let bestMatches = 0;
+    DESIGNER_TIPS.forEach((tip) => {
+      let matches = 0;
+      cats.forEach((cat) => {
+        if (tip.themeHouse && house[cat] === tip.themeHouse[cat] && house[cat] !== 'none' && house[cat] !== 'cream' && house[cat] !== 'wood' && house[cat] !== 'simple_bed' && house[cat] !== 'basic_win') {
+          matches += 1;
+        }
+      });
+      if (matches >= 2 && matches > bestMatches) {
+        bestMatches = matches;
+        matchedSet = { title: tip.title, matches };
+      }
+    });
+    const setBonus = bestMatches >= 4 ? 220 : bestMatches === 3 ? 130 : bestMatches === 2 ? 65 : 0;
+
+    const score = Math.min(1000, itemScore + collectBonus + setBonus);
+    let rank = HOUSE_RANKS[0];
+    for (const r of HOUSE_RANKS) {
+      if (score >= r.minScore) rank = r;
+    }
+    const nextRank = HOUSE_RANKS.find((r) => r.lv === rank.lv + 1) || null;
+    const stars = Math.min(5, Math.max(1, Math.ceil(rank.lv * 0.9)));
+
+    // Special room ambiance particles when beautifully decorated!
+    let ambiance = 'none';
+    if (house.wallpaper === 'star_galaxy' || house.window === 'moon_lamp') ambiance = 'stars';
+    else if (house.wallpaper === 'pink_ribbon' || house.wallpaper === 'royal_gold' || house.bed === 'princess_bed') ambiance = 'petals';
+    else if (house.wallpaper === 'mint_garden' || house.decor === 'flower_pot') ambiance = 'blossoms';
+    else if (rank.lv >= 3) ambiance = 'sparkles';
+
+    return { score, rank, nextRank, stars, matchedSet, setBonus, equippedCustom, ownedCount, totalCatalog, ambiance };
+  }
+
+  function claimHouseRankRewards(state) {
+    if (!state || !state.house) return [];
+    const rep = getHouseReport(state.house);
+    if (!Array.isArray(state.houseMilestones)) state.houseMilestones = [];
+    const newlyClaimed = [];
+    for (const r of HOUSE_RANKS) {
+      if (r.reward > 0 && rep.rank.lv >= r.lv && !state.houseMilestones.includes(r.lv)) {
+        state.houseMilestones.push(r.lv);
+        state.money += r.reward;
+        newlyClaimed.push(r);
+      }
+    }
+    return newlyClaimed;
+  }
+
   function createDefaultHouse() {
     return {
       wallpaper: 'cream',
@@ -890,9 +1040,12 @@ window.DalsuGame = window.DalsuGame || {};
       cavesCleared: 0,
       goldFound: 0,
       soundOn: true,
+      difficulty: 'normal',
       arrivedByAmbulance: false,
       unlockedStages: ['cave_1'],
       achievements: [],
+      houseMilestones: [],
+      neighbors: { hearts: {}, giftGiven: {} },
       house: createDefaultHouse(),
       kitchen: createDefaultKitchen(),
       adventure: createDefaultAdventure(),
@@ -943,6 +1096,15 @@ window.DalsuGame = window.DalsuGame || {};
     m.ownedWeapons = uniqArr(m.ownedWeapons, []);
     m.unlockedStages = uniqArr(m.unlockedStages, ['cave_1']);
     m.achievements = uniqArr(m.achievements, []);
+    m.difficulty = DIFFICULTIES.some((d) => d.id === m.difficulty) ? m.difficulty : 'normal';
+    m.houseMilestones = Array.isArray(m.houseMilestones)
+      ? Array.from(new Set(m.houseMilestones.map(Number).filter((n) => n >= 2 && n <= 6)))
+      : [];
+    const nbRaw = (m.neighbors && typeof m.neighbors === 'object') ? m.neighbors : {};
+    m.neighbors = {
+      hearts: (nbRaw.hearts && typeof nbRaw.hearts === 'object') ? Object.assign({}, nbRaw.hearts) : {},
+      giftGiven: (nbRaw.giftGiven && typeof nbRaw.giftGiven === 'object') ? Object.assign({}, nbRaw.giftGiven) : {}
+    };
     if (!m.extra || typeof m.extra !== 'object') m.extra = {};
 
     // Migrate & validate customizable Dalsu's House state
@@ -1358,6 +1520,11 @@ window.DalsuGame = window.DalsuGame || {};
     GACHA_POOL,
     INTERIOR_CATALOG,
     DESIGNER_TIPS,
+    DIFFICULTIES,
+    HOUSE_RANKS,
+    getDifficultyConfig,
+    getHouseReport,
+    claimHouseRankRewards,
     INGREDIENTS,
     RECIPES,
     WORLDS,

@@ -485,10 +485,12 @@ window.DalsuGame = window.DalsuGame || {};
     hurtDalsu(dmg, msg) {
       const p = this.player;
       if (p.invuln > 0 || this.ambulanceRescue || this.superTimer > 0) return;
-      G.state.energy = Math.max(0, G.state.energy - dmg);
+      const dc = G.Data.getDifficultyConfig(G.state);
+      const realDmg = Math.max(1, Math.round(dmg * dc.dmgScale));
+      G.state.energy = Math.max(0, G.state.energy - realDmg);
       G.Data.saveState(G.state);
       G.UI.updateHUD();
-      p.invuln = 1.6;
+      p.invuln = 1.6 * dc.invulnScale;
       p.hurtTimer = 0.7;
       p.vy = -380;
       G.Audio.sfx.hurt();
@@ -669,7 +671,7 @@ window.DalsuGame = window.DalsuGame || {};
           if (G.Data.GATEKEEPERS && G.Data.GATEKEEPERS[st.id]) {
             G.switchScene('gatekeeper', { stage: st, coinsEarned: this.coinsEarned });
           } else {
-            const bonus = st.clearBonus || 45;
+            const bonus = Math.round((st.clearBonus || 45) * G.Data.getDifficultyConfig(G.state).rewardScale);
             G.Data.markStageCleared(G.state, st.id);
             G.state.money += this.coinsEarned + bonus;
             G.Data.saveState(G.state);
@@ -852,14 +854,15 @@ window.DalsuGame = window.DalsuGame || {};
         if (!pc.got && Math.hypot(p.x - pc.x, (p.y - 34) - pc.y) < 44) {
           pc.got = true;
           const prevE = G.state.energy;
-          G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + 4);
+          const healAmt = 4 + G.Data.getDifficultyConfig(G.state).healBonus;
+          G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + healAmt);
           G.Data.saveState(G.state);
           G.UI.updateHUD();
           G.Audio.sfx.peach();
           this.spawnBurst(pc.x, pc.y, '#fb7185', 14);
           const msg = G.state.energy === G.state.maxEnergy && prevE < G.state.maxEnergy
             ? '🍑 신비의 복숭아! 에너지 풀! 밴드 안녕~ ✨'
-            : '🍑 신비의 복숭아! 에너지 +4!';
+            : `🍑 신비의 복숭아! 에너지 +${healAmt}!`;
           this.addPop(pc.x, pc.y - 25, msg, '#fbcfe8');
         }
       }
@@ -1382,8 +1385,9 @@ window.DalsuGame = window.DalsuGame || {};
       this.stage = (opts && opts.stage) || G.Data.STAGES[4];
       this.time = 0;
       this.distance = 0;
+      const dc = G.Data.getDifficultyConfig(G.state);
       this.goalDist = this.stage.length || 10800;
-      this.speed = this.stage.speed || 410;
+      this.speed = Math.round((this.stage.speed || 410) * dc.speedScale);
       this.carLane = 1;
       this.laneHoldCd = 0;
       this.playerY = this.stage.mode === 'car' ? CAR_LANES[1] : 440;
@@ -1755,10 +1759,12 @@ window.DalsuGame = window.DalsuGame || {};
 
     hurtRideDalsu(dmg, customLine) {
       if (this.invuln > 0 || this.superTimer > 0) return;
-      G.state.energy = Math.max(0, G.state.energy - dmg);
+      const dc = G.Data.getDifficultyConfig(G.state);
+      const realDmg = Math.max(1, Math.round(dmg * dc.dmgScale));
+      G.state.energy = Math.max(0, G.state.energy - realDmg);
       G.Data.saveState(G.state);
       G.UI.updateHUD();
-      this.invuln = 1.45;
+      this.invuln = 1.45 * dc.invulnScale;
       this.hurtTimer = 0.65;
       this.shakeTimer = 0.16;
       G.Audio.sfx.hurt();
@@ -1862,7 +1868,7 @@ window.DalsuGame = window.DalsuGame || {};
           if (G.Data.GATEKEEPERS && G.Data.GATEKEEPERS[st.id]) {
             G.switchScene('gatekeeper', { stage: st, coinsEarned: this.coinsEarned });
           } else {
-            const clearBonus = st.clearBonus || 75;
+            const clearBonus = Math.round((st.clearBonus || 75) * G.Data.getDifficultyConfig(G.state).rewardScale);
             G.Data.markStageCleared(G.state, st.id);
             G.state.money += this.coinsEarned + clearBonus;
             G.Data.saveState(G.state);
@@ -1980,14 +1986,15 @@ window.DalsuGame = window.DalsuGame || {};
         G.UI.toast('⚠️ 괴물 대군단이 몰려와요!! 슈퍼 박사책으로 쓸어버려요!! ⚡', 3600);
       }
 
-      // Spawn Mode-Specific Enemies (much denser during Climax Swarm!)
+      // Spawn Mode-Specific Enemies (respects Easy / Normal / Hard difficulty!)
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.distance < this.goalDist - 780) {
-        const baseInterval = Math.max(0.56, 1.22 - diff * 0.12);
+        const dc = G.Data.getDifficultyConfig(G.state);
+        const baseInterval = Math.max(0.56, 1.22 - diff * 0.12) * dc.spawnIntervalScale;
         this.spawnTimer = inSwarm
-          ? Math.max(0.42, baseInterval * 0.62)
+          ? Math.max(0.38, baseInterval * 0.62)
           : this.superTimer > 0
-            ? Math.max(0.46, baseInterval * 0.72)
+            ? Math.max(0.42, baseInterval * 0.72)
             : baseInterval + Math.random() * 0.35;
         this.spawnModeWave(inSwarm);
       }
@@ -2164,11 +2171,12 @@ window.DalsuGame = window.DalsuGame || {};
             G.Audio.sfx.coin();
             this.addPop(it.x, it.y - (it.z || 0) - 30, '+5원', '#fde047');
           } else {
-            G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + 4);
+            const healAmt = 4 + G.Data.getDifficultyConfig(G.state).healBonus;
+            G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + healAmt);
             G.Data.saveState(G.state);
             G.UI.updateHUD();
             G.Audio.sfx.peach();
-            this.addPop(it.x, it.y - 35, '🍑 신비의 복숭아! +4!', '#fbcfe8');
+            this.addPop(it.x, it.y - 35, `🍑 신비의 복숭아! +${healAmt}!`, '#fbcfe8');
           }
         }
       }

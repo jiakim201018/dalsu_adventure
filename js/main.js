@@ -12,6 +12,7 @@ window.DalsuGame = window.DalsuGame || {};
   let autoFlushAccum = 0;
   let padModalOpen = false;
   let padModalTimer = null;
+  let settingsModalOpen = false;
   let localDevMode = false;
 
   function updateHUD() {
@@ -21,11 +22,24 @@ window.DalsuGame = window.DalsuGame || {};
     const stateEl = document.getElementById('hud-energy-state');
     const numEl = document.getElementById('hud-energy-num');
     const slotEl = document.getElementById('hud-slot-pill');
+    const diffEl = document.getElementById('hud-diff-pill');
     const smartEl = document.getElementById('hud-smart-pill');
     const weaponEl = document.getElementById('hud-weapon-pill');
     const medkitEl = document.getElementById('hud-medkit-pill');
 
     if (slotEl) slotEl.textContent = `👤 ${s.slotName || '달수'}`;
+    if (diffEl && G.Data && G.Data.getDifficultyConfig) {
+      const dc = G.Data.getDifficultyConfig(s);
+      if (dc.id === 'normal') {
+        diffEl.classList.add('hidden');
+      } else {
+        diffEl.textContent = `${dc.emoji} ${dc.id === 'easy' ? '쉬움' : '도전'}`;
+        diffEl.style.background = dc.bg;
+        diffEl.style.borderColor = dc.color;
+        diffEl.style.color = dc.color;
+        diffEl.classList.remove('hidden');
+      }
+    }
 
     if (moneyEl) moneyEl.textContent = `${s.money}`;
     const pct = Math.max(0, Math.min(100, (s.energy / s.maxEnergy) * 100));
@@ -143,6 +157,7 @@ window.DalsuGame = window.DalsuGame || {};
 
   function openSaveManager() {
     closePadModal(true);
+    closeSettingsModal(true);
     if (G.SaveUI) {
       G.SaveUI.open(() => restoreSceneOverlay());
     }
@@ -150,10 +165,103 @@ window.DalsuGame = window.DalsuGame || {};
 
   G.openSaveManager = openSaveManager;
 
+  function openSettingsModal() {
+    closePadModal(true);
+    if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
+    settingsModalOpen = true;
+    const curDiff = (G.state && G.state.difficulty) || 'normal';
+    const soundOn = G.Audio.isEnabled();
+    const touchEl = document.getElementById('touch-controls');
+    const touchShown = touchEl && !touchEl.classList.contains('hidden');
+
+    const html = `
+      <div class="ui-card" style="max-width:740px;">
+        <div class="ui-header">
+          <div class="ui-title">⚙️ 게임 설정 & 난이도 선택</div>
+          <button class="ui-close-btn" id="settings-close" type="button">닫기</button>
+        </div>
+        <div style="padding:14px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <div style="font-size:15px;font-weight:900;color:#1e293b;margin-bottom:8px;">🎯 모험 난이도 선택 (언제든 바꿀 수 있어요!)</div>
+            <div class="diff-grid">
+              ${G.Data.DIFFICULTIES.map((d) => {
+                const active = d.id === curDiff;
+                return `
+                  <button class="diff-card ${active ? 'active' : ''}" data-diff="${d.id}" type="button"
+                    style="${active ? `border-color:${d.color};background:${d.bg};` : ''}">
+                    <div class="diff-head">
+                      <span class="diff-emoji">${d.emoji}</span>
+                      <span class="diff-name" style="color:${d.color};">${d.name}</span>
+                      ${active ? '<span class="diff-badge">✓ 선택 중</span>' : ''}
+                    </div>
+                    <div class="diff-desc">${d.desc}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:2px dashed #cbd5e1;">
+            <button id="set-sound-btn" class="ui-tab ${soundOn ? 'active' : ''}" type="button">
+              ${soundOn ? '🔊 소리: 켜짐' : '🔇 소리: 꺼짐'}
+            </button>
+            <button id="set-touch-btn" class="ui-tab ${touchShown ? 'active' : ''}" type="button">
+              ${touchShown ? '📱 화면 터치 패드: 표시 중' : '📱 화면 터치 패드: 숨김'}
+            </button>
+            <button id="set-pad-btn" class="ui-tab" type="button">🎮 듀얼쇼크4 설정</button>
+            <button id="set-save-btn" class="ui-tab" type="button">💾 저장 슬롯 관리</button>
+          </div>
+        </div>
+      </div>
+    `;
+    showOverlay(html);
+
+    document.getElementById('settings-close').onclick = () => { G.Audio.sfx.uiBack(); closeSettingsModal(); };
+    document.querySelectorAll('.diff-card[data-diff]').forEach((btn) => {
+      btn.onclick = () => {
+        const nextId = btn.dataset.diff;
+        G.state.difficulty = nextId;
+        G.Data.saveState(G.state, { manual: true });
+        updateHUD();
+        const cfg = G.Data.getDifficultyConfig(G.state);
+        G.Audio.sfx.buy();
+        toast(`${cfg.emoji} 난이도를 '${cfg.name}'으로 바꿨어요!`);
+        openSettingsModal();
+      };
+    });
+    document.getElementById('set-sound-btn').onclick = () => {
+      const next = !G.Audio.isEnabled();
+      G.Audio.setEnabled(next);
+      G.state.soundOn = next;
+      G.Data.saveState(G.state);
+      const sb = document.getElementById('btn-sound');
+      if (sb) sb.textContent = next ? '🔊' : '🔇';
+      if (next) { G.Audio.unlock(); G.Audio.sfx.uiOk(); }
+      openSettingsModal();
+    };
+    document.getElementById('set-touch-btn').onclick = () => {
+      if (touchEl) touchEl.classList.toggle('hidden');
+      G.Audio.sfx.uiOk();
+      openSettingsModal();
+    };
+    document.getElementById('set-pad-btn').onclick = () => { G.Audio.sfx.uiOk(); openPadModal(); };
+    document.getElementById('set-save-btn').onclick = () => { G.Audio.sfx.uiOk(); openSaveManager(); };
+  }
+
+  function closeSettingsModal(silent = false) {
+    if (!settingsModalOpen) return;
+    settingsModalOpen = false;
+    hideOverlay();
+    if (!silent) restoreSceneOverlay();
+  }
+
+  G.openSettingsModal = openSettingsModal;
+
   function switchScene(name, opts) {
     const next = G.Scenes[name];
     if (!next) return;
     closePadModal(true);
+    closeSettingsModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     if (G.Input && G.Input.set360Mode) G.Input.set360Mode(false);
     currentSceneName = name;
@@ -167,6 +275,7 @@ window.DalsuGame = window.DalsuGame || {};
   G.switchScene = switchScene;
 
   function openPadModal() {
+    closeSettingsModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     padModalOpen = true;
     const isDinput = G.Input.isDinputMode();
@@ -363,12 +472,21 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   function setupTopButtons() {
+    const settingsBtn = document.getElementById('btn-settings');
     const saveBtn = document.getElementById('btn-save');
     const soundBtn = document.getElementById('btn-sound');
     const padBtn = document.getElementById('btn-pad-test');
     const touchBtn = document.getElementById('btn-touch-toggle');
     const fsBtn = document.getElementById('btn-fullscreen');
     const touchEl = document.getElementById('touch-controls');
+
+    if (settingsBtn) {
+      settingsBtn.onclick = () => {
+        G.Audio.unlock();
+        if (settingsModalOpen) closeSettingsModal();
+        else openSettingsModal();
+      };
+    }
 
     if (saveBtn) {
       saveBtn.onclick = () => {
@@ -474,11 +592,12 @@ window.DalsuGame = window.DalsuGame || {};
 
     if (G.Input.justPressed.pause) {
       if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close();
+      else if (settingsModalOpen) closeSettingsModal();
       else if (padModalOpen) closePadModal();
-      else openPadModal();
+      else openSettingsModal();
     }
 
-    const modalBlocking = padModalOpen || (G.SaveUI && G.SaveUI.isOpen());
+    const modalBlocking = padModalOpen || settingsModalOpen || (G.SaveUI && G.SaveUI.isOpen());
     if (G.SaveUI && G.SaveUI.isOpen()) {
       G.SaveUI.updateInput();
     } else if (!modalBlocking && currentScene) {
@@ -532,7 +651,7 @@ window.DalsuGame = window.DalsuGame || {};
     // Pointer / tap support on canvas
     canvas.addEventListener('pointerdown', (ev) => {
       G.Audio.unlock();
-      if (padModalOpen || (G.SaveUI && G.SaveUI.isOpen())) return;
+      if (padModalOpen || settingsModalOpen || (G.SaveUI && G.SaveUI.isOpen())) return;
       const rect = canvas.getBoundingClientRect();
       const cx = ((ev.clientX - rect.left) / rect.width) * canvas.width;
       const cy = ((ev.clientY - rect.top) / rect.height) * canvas.height;

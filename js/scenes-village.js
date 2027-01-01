@@ -323,12 +323,30 @@ window.DalsuGame = window.DalsuGame || {};
     poseBubble: '',
     walkTarget: null,
     targetAction: null,
+    neighbors: [],
+    chatNeighbor: null,
+    chatText: '',
+    chatSel: 0,
     enter(opts = {}) {
       this.time = 0;
       this.y = 590;
       this.vy = 0;
       this.walkTarget = null;
       this.targetAction = null;
+      this.chatNeighbor = null;
+      this.chatText = '';
+      this.chatSel = 0;
+      // Initialize strolling friendly village neighbors!
+      this.neighbors = (G.Neighbors && G.Neighbors.LIST ? G.Neighbors.LIST : []).map((nb) => ({
+        nb,
+        x: nb.homeX,
+        y: 594,
+        facing: Math.random() < 0.5 ? 1 : -1,
+        targetX: nb.homeX,
+        waitTimer: 1.0 + Math.random() * 2.5,
+        walking: false,
+        happyTimer: 0
+      }));
       if (opts.spawnAt === 'home') this.x = 240;
       else if (opts.spawnAt === 'hospital') this.x = 620;
       else if (opts.spawnAt === 'cave') this.x = 1040;
@@ -339,7 +357,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.playBgm('village');
       G.UI.setHints([
         { badge: '◀▶', cls: 'ds-dpad', label: '마을 산책' },
-        { badge: '✕', cls: 'ds-x', label: '들어가기 (Space/터치)' },
+        { badge: '✕', cls: 'ds-x', label: '들어가기 / 주민 대화' },
         { badge: '□', cls: 'ds-sq', label: '귀여운 포즈 (X)' },
         { badge: '△', cls: 'ds-tri', label: '달수의 집 바로가기 (C)' },
         { badge: '○', cls: 'ds-o', label: '팔짝 점프 (Shift)' }
@@ -348,6 +366,110 @@ window.DalsuGame = window.DalsuGame || {};
       if (G.Data.getInjuryLevel(G.state) > 0 && opts.fromCave) {
         G.UI.toast('🩹 달수가 다쳤어요! 왼쪽 병원에서 치료해 줄까요?');
       }
+    },
+    getNearbyNeighbor() {
+      let best = null;
+      let minD = 92;
+      for (const n of this.neighbors) {
+        const d = Math.abs(this.x - n.x);
+        if (d < minD) { minD = d; best = n; }
+      }
+      return best;
+    },
+    openNeighborChat(nObj) {
+      if (!nObj || !G.Neighbors) return;
+      this.chatNeighbor = nObj;
+      this.chatSel = 0;
+      nObj.facing = this.x >= nObj.x ? 1 : -1;
+      this.facing = nObj.x >= this.x ? 1 : -1;
+      nObj.happyTimer = 2.4;
+      this.chatText = G.Neighbors.getContextualGreeting(nObj.nb, G.state);
+      G.Audio.sfx.uiOk();
+      this.renderNeighborChat();
+    },
+    closeNeighborChat() {
+      this.chatNeighbor = null;
+      G.UI.hideOverlay();
+      G.UI.setHints([
+        { badge: '◀▶', cls: 'ds-dpad', label: '마을 산책' },
+        { badge: '✕', cls: 'ds-x', label: '들어가기 / 주민 대화' },
+        { badge: '□', cls: 'ds-sq', label: '귀여운 포즈 (X)' },
+        { badge: '△', cls: 'ds-tri', label: '달수의 집 바로가기 (C)' },
+        { badge: '○', cls: 'ds-o', label: '팔짝 점프 (Shift)' }
+      ]);
+    },
+    runNeighborAction(idx) {
+      const nObj = this.chatNeighbor;
+      if (!nObj || !G.Neighbors) return;
+      const nb = nObj.nb;
+      nObj.happyTimer = 2.6;
+      if (idx === 0) {
+        // Cozy chat + Friendship Heart!
+        const nextLine = nb.chats[Math.floor(Math.random() * nb.chats.length)];
+        G.Neighbors.addHeart(G.state, nb.id);
+        G.Data.saveState(G.state);
+        this.chatText = nextLine;
+        G.Audio.sfx.uiOk();
+        this.renderNeighborChat();
+      } else if (idx === 1) {
+        // Brag about Dalsu's decorated House!
+        G.Neighbors.addHeart(G.state, nb.id);
+        G.Data.saveState(G.state);
+        this.chatText = G.Neighbors.getHousePraise(nb, G.state);
+        G.Audio.sfx.peach();
+        this.renderNeighborChat();
+      } else if (idx === 2) {
+        // Friendly gift / cheer!
+        const res = G.Neighbors.grantNeighborGift(nb, G.state);
+        this.chatText = res.line;
+        if (res.gifted) G.Audio.sfx.buy();
+        else G.Audio.sfx.uiOk();
+        this.renderNeighborChat();
+      } else {
+        G.Audio.sfx.uiBack();
+        this.closeNeighborChat();
+      }
+    },
+    renderOverlay() {
+      if (this.chatNeighbor) this.renderNeighborChat();
+    },
+    renderNeighborChat() {
+      const nObj = this.chatNeighbor;
+      if (!nObj || !G.Neighbors) return;
+      const nb = nObj.nb;
+      const hCount = G.Neighbors.getHearts(G.state, nb.id);
+      const heartsStr = '♥'.repeat(hCount) + '♡'.repeat(5 - hCount);
+      const giftReady = G.Neighbors.canGiveGift(nb.id);
+      const opts = [
+        '💬 신나는 수다 떨기',
+        '🏡 우리 집 자랑하기',
+        giftReady ? '🎁 이웃 선물 받기!' : '💛 응원 인사 나누기',
+        '👋 다음에 또 봐!'
+      ];
+      const html = `
+        <div class="ui-card compact-bottom neighbor-chat-card">
+          <div class="ui-header">
+            <div class="ui-title">${nb.emoji} ${nb.name} <span class="shop-count-pill">${nb.role} · 친밀도 ${heartsStr}</span></div>
+            <button class="ui-close-btn" id="nb-close" type="button">○ 닫기</button>
+          </div>
+          <div class="neighbor-chat-body">
+            <div class="neighbor-bubble">${this.chatText}</div>
+            <div class="neighbor-actions">
+              ${opts.map((label, i) => `
+                <button class="neighbor-btn ${i === this.chatSel ? 'selected' : ''}" data-nb-act="${i}" type="button">${label}</button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      G.UI.showOverlay(html);
+      document.getElementById('nb-close').onclick = () => { G.Audio.sfx.uiBack(); this.closeNeighborChat(); };
+      document.querySelectorAll('[data-nb-act]').forEach((btn) => {
+        btn.onclick = () => {
+          this.chatSel = Number(btn.dataset.nbAct);
+          this.runNeighborAction(this.chatSel);
+        };
+      });
     },
     getNearbyLandmark() {
       let best = null;
@@ -384,6 +506,46 @@ window.DalsuGame = window.DalsuGame || {};
     update(dt) {
       this.time += dt;
       if (this.poseTimer > 0) this.poseTimer -= dt;
+
+      // Update strolling Village Neighbors!
+      for (const n of this.neighbors) {
+        if (n.happyTimer > 0) n.happyTimer -= dt;
+        if (this.chatNeighbor === n) {
+          n.walking = false;
+          continue;
+        }
+        const d = n.targetX - n.x;
+        if (Math.abs(d) > 8) {
+          n.x += Math.sign(d) * n.nb.speed * dt;
+          n.facing = d > 0 ? 1 : -1;
+          n.walking = true;
+        } else {
+          n.walking = false;
+          n.waitTimer -= dt;
+          if (n.waitTimer <= 0) {
+            n.waitTimer = 2.0 + Math.random() * 3.0;
+            n.targetX = n.nb.minX + Math.random() * (n.nb.maxX - n.nb.minX);
+          }
+        }
+      }
+
+      if (this.chatNeighbor) {
+        if (G.Input.menuDir.left) {
+          this.chatSel = (this.chatSel + 3) % 4;
+          G.Audio.sfx.uiMove();
+          this.renderNeighborChat();
+        } else if (G.Input.menuDir.right) {
+          this.chatSel = (this.chatSel + 1) % 4;
+          G.Audio.sfx.uiMove();
+          this.renderNeighborChat();
+        } else if (G.Input.justPressed.confirm) {
+          this.runNeighborAction(this.chatSel);
+        } else if (G.Input.justPressed.cancel) {
+          G.Audio.sfx.uiBack();
+          this.closeNeighborChat();
+        }
+        return;
+      }
 
       let move = 0;
       if (G.Input.held.left) move -= 1;
@@ -446,18 +608,22 @@ window.DalsuGame = window.DalsuGame || {};
         return;
       }
 
-      // Cross / Confirm = Enter nearest landmark (ONLY confirm, never accidental Up while sliding joystick!)
+      // Cross / Confirm = Chat with nearby Neighbor OR enter nearest landmark!
       if (G.Input.justPressed.confirm) {
-        const near = this.getNearbyLandmark();
-        if (near) {
+        const nearNb = this.getNearbyNeighbor();
+        const nearLm = this.getNearbyLandmark();
+        if (nearNb && (!nearLm || Math.abs(this.x - nearNb.x) <= Math.abs(this.x - nearLm.x))) {
+          this.openNeighborChat(nearNb);
+        } else if (nearLm) {
           G.Audio.sfx.uiOk();
-          near.action();
+          nearLm.action();
         } else {
-          G.UI.toast('달수의 집, 병원, 보물찾기 모험, 상점, 인테리어 가게 앞으로 가보세요!');
+          G.UI.toast('이웃 친구들에게 말을 걸거나 건물 앞으로 가보세요!');
         }
       }
     },
     onCanvasClick(cx, cy) {
+      if (this.chatNeighbor) return;
       // Check Top-Center Mini Town Map quick jump pills!
       if (cy >= 12 && cy <= 62 && cx >= 390 && cx <= 890) {
         const segW = 500 / LANDMARKS.length;
@@ -477,6 +643,19 @@ window.DalsuGame = window.DalsuGame || {};
       }
 
       const worldX = cx + this.camX;
+      // Tap directly on any Village Neighbor to walk over and chat!
+      for (const n of this.neighbors) {
+        if (Math.abs(worldX - n.x) < 52 && cy > 470 && cy < 625) {
+          if (Math.abs(this.x - n.x) < 95) {
+            this.openNeighborChat(n);
+          } else {
+            this.walkTarget = n.x + (this.x < n.x ? -58 : 58);
+            this.targetAction = () => this.openNeighborChat(n);
+            G.Audio.sfx.uiMove();
+          }
+          return;
+        }
+      }
       // Tap directly on any building to walk there & enter!
       for (const lm of LANDMARKS) {
         if (Math.abs(worldX - lm.x) < 130 && cy > 250 && cy < 620) {
@@ -602,14 +781,15 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = '#fef08a';
       ctx.beginPath(); ctx.arc(0, -198, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       G.Art.drawHeart(ctx, 0, -197, 8, '#fb7185');
-      // Nameplate signboard
+      // Nameplate signboard with proud live House Rank!
+      const hRep = G.Data.getHouseReport ? G.Data.getHouseReport(G.state.house) : null;
       ctx.fillStyle = '#ffffff';
-      G.Art.drawRoundedRect(ctx, -78, -284, 156, 38, 12);
+      G.Art.drawRoundedRect(ctx, -96, -286, 192, 40, 12);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#be185d';
-      ctx.font = '900 18px "Malgun Gothic", sans-serif';
+      ctx.font = '900 16px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🏡 달수의 집', 0, -259);
+      ctx.fillText(hRep ? `🏡 달수의 집 ${hRep.rank.emoji}Lv.${hRep.rank.lv}` : '🏡 달수의 집', 0, -260);
       // Flower windows & cozy front door
       ctx.fillStyle = '#bae6fd';
       G.Art.drawRoundedRect(ctx, -84, -124, 50, 44, 10); ctx.fill(); ctx.stroke();
@@ -737,14 +917,43 @@ window.DalsuGame = window.DalsuGame || {};
 
       // Highlight prompt above nearest landmark!
       const near = this.getNearbyLandmark();
-      if (near) {
-        const floatY = Math.sin(t * 6) * 5;
-        G.Art.drawSpeechBubble(ctx, near.x, 318 + floatY, `[✕] ${near.label} 들어가기!`, {
-          bg: '#fef08a',
-          border: '#b45309',
-          color: '#78350f',
-          fontSize: 17
-        });
+      // Draw Strolling Friendly Village Neighbors!
+      const nearNb = this.getNearbyNeighbor();
+      if (G.Neighbors) {
+        for (const n of this.neighbors) {
+          G.Neighbors.drawNeighbor(ctx, n.nb.id, n.x, n.y, {
+            time: t, scale: 1.08, facing: n.facing, walking: n.walking,
+            happy: n.happyTimer > 0 || this.chatNeighbor === n
+          });
+          // Cute name tag below feet
+          ctx.save();
+          ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+          G.Art.drawRoundedRect(ctx, n.x - 36, n.y + 8, 72, 22, 11); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#1e293b'; ctx.font = '900 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(`${n.nb.emoji} ${n.nb.name}`, n.x, n.y + 23);
+          ctx.restore();
+          // Floating heart sparkle if chatting!
+          if (this.chatNeighbor === n) {
+            G.Art.drawHeart(ctx, n.x, n.y - 102 + Math.sin(t * 6) * 5, 11, '#fb7185');
+          }
+        }
+      }
+
+      if (!this.chatNeighbor) {
+        if (nearNb && (!near || Math.abs(this.x - nearNb.x) <= Math.abs(this.x - near.x))) {
+          const floatY = Math.sin(t * 6) * 5;
+          G.Art.drawSpeechBubble(ctx, nearNb.x, nearNb.y - 115 + floatY, `[✕] ${nearNb.nb.emoji} ${nearNb.nb.name}랑 얘기하기!`, {
+            bg: '#fce7f3', border: '#ec4899', color: '#9d174d', fontSize: 16
+          });
+        } else if (near) {
+          const floatY = Math.sin(t * 6) * 5;
+          G.Art.drawSpeechBubble(ctx, near.x, 318 + floatY, `[✕] ${near.label} 들어가기!`, {
+            bg: '#fef08a',
+            border: '#b45309',
+            color: '#78350f',
+            fontSize: 17
+          });
+        }
       }
 
       // Draw Dalsu!
