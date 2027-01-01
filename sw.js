@@ -1,10 +1,13 @@
-const CACHE_NAME = 'dalsu-adventure-v21';
+const CACHE_NAME = 'dalsu-adventure-v22';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './css/style.css',
   './icons/dalsu-icon.svg',
+  './icons/apple-touch-icon.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
   './js/data.js',
   './js/audio.js',
   './js/input.js',
