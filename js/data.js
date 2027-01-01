@@ -3,7 +3,7 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '1.3';
+  const APP_VERSION = '1.4';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
   const DEFAULT_SLOT_NAMES = ['달수 1', '달수 2', '달수 3'];
@@ -1138,40 +1138,134 @@ window.DalsuGame = window.DalsuGame || {};
 
   function rollGoldShopGacha(state) {
     if (!state) return null;
-    // Exciting 300-coin Luxury Shop Capsule: always rewarding for coin-rich players!
+    // Exciting 140-coin Luxury Shop Capsule: structured visual cards for full-screen reveal!
     const lockedCraft = CRAFT_RECIPES.filter((r) => !(state.crafting && state.crafting.unlockedRecipes.includes(r.id)));
     const lockedCook = RECIPES.filter((r) => !(state.kitchen && state.kitchen.unlockedRecipes.includes(r.id)));
+    const unownedDressups = [
+      ...OUTFITS.filter((o) => !o.craftOnly && o.price > 0 && o.price <= 180 && !state.ownedOutfits.includes(o.id)).map((item) => ({ slot: 'outfits', item })),
+      ...WINGS.filter((w) => !w.craftOnly && w.price > 0 && w.price <= 180 && !state.ownedWings.includes(w.id)).map((item) => ({ slot: 'wings', item })),
+      ...ACCESSORIES.filter((a) => !a.craftOnly && a.price > 0 && a.price <= 180 && !state.ownedAccessories.includes(a.id)).map((item) => ({ slot: 'accessories', item }))
+    ];
     const roll = Math.random();
 
-    if (lockedCraft.length > 0 && roll < 0.42) {
+    // 1. Surprise Dress-Up Jackpot (auto-owned & immediately worn by Dalsu!)
+    if (unownedDressups.length > 0 && roll < 0.24) {
+      const pick = unownedDressups[Math.floor(Math.random() * unownedDressups.length)];
+      if (pick.slot === 'outfits') { state.ownedOutfits.push(pick.item.id); state.outfit = pick.item.id; }
+      else if (pick.slot === 'wings') { state.ownedWings.push(pick.item.id); state.wings = pick.item.id; }
+      else { state.ownedAccessories.push(pick.item.id); state.accessory = pick.item.id; }
+      const slotLabel = pick.slot === 'outfits' ? '새 옷 바로 착용!' : pick.slot === 'wings' ? '새 날개 바로 착용!' : '새 악세사리 착용!';
+      return {
+        kind: 'dressup',
+        grade: '👑 초특급 대박!!',
+        emoji: pick.item.emoji,
+        title: pick.item.name,
+        desc: `짜잔! '${pick.item.name}'을 뽑아서 달수가 바로 착용했어요!`,
+        cards: [{
+          emoji: pick.item.emoji,
+          big: slotLabel,
+          sub: pick.item.name,
+          tag: '✨ 바로 입었어요!',
+          bg: '#fdf2f8', border: '#ec4899', titleCol: '#be185d', tagBg: '#fce7f3', tagCol: '#9d174d'
+        }]
+      };
+    }
+
+    // 2. Treasure Workshop Craft Recipe
+    if (lockedCraft.length > 0 && roll < 0.56) {
       const picked = lockedCraft[Math.floor(Math.random() * lockedCraft.length)];
       if (!state.crafting) state.crafting = createDefaultCrafting();
       state.crafting.unlockedRecipes.push(picked.id);
-      return { emoji: '📜', title: `보물공방 레시피: ${picked.name}!`, desc: '상점 [🔨 보물공방]에서 바로 제작할 수 있는 희귀 레시피를 뽑았어요!' };
+      const gem = WORLD_GEMS.find((g) => g.id === picked.gemId);
+      return {
+        kind: 'craft_recipe',
+        grade: '👑 초특급 대박!!',
+        emoji: picked.emoji,
+        title: picked.name,
+        desc: '상점 [🔨 보물공방]에서 무료로 만들 수 있는 희귀 레시피를 뽑았어요!',
+        jumpTab: 'craft',
+        jumpLabel: '🔨 보물공방 보기',
+        cards: [{
+          emoji: picked.emoji,
+          big: '공방 레시피!',
+          sub: picked.name,
+          tag: gem ? `${gem.emoji} 무료 제작!` : '🔨 보물공방!',
+          bg: '#f0f9ff', border: '#0284c7', titleCol: '#0369a1', tagBg: '#e0f2fe', tagCol: '#075985'
+        }]
+      };
     }
-    if (lockedCook.length > 0 && roll < 0.68) {
+
+    // 3. Golden Cooking Recipe
+    if (lockedCook.length > 0 && roll < 0.74) {
       const picked = lockedCook[0];
       if (!state.kitchen) state.kitchen = createDefaultKitchen();
       state.kitchen.unlockedRecipes.push(picked.id);
-      return { emoji: picked.emoji, title: `황금 요리 레시피: ${picked.name}!`, desc: '달수 집 주방에서 바로 만들 수 있는 새 요리 레시피를 뽑았어요!' };
+      return {
+        kind: 'cook_recipe',
+        grade: '🌟 대박 당첨!!',
+        emoji: picked.emoji,
+        title: picked.name,
+        desc: '달수 집 주방에서 바로 만들 수 있는 새 요리 레시피를 뽑았어요!',
+        jumpScene: 'cooking',
+        jumpLabel: '🍳 요리하러 가기',
+        cards: [{
+          emoji: picked.emoji,
+          big: '새 요리 레시피!',
+          sub: picked.name,
+          tag: '🍳 집 주방으로!',
+          bg: '#fff1f2', border: '#fb7185', titleCol: '#be185d', tagBg: '#ffe4e6', tagCol: '#9f1239'
+        }]
+      };
     }
-    if (roll < 0.84) {
-      // Rare gourmet pantry box (+3 random cooking ingredients!)
+
+    // 4. Gourmet Ingredient Basket x3 (3 big visual ingredient cards!)
+    if (roll < 0.87) {
       if (!state.kitchen) state.kitchen = createDefaultKitchen();
       const got = [];
+      const cards = [];
       for (let i = 0; i < 3; i++) {
         const ing = INGREDIENTS[Math.floor(Math.random() * INGREDIENTS.length)];
         state.kitchen.ingredients[ing.id] = (state.kitchen.ingredients[ing.id] || 0) + 1;
         got.push(`${ing.emoji}${ing.name}`);
+        cards.push({
+          emoji: ing.emoji,
+          big: '+1개 획득!',
+          sub: ing.name,
+          tag: '🍳 요리 재료',
+          bg: '#fff7ed', border: '#fb923c', titleCol: '#c2410c', tagBg: '#ffedd5', tagCol: '#9a3412'
+        });
       }
-      return { emoji: '🧺', title: '프리미엄 요리 재료 바구니 x3!', desc: `${got.join(' · ')} 획득! 주방에서 맛있는 요리를 만들어요!` };
+      return {
+        kind: 'ingredients',
+        grade: '🎉 럭키 획득!!',
+        emoji: '🧺',
+        title: '요리 재료 바구니 ×3!',
+        desc: `${got.join(' · ')} 획득! 주방에서 맛있는 요리를 만들어요!`,
+        jumpScene: 'cooking',
+        jumpLabel: '🍳 주방으로 가기',
+        cards
+      };
     }
-    // Super Explorer Gear Pack (medkits + star ammo + arrows + full heal!)
+
+    // 5. Super Explorer Gear Pack (3 big visual gear cards!)
     state.medkits = (state.medkits || 0) + 2;
     state.starAmmo = (state.starAmmo || 0) + 10;
     state.arrows = (state.arrows || 0) + 10;
     state.energy = state.maxEnergy;
-    return { emoji: '🎁', title: '슈퍼 탐험가 보급 팩!!', desc: '구급상자 +2 · 별빛탄 +10 · 하트화살 +10 · 에너지 만피 회복!! ✨' };
+    return {
+      kind: 'gear_pack',
+      grade: '🌟 대박 보급!!',
+      emoji: '🎁',
+      title: '슈퍼 탐험가 보급 팩!!',
+      desc: '별빛 물총 +10발 · 하트 화살 +10발 · 구급상자 +2개 · 체력 풀 회복!!',
+      jumpScene: 'worldmap',
+      jumpLabel: '🗺️ 모험 떠나기',
+      cards: [
+        { emoji: '🔫', big: '물총 +10발', sub: '별빛 물총', tag: '✨ 팡팡 발사!', bg: '#f0f9ff', border: '#38bdf8', titleCol: '#0369a1', tagBg: '#e0f2fe', tagCol: '#075985' },
+        { emoji: '🏹', big: '화살 +10발', sub: '하트 화살', tag: '💖 모험 준비!', bg: '#fdf2f8', border: '#f472b6', titleCol: '#be185d', tagBg: '#fce7f3', tagCol: '#9d174d' },
+        { emoji: '🧰', big: '구급 +2개', sub: '체력 100% 회복', tag: '💚 에너지 풀!', bg: '#f0fdf4', border: '#22c55e', titleCol: '#15803d', tagBg: '#dcfce7', tagCol: '#166534' }
+      ]
+    };
   }
 
   function claimHouseRankRewards(state) {

@@ -1789,6 +1789,7 @@ window.DalsuGame = window.DalsuGame || {};
     reactionTimer: 0,
     reactionExpr: 'happy',
     reactionText: '',
+    goldReveal: null,
     enter() {
       this.time = 0;
       this.tabIdx = 0;
@@ -1796,6 +1797,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.reactionTimer = 0;
       this.reactionExpr = 'happy';
       this.reactionText = '';
+      this.goldReveal = null;
       G.Audio.playBgm('shop');
       this.renderOverlay();
       G.UI.setHints([
@@ -2054,12 +2056,10 @@ window.DalsuGame = window.DalsuGame || {};
         G.UI.toast(`🐾 '${item.emoji} ${item.name}' 입양 성공! 집 아늑함 점수 +75점 UP! ✨`, 3800);
       } else if (tabId === 'gold_gacha') {
         const res = G.Data.rollGoldShopGacha(s);
-        this.reactionExpr = 'cheer';
-        this.reactionTimer = 3.6;
-        this.reactionText = res ? `🎉 ${res.emoji} ${res.title} — ${res.desc}` : '✨ 황금 캡슐을 뽑았어요!';
-        G.Audio.sfx.craftDone();
-        G.Input.vibrate(260, 0.5, 0.7);
-        if (res) G.UI.toast(`🎰 황금 캡슐 대박!! ${res.emoji} ${res.title}`, 4000);
+        G.Data.saveState(s);
+        G.UI.updateHUD();
+        this.startGoldReveal(res, item.price);
+        return;
       }
 
       G.Data.saveState(s);
@@ -2070,6 +2070,139 @@ window.DalsuGame = window.DalsuGame || {};
       if (newIdx >= 0 && newIdx !== this.selIdx) {
         this.selIdx = newIdx;
         this.renderOverlay();
+      }
+    },
+    startGoldReveal(res, spentPrice = 140) {
+      this.goldReveal = {
+        phase: 'spinning',
+        timer: 0,
+        tickAccum: 0,
+        spentPrice,
+        res: res || { emoji: '🎁', grade: '🎉 럭키 획득!!', title: '황금 선물!', desc: '', cards: [] },
+        confetti: [],
+        flash: 0
+      };
+      this.previewCanvas = null;
+      this.previewCtx = null;
+      G.UI.hideOverlay();
+      G.Audio.sfx.uiOk();
+      G.Input.vibrate(240, 0.35, 0.5);
+      G.UI.setHints([
+        { badge: '✕', cls: 'ds-x', label: '바로 열기 / 상점으로 돌아가기' },
+        { badge: '□', cls: 'ds-sq', label: '한 번 더 뽑기! (140원)' }
+      ]);
+    },
+    popGoldReveal() {
+      const gr = this.goldReveal;
+      if (!gr || gr.phase === 'revealed') return;
+      gr.phase = 'revealed';
+      gr.timer = 0;
+      gr.flash = 1.0;
+      G.Audio.sfx.gachaPop();
+      G.Audio.sfx.craftDone();
+      G.Input.vibrate(340, 0.7, 0.9);
+      const colors = ['#facc15', '#fb7185', '#38bdf8', '#34d399', '#c084fc', '#fb923c', '#ffffff'];
+      for (let i = 0; i < 82; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 150 + Math.random() * 400;
+        gr.confetti.push({
+          x: W / 2,
+          y: 330,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd - 210,
+          color: colors[i % colors.length],
+          size: 8 + Math.random() * 8,
+          rot: Math.random() * Math.PI,
+          life: 2.6 + Math.random() * 1.4
+        });
+      }
+    },
+    closeGoldReveal() {
+      this.goldReveal = null;
+      G.Audio.sfx.uiOk();
+      this.renderOverlay();
+      G.UI.setHints([
+        { badge: 'L1/R1', cls: 'ds-dpad', label: '코너 이동 (Q/E)' },
+        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '상하좌우 선택' },
+        { badge: '✕', cls: 'ds-x', label: '사기 / 바로 착용 (Enter/터치)' },
+        { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
+      ]);
+    },
+    pullGoldAgain() {
+      const price = GOLD_GACHA_ITEM.price || 140;
+      if (G.state.money < price) {
+        G.Audio.sfx.uiBack();
+        G.UI.toast(`🪙 돈이 ${price - G.state.money}원 더 필요해요! 모험에서 모아볼까요?`);
+        return;
+      }
+      G.state.money -= price;
+      const res = G.Data.rollGoldShopGacha(G.state);
+      G.Data.saveState(G.state);
+      G.UI.updateHUD();
+      this.startGoldReveal(res, price);
+    },
+    getGoldRevealButtons() {
+      const gr = this.goldReveal;
+      if (!gr) return [];
+      const res = gr.res || {};
+      const canAgain = G.state.money >= (GOLD_GACHA_ITEM.price || 140);
+      const btns = [];
+      btns.push({
+        id: 'again',
+        label: canAgain ? `🎰 한 번 더! (${GOLD_GACHA_ITEM.price}원)` : `🔒 돈 부족 (${GOLD_GACHA_ITEM.price}원)`,
+        bg: canAgain ? '#f59e0b' : '#94a3b8',
+        border: canAgain ? '#78350f' : '#475569',
+        color: '#ffffff',
+        onClick: () => this.pullGoldAgain()
+      });
+      if (res.jumpTab || res.jumpScene) {
+        btns.push({
+          id: 'jump',
+          label: res.jumpLabel || '✨ 바로 보기!',
+          bg: '#38bdf8',
+          border: '#075985',
+          color: '#ffffff',
+          onClick: () => {
+            this.goldReveal = null;
+            G.Audio.sfx.uiOk();
+            if (res.jumpTab) {
+              const ti = SHOP_TABS.findIndex((tb) => tb.id === res.jumpTab);
+              if (ti >= 0) { this.tabIdx = ti; this.selIdx = 0; }
+              this.renderOverlay();
+            } else if (res.jumpScene) {
+              G.switchScene(res.jumpScene);
+            }
+          }
+        });
+      }
+      btns.push({
+        id: 'back',
+        label: '🛍️ 상점으로 돌아가기',
+        bg: '#10b981',
+        border: '#065f46',
+        color: '#ffffff',
+        onClick: () => this.closeGoldReveal()
+      });
+      const bw = btns.length === 3 ? 252 : 292;
+      const gap = 16;
+      const totalW = btns.length * bw + (btns.length - 1) * gap;
+      const startX = W / 2 - totalW / 2;
+      return btns.map((b, i) => ({ ...b, x: startX + i * (bw + gap), y: 582, w: bw, h: 58 }));
+    },
+    onCanvasClick(cx, cy) {
+      const gr = this.goldReveal;
+      if (!gr) return;
+      if (gr.phase === 'spinning') {
+        if (gr.timer > 0.3) this.popGoldReveal();
+        return;
+      }
+      if (gr.phase === 'revealed' && gr.timer > 0.35) {
+        for (const b of this.getGoldRevealButtons()) {
+          if (cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h) {
+            b.onClick();
+            return;
+          }
+        }
       }
     },
     renderTileHtml(entry, tabId) {
@@ -2354,6 +2487,42 @@ window.DalsuGame = window.DalsuGame || {};
       this.time += dt;
       if (this.reactionTimer > 0) this.reactionTimer -= dt;
 
+      // Full-screen Golden Capsule Reveal Show update!
+      if (this.goldReveal) {
+        const gr = this.goldReveal;
+        gr.timer += dt;
+        if (gr.flash > 0) gr.flash = Math.max(0, gr.flash - dt * 2.4);
+        if (gr.phase === 'spinning') {
+          gr.tickAccum += dt;
+          const interval = Math.max(0.055, 0.16 - gr.timer * 0.08);
+          if (gr.tickAccum >= interval) {
+            gr.tickAccum = 0;
+            G.Audio.sfx.gachaTick(1.0 + gr.timer * 0.55);
+            G.Input.vibrate(40, 0.25, 0.35);
+          }
+          if (gr.timer >= 1.15 || (gr.timer > 0.3 && G.Input.justPressed.confirm)) {
+            this.popGoldReveal();
+          }
+        } else if (gr.phase === 'revealed') {
+          gr.confetti.forEach((cf) => {
+            cf.x += cf.vx * dt;
+            cf.y += cf.vy * dt;
+            cf.vy += 460 * dt;
+            cf.rot += 6 * dt;
+            cf.life -= dt;
+          });
+          gr.confetti = gr.confetti.filter((cf) => cf.life > 0);
+          if (gr.timer > 0.4) {
+            if (G.Input.justPressed.action) {
+              this.pullGoldAgain();
+            } else if (G.Input.justPressed.confirm || G.Input.justPressed.cancel) {
+              this.closeGoldReveal();
+            }
+          }
+        }
+        return;
+      }
+
       if (G.Input.justPressed.prevTab) {
         this.tabIdx = (this.tabIdx - 1 + SHOP_TABS.length) % SHOP_TABS.length;
         this.selIdx = 0;
@@ -2381,7 +2550,229 @@ window.DalsuGame = window.DalsuGame || {};
         G.switchScene('village', { spawnAt: 'shop' });
       }
     },
+    drawGoldRevealShow(ctx) {
+      const gr = this.goldReveal;
+      const t = this.time;
+      const res = gr.res || {};
+
+      // 1. Radiant Full-Screen Golden Celebration Sky!
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#92400e');
+      bg.addColorStop(0.42, '#f59e0b');
+      bg.addColorStop(1, '#fef08a');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Spinning golden spotlight sunbeams!
+      ctx.save();
+      ctx.translate(W / 2, 340);
+      ctx.rotate(t * (gr.phase === 'spinning' ? 2.2 : 0.35));
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      for (let i = 0; i < 14; i++) {
+        ctx.rotate((Math.PI * 2) / 14);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-38, -860);
+        ctx.lineTo(38, -860);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Floor spotlight stage
+      ctx.fillStyle = 'rgba(255, 253, 240, 0.85)';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(W / 2, 626, 460, 74, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      // Top Center Purchase Receipt Pill (100% clear you just bought it!)
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.96)';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 3.5;
+      G.Art.drawRoundedRect(ctx, 415, 16, 450, 48, 24);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#92400e';
+      ctx.font = '900 18px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`🎰 황금 뽑기 완료! (-${gr.spentPrice}원 · 남은 돈 ${G.state.money}원)`, W / 2, 46);
+      ctx.restore();
+
+      if (gr.phase === 'spinning') {
+        // Giant Shaking Golden Capsule in center!
+        const intensity = 6 + gr.timer * 14;
+        const sx = (Math.random() - 0.5) * intensity;
+        const sy = (Math.random() - 0.5) * intensity;
+        const rot = Math.sin(t * 36) * 0.22;
+        const grow = 1 + gr.timer * 0.14;
+
+        ctx.save();
+        ctx.translate(W / 2 + sx, 345 + sy);
+        ctx.rotate(rot);
+        ctx.scale(grow, grow);
+
+        // Glowing golden halo
+        const halo = ctx.createRadialGradient(0, 0, 30, 0, 0, 150);
+        halo.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        halo.addColorStop(0.55, 'rgba(254, 240, 138, 0.55)');
+        halo.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(0, 0, 150, 0, Math.PI * 2); ctx.fill();
+
+        // Top clear crystal dome
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 6;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+        ctx.beginPath(); ctx.arc(0, 0, 96, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Bottom glittering gold half
+        const gGrad = ctx.createLinearGradient(0, 0, 0, 96);
+        gGrad.addColorStop(0, '#fde047'); gGrad.addColorStop(1, '#d97706');
+        ctx.fillStyle = gGrad;
+        ctx.beginPath(); ctx.arc(0, 0, 96, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Center golden latch button
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        G.Art.drawStar(ctx, 0, 0, 5, 14, 6, '#facc15', '#92400e');
+        ctx.restore();
+
+        // Excited jumping Dalsu watching!
+        const hop = Math.abs(Math.sin(t * 11)) * -20;
+        G.Art.drawDalsu(ctx, 290, 560 + hop, { time: t, scale: 1.5, facing: 1, expression: 'excited' });
+
+        // Anticipation Banner
+        ctx.save();
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 4;
+        G.Art.drawRoundedRect(ctx, 410, 505, 460, 62, 31); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#b45309'; ctx.font = '900 26px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('✨ 황금 캡슐이 열리고 있어요!! ✨', W / 2, 545);
+        ctx.restore();
+      } else {
+        // ---- REVEALED GRAND PRIZE SHOW! ----
+        const rawP = Math.min(1, gr.timer * 4.2);
+        const popScale = rawP < 1 ? 0.52 + Math.sin(rawP * Math.PI * 0.68) * 0.54 : 1;
+        const cards = (res.cards && res.cards.length > 0)
+          ? res.cards
+          : [{ emoji: res.emoji || '🎁', big: res.title || '황금 선물!', sub: res.desc || '', tag: '✨ 획득 완료!', bg: '#fffbeb', border: '#f59e0b', titleCol: '#b45309', tagBg: '#fef3c7', tagCol: '#92400e' }];
+
+        // Cheering Dalsu on left side celebrating (wearing newly won dress-up if dress-up!)
+        const hop = Math.abs(Math.sin(t * 9)) * -18;
+        G.Art.drawDalsu(ctx, 182, 540 + hop, { time: t, scale: 1.48, facing: 1, expression: 'cheer' });
+
+        ctx.save();
+        ctx.translate(W / 2 + 44, 336);
+        ctx.scale(popScale, popScale);
+
+        const panelW = cards.length >= 3 ? 760 : 580;
+        ctx.fillStyle = 'rgba(255, 253, 246, 0.98)';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 6.5;
+        G.Art.drawRoundedRect(ctx, -panelW / 2, -194, panelW, 388, 36);
+        ctx.fill(); ctx.stroke();
+
+        // Huge Glowing Grade Ribbon!
+        const ribGrad = ctx.createLinearGradient(0, -230, 0, -162);
+        ribGrad.addColorStop(0, '#fde047');
+        ribGrad.addColorStop(1, '#f59e0b');
+        ctx.fillStyle = ribGrad;
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 4.5;
+        G.Art.drawRoundedRect(ctx, -210, -228, 420, 66, 33);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#78350f';
+        ctx.font = '900 32px "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(res.grade || '👑 황금 대박!!', 0, -184);
+
+        // Big Visual Icon Cards!
+        const gap = 18;
+        const cardW = cards.length === 1 ? 420 : cards.length === 2 ? 256 : 222;
+        const totalW = cards.length * cardW + (cards.length - 1) * gap;
+        const startX = -totalW / 2;
+
+        cards.forEach((card, idx) => {
+          const cx = startX + idx * (cardW + gap);
+          const midX = cx + cardW / 2;
+          const bob = Math.sin(t * 5 + idx * 1.4) * 5;
+
+          ctx.fillStyle = card.bg || '#fffbeb';
+          ctx.strokeStyle = card.border || '#f59e0b';
+          ctx.lineWidth = 4.5;
+          G.Art.drawRoundedRect(ctx, cx, -138, cardW, 256, 26);
+          ctx.fill(); ctx.stroke();
+
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          ctx.beginPath(); ctx.arc(midX, -58 + bob, 50, 0, Math.PI * 2); ctx.fill();
+
+          ctx.font = '72px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(card.emoji, midX, -56 + bob);
+          ctx.textBaseline = 'alphabetic';
+
+          ctx.fillStyle = card.titleCol || '#b45309';
+          ctx.font = '900 26px "Malgun Gothic", sans-serif';
+          ctx.fillText(card.big, midX, 34);
+
+          ctx.fillStyle = '#1e293b';
+          ctx.font = '900 17px "Malgun Gothic", sans-serif';
+          const subTxt = String(card.sub || '');
+          ctx.fillText(subTxt.length > 14 ? `${subTxt.slice(0, 13)}…` : subTxt, midX, 64);
+
+          ctx.fillStyle = card.tagBg || '#fef3c7';
+          G.Art.drawRoundedRect(ctx, cx + 16, 78, cardW - 32, 30, 15);
+          ctx.fill();
+          ctx.fillStyle = card.tagCol || '#92400e';
+          ctx.font = '900 14px "Malgun Gothic", sans-serif';
+          ctx.fillText(card.tag || '✨ 획득 완료!', midX, 98);
+        });
+
+        // Friendly 1-line bottom summary inside frame
+        ctx.fillStyle = '#475569';
+        ctx.font = '900 15.5px "Malgun Gothic", sans-serif';
+        ctx.fillText(res.desc || '황금 캡슐 보상을 가방에 쏙 넣었어요!', 0, 154);
+
+        ctx.restore();
+
+        // Big Chunky Bottom Action Buttons!
+        for (const b of this.getGoldRevealButtons()) {
+          ctx.save();
+          ctx.fillStyle = b.bg;
+          ctx.strokeStyle = b.border;
+          ctx.lineWidth = 4;
+          G.Art.drawRoundedRect(ctx, b.x, b.y, b.w, b.h, 29);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = b.color;
+          ctx.font = '900 19px "Malgun Gothic", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(b.label, b.x + b.w / 2, b.y + 36);
+          ctx.restore();
+        }
+      }
+
+      // Golden Confetti burst!
+      for (const cf of gr.confetti) {
+        ctx.save();
+        ctx.translate(cf.x, cf.y);
+        ctx.rotate(cf.rot);
+        ctx.fillStyle = cf.color;
+        ctx.fillRect(-cf.size / 2, -cf.size / 2, cf.size, cf.size * 0.65);
+        ctx.restore();
+      }
+
+      // Bright camera/burst flash on pop!
+      if (gr.flash > 0) {
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 255, 255, ${gr.flash * 0.85})`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+    },
     draw(ctx) {
+      if (this.goldReveal) {
+        this.drawGoldRevealShow(ctx);
+        return;
+      }
       const g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, '#fce7f3');
       g.addColorStop(1, '#fef9c3');
