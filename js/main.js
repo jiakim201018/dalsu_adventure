@@ -690,55 +690,70 @@ window.DalsuGame = window.DalsuGame || {};
     const touchShown = touchControlsPref;
     const padConnected = G.Input && G.Input.isGamepadConnected && G.Input.isGamepadConnected();
     const diffList = (G.Data && G.Data.DIFFICULTIES) ? G.Data.DIFFICULTIES : [];
+    const curDiffCfg = (G.Data && G.Data.getDifficultyConfig) ? G.Data.getDifficultyConfig(G.state) : (diffList[1] || { desc: '' });
     const inAdv = isAdventureScene(currentSceneName);
     const isFs = isFullscreenActive();
+    const onTitle = currentSceneName === 'title';
 
     const html = `
-      <div class="ui-card" style="max-width:740px;">
+      <div class="ui-card" style="max-width:660px;">
         <div class="ui-header">
-          <div class="ui-title">⚙️ 메뉴 & 설정 <span class="shop-count-pill">v${(G.Data && G.Data.APP_VERSION) || '1.3'}</span></div>
+          <div class="ui-title">⚙️ 메뉴 & 설정 <span class="shop-count-pill">v${(G.Data && G.Data.APP_VERSION) || '1.6'}</span></div>
           <button class="ui-close-btn" id="settings-close" type="button">닫기</button>
         </div>
-        <div style="padding:14px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;">
-          <div>
-            <div style="font-size:15px;font-weight:900;color:#1e293b;margin-bottom:8px;">🎯 모험 난이도 (언제든 바꿀 수 있어요!)</div>
-            <div class="diff-grid">
+        <div style="padding:14px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;">
+          <!-- 1. TOP PRIMARY HERO ACTIONS: 메인화면 돌아가기 + 화면 최대화 -->
+          <div class="settings-hero-row ${onTitle ? 'single-hero' : ''}">
+            ${!onTitle ? `
+              <button id="set-title-btn" class="settings-hero-btn hero-home" type="button">
+                <span class="hero-ico">🏠</span>
+                <span class="hero-txt">메인화면으로 돌아가기</span>
+              </button>
+            ` : ''}
+            <button id="set-fs-btn" class="settings-hero-btn ${isFs ? 'hero-fs-on' : 'hero-fs'}" type="button">
+              <span class="hero-ico">${isFs ? '✅' : '⛶'}</span>
+              <span class="hero-txt">${isFs ? '전체화면 끄기' : '화면 최대화 (꽉 찬 화면!)'}</span>
+            </button>
+          </div>
+          ${inAdv ? `
+            <button id="set-village-btn" class="settings-sub-hero-btn" type="button">
+              🏡 모험 멈추고 마을로 돌아가기
+            </button>
+          ` : ''}
+
+          <!-- 2. COMPACT DIFFICULTY ADJUSTMENT -->
+          <div class="settings-diff-box">
+            <div style="font-size:14px;font-weight:900;color:#334155;margin-bottom:7px;">🎯 모험 난이도 조정</div>
+            <div class="diff-pill-row">
               ${diffList.map((d) => {
                 const active = d.id === curDiff;
+                const shortName = d.id === 'easy' ? '쉬움 (어린이)' : d.id === 'normal' ? '보통' : '도전';
                 return `
-                  <button class="diff-card ${active ? 'active' : ''}" data-diff="${d.id}" type="button"
-                    style="${active ? `border-color:${d.color};background:${d.bg};` : ''}">
-                    <div class="diff-head">
-                      <span class="diff-emoji">${d.emoji}</span>
-                      <span class="diff-name" style="color:${d.color};">${d.name}</span>
-                      ${active ? '<span class="diff-badge">✓ 선택 중</span>' : ''}
-                    </div>
-                    <div class="diff-desc">${d.desc}</div>
+                  <button class="diff-pill-btn ${active ? 'active' : ''}" data-diff="${d.id}" type="button"
+                    style="${active ? `border-color:${d.color};background:${d.bg};color:${d.color};` : ''}">
+                    ${active ? '✓ ' : ''}${d.emoji} ${shortName}
                   </button>
                 `;
               }).join('')}
             </div>
+            <div class="diff-cur-desc">${curDiffCfg.emoji || ''} ${curDiffCfg.desc || ''}</div>
           </div>
 
-          <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:2px dashed #cbd5e1;">
+          <!-- 3. SECONDARY UTILITIES -->
+          <div style="display:flex;flex-wrap:wrap;gap:7px;padding-top:8px;border-top:2px dashed #cbd5e1;">
             <button id="set-sound-btn" class="ui-tab ${soundOn ? 'active' : ''}" type="button">
               ${soundOn ? '🔊 소리: 켜짐' : '🔇 소리: 꺼짐'}
             </button>
             <button id="set-save-btn" class="ui-tab" type="button">💾 저장하기 / 불러오기</button>
-            <button id="set-fs-btn" class="ui-tab ${isFs ? 'active' : ''}" type="button">
-              ${isFs ? '⛶ 전체화면 끄기' : '⛶ 화면 최대화'}
-            </button>
             <button id="set-touch-btn" class="ui-tab ${touchShown ? 'active' : ''}" type="button">
               ${touchShown ? '📱 화면 버튼: 켜짐' : '📱 화면 버튼: 숨김'}
             </button>
             <button id="set-pad-btn" class="ui-tab ${padConnected ? 'active' : ''}" type="button">
               ${padConnected ? '🎮 게임패드 연결됨' : '🎮 게임패드 설정'}
             </button>
-            ${inAdv ? '<button id="set-village-btn" class="ui-tab" style="background:#dcfce7;border-color:#16a34a;color:#166534;" type="button">🏡 마을로 돌아가기</button>' : ''}
-            ${currentSceneName !== 'title' ? '<button id="set-title-btn" class="ui-tab" style="background:#fef3c7;border-color:#d97706;color:#92400e;" type="button">🏠 처음 화면으로</button>' : ''}
           </div>
-          <div style="text-align:right;font-size:12px;font-weight:900;color:#64748b;">
-            🌟 달수의 모험 v${(G.Data && G.Data.APP_VERSION) || '1.3'}
+          <div style="text-align:right;font-size:11.5px;font-weight:900;color:#64748b;">
+            🌟 달수의 모험 v${(G.Data && G.Data.APP_VERSION) || '1.6'}
           </div>
         </div>
       </div>
@@ -746,7 +761,7 @@ window.DalsuGame = window.DalsuGame || {};
     showOverlay(html);
 
     document.getElementById('settings-close').onclick = () => { G.Audio.sfx.uiBack(); closeSettingsModal(); };
-    document.querySelectorAll('.diff-card[data-diff]').forEach((btn) => {
+    document.querySelectorAll('[data-diff]').forEach((btn) => {
       btn.onclick = () => {
         const nextId = btn.dataset.diff;
         G.state.difficulty = nextId;
