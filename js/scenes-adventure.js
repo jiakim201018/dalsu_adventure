@@ -78,7 +78,7 @@ window.DalsuGame = window.DalsuGame || {};
     portalTransition: 0,
     cutin: null,
     superTimer: 0,
-    superMax: 20,
+    superMax: 8,
     superLevel: 1,
     superSkillCd: 0,
     superLaserCd: 0,
@@ -102,7 +102,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.portalTransition = 0;
       this.cutin = null;
       this.superTimer = 0;
-      this.superMax = 20;
+      this.superMax = 8;
       this.superLevel = Math.max(1, G.state.smartLevel);
       this.superSkillCd = 0;
       this.superLaserCd = 0;
@@ -274,7 +274,7 @@ window.DalsuGame = window.DalsuGame || {};
     triggerSuperCutin() {
       const evolved = G.state.smartLevel;
       const lvl = Math.max(1, evolved);
-      const dur = evolved >= 1 ? 20 : 15;
+      const dur = 8;
       this.cutin = { timer: 0, duration: 1.15, level: lvl, nextDuration: dur };
       G.Audio.sfx.superTransform();
       G.Input.vibrate(420, 0.75, 0.9);
@@ -1367,7 +1367,7 @@ window.DalsuGame = window.DalsuGame || {};
     seatbeltCutin: null,
     cutin: null,
     superTimer: 0,
-    superMax: 20,
+    superMax: 8,
     superLevel: 1,
     superSkillCd: 0,
     superLaserCd: 0,
@@ -1415,7 +1415,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.ambulanceRescue = null;
       this.cutin = null;
       this.superTimer = opts.superTimer || 0;
-      this.superMax = opts.superMax || 20;
+      this.superMax = opts.superMax || 8;
       this.superLevel = opts.superLevel || Math.max(1, G.state.smartLevel);
       this.superSkillCd = 0.1;
       this.superLaserCd = 0.5;
@@ -2155,7 +2155,7 @@ window.DalsuGame = window.DalsuGame || {};
           it.got = true;
           if (it.kind === 'super_book') {
             const evolved = G.state.smartLevel;
-            this.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: evolved >= 1 ? 20 : 15 };
+            this.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: 8 };
             G.Audio.sfx.superTransform();
             G.Input.vibrate(420, 0.75, 0.9);
             return;

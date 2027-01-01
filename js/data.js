@@ -67,7 +67,7 @@ window.DalsuGame = window.DalsuGame || {};
       energyBonus: 3,
       superTitle: '슈퍼 박사 Lv.1',
       smartReward: '슈퍼 박사 진화 Lv.1 해금!',
-      desc: '최대 에너지 +3! 빛나는 박사책 획득 시 20초 무적 + 자동 전구 별탄 발사!',
+      desc: '최대 에너지 +3! 빛나는 박사책 획득 시 8초 무적 + 자동 전구 별탄 발사!',
       ahaLine: '진화 Lv.1! 박사책을 먹으면 슈퍼 박사로 변신해! 💡'
     },
     {

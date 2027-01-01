@@ -312,7 +312,7 @@ window.DalsuGame = window.DalsuGame || {};
           const sc = G.Scenes[currentSceneName];
           if (sc.seatbeltCutin !== undefined) sc.seatbeltCutin = null;
           if (sc.levelUpCards !== undefined) sc.levelUpCards = null;
-          sc.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: evolved >= 1 ? 20 : 15 };
+          sc.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: 8 };
           G.Audio.sfx.superTransform();
           G.Input.vibrate(420, 0.75, 0.9);
         }

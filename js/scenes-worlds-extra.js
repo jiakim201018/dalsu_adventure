@@ -51,7 +51,7 @@ window.DalsuGame = window.DalsuGame || {};
     ambulanceRescue: null,
     cutin: null,
     superTimer: 0,
-    superMax: 20,
+    superMax: 8,
     superLevel: 1,
     superSkillCd: 0,
     superLaserCd: 0,
@@ -93,7 +93,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.ambulanceRescue = null;
       this.cutin = null;
       this.superTimer = 0;
-      this.superMax = 20;
+      this.superMax = 8;
       this.superLevel = Math.max(1, G.state.smartLevel);
       this.superSkillCd = 0;
       this.superLaserCd = 0;
@@ -590,7 +590,7 @@ window.DalsuGame = window.DalsuGame || {};
           if (it.kind === 'super_book') {
             this.items = this.items.filter((x) => !x.got);
             const evolved = G.state.smartLevel;
-            this.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: evolved >= 1 ? 20 : 15 };
+            this.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: 8 };
             G.Audio.sfx.superTransform();
             G.Input.vibrate(420, 0.75, 0.9);
             return;
@@ -996,7 +996,7 @@ window.DalsuGame = window.DalsuGame || {};
     ambulanceRescue: null,
     cutin: null,
     superTimer: 0,
-    superMax: 20,
+    superMax: 8,
     superLevel: 1,
     superSkillCd: 0,
     superLaserCd: 0,
@@ -1059,7 +1059,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.ambulanceRescue = null;
       this.cutin = null;
       this.superTimer = 0;
-      this.superMax = 20;
+      this.superMax = 8;
       this.superLevel = Math.max(1, G.state.smartLevel);
       this.superSkillCd = 0;
       this.superLaserCd = 0;
@@ -1770,7 +1770,7 @@ window.DalsuGame = window.DalsuGame || {};
           if (pk.kind === 'super_book') {
             this.pickups = this.pickups.filter((x) => !x.got);
             const evolved = G.state.smartLevel;
-            this.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: evolved >= 1 ? 20 : 15 };
+            this.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: 8 };
             G.Audio.sfx.superTransform(); G.Input.vibrate(420, 0.75, 0.9);
             return;
           } else {
