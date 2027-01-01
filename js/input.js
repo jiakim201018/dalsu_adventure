@@ -70,6 +70,8 @@ window.DalsuGame = window.DalsuGame || {};
 
     // ---- 1. KEYBOARD (supports simultaneous directional + jump + slide + Korean IME Space fallback!) ----
     window.addEventListener('keydown', (e) => {
+      const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
       G.Audio.unlock();
       const act = KEY_MAP[e.code] || (e.key === ' ' ? 'confirm' : null);
       if (act) {

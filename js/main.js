@@ -17,6 +17,7 @@ window.DalsuGame = window.DalsuGame || {};
   let defeatAdviceOpen = false;
   let iosFsModalOpen = false;
   let newGameModalOpen = false;
+  let nameCreateModalOpen = false;
   let touchControlsPref = false;
   let localDevMode = false;
 
@@ -207,6 +208,7 @@ window.DalsuGame = window.DalsuGame || {};
     closeDefeatAdviceModal(true);
     closeIosFullscreenModal(true);
     closeNewGameModal(true);
+    closeNameCreateModal(true);
     if (G.SaveUI) {
       G.SaveUI.open(() => restoreSceneOverlay());
     }
@@ -386,6 +388,7 @@ window.DalsuGame = window.DalsuGame || {};
     closePauseModal(true);
     closeDefeatAdviceModal(true);
     closeNewGameModal(true);
+    closeNameCreateModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     iosFsModalOpen = true;
     const html = `
@@ -445,6 +448,7 @@ window.DalsuGame = window.DalsuGame || {};
     closePauseModal(true);
     closeDefeatAdviceModal(true);
     closeIosFullscreenModal(true);
+    closeNameCreateModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     newGameModalOpen = true;
     const slots = G.Data.getAllSlots();
@@ -519,16 +523,9 @@ window.DalsuGame = window.DalsuGame || {};
           const label = existing ? existing.slotName : `달수 ${idx + 1}`;
           if (!window.confirm(`'${label}'의 기록을 지우고 처음부터 새로 시작할까요?`)) return;
         }
-        const defaultName = `달수 ${idx + 1}`;
-        const fresh = G.Data.createDefaultState(defaultName);
-        fresh.difficulty = curDiff;
-        G.state = fresh;
-        G.Data.saveState(G.state, { slotIdx: idx, manual: true });
-        updateHUD();
-        G.Audio.sfx.buy();
+        G.Audio.sfx.uiOk();
         closeNewGameModal(true);
-        switchScene('village');
-        toast(`✨ '${defaultName}'의 새 모험이 시작되었어요!`);
+        openNameCreateModal(idx, false);
       };
     });
   }
@@ -536,6 +533,106 @@ window.DalsuGame = window.DalsuGame || {};
   function closeNewGameModal(silent = false) {
     if (!newGameModalOpen) return;
     newGameModalOpen = false;
+    hideOverlay();
+    if (!silent) restoreSceneOverlay();
+  }
+
+  function openNameCreateModal(slotIdx = 0, isFirstTime = false) {
+    closePadModal(true);
+    closeSettingsModal(true);
+    closePauseModal(true);
+    closeDefeatAdviceModal(true);
+    closeIosFullscreenModal(true);
+    closeNewGameModal(true);
+    if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
+    nameCreateModalOpen = true;
+    const curDiff = (G.state && G.state.difficulty) || 'normal';
+    const suggestions = ['지아', '달수', '별이', '하늘이', '복숭아'];
+
+    const html = `
+      <div class="ui-card" style="max-width:520px;">
+        <div class="ui-header">
+          <div class="ui-title">✨ 캐릭터 이름 정하기!</div>
+          <button class="ui-close-btn" id="name-create-back" type="button">${isFirstTime ? '닫기' : '뒤로'}</button>
+        </div>
+        <div style="padding:18px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;overflow-y:auto;">
+          <canvas id="name-create-dalsu" width="120" height="116" style="width:110px;height:106px;border-radius:20px;background:linear-gradient(180deg,#e0f2fe 0%,#fef9c3 100%);border:3px solid #f59e0b;"></canvas>
+          <div style="font-size:15.5px;font-weight:900;color:#1e293b;text-align:center;">
+            귀여운 달수에게 어떤 이름을 붙여줄까요? 💖
+          </div>
+          <input id="char-name-input" type="text" maxlength="12" placeholder="예: 지아, 달수, 별이..." autocomplete="off"
+            style="width:100%;max-width:340px;padding:12px 16px;font-size:20px;font-weight:900;text-align:center;border:3.5px solid #ec4899;border-radius:18px;background:#fffdf7;color:#1e293b;outline:none;font-family:var(--font-main);" />
+          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:7px;">
+            ${suggestions.map((nm) => `
+              <button class="ui-tab name-chip-btn" data-name="${nm}" style="font-size:13.5px;padding:6px 12px;" type="button">✨ ${nm}</button>
+            `).join('')}
+          </div>
+          <button id="name-create-go" class="shop-cta-btn cta-owned" style="width:100%;max-width:340px;font-size:18px;padding:13px;margin-top:2px;" type="button">
+            🚀 이 이름으로 모험 출발!
+          </button>
+        </div>
+      </div>
+    `;
+    showOverlay(html);
+
+    // Draw cute live Dalsu portrait on the name creator card!
+    const cv = document.getElementById('name-create-dalsu');
+    if (cv && cv.getContext && G.Art && G.Art.drawDalsu) {
+      const pctx = cv.getContext('2d');
+      pctx.clearRect(0, 0, cv.width, cv.height);
+      G.Art.drawDalsu(pctx, 60, 96, {
+        state: G.Data.createDefaultState(),
+        time: 0.4,
+        scale: 1.0,
+        facing: 1,
+        expression: 'cheer',
+        showWeapon: false
+      });
+    }
+
+    const inputEl = document.getElementById('char-name-input');
+    if (inputEl && inputEl.focus) inputEl.focus();
+
+    const submitName = () => {
+      const raw = inputEl ? String(inputEl.value || '').trim() : '';
+      const chosen = (raw || '달수').slice(0, 12);
+      const fresh = G.Data.createDefaultState(chosen);
+      fresh.difficulty = curDiff;
+      G.state = fresh;
+      G.Data.saveState(G.state, { slotIdx, manual: true });
+      updateHUD();
+      G.Audio.sfx.buy();
+      closeNameCreateModal(true);
+      switchScene('village');
+      toast(`✨ '${chosen}'의 새 모험이 시작되었어요!`);
+    };
+
+    document.getElementById('name-create-back').onclick = () => {
+      G.Audio.sfx.uiBack();
+      closeNameCreateModal(true);
+      if (!isFirstTime && G.Data.hasAnySave()) openNewGameModal();
+      else restoreSceneOverlay();
+    };
+    document.querySelectorAll('.name-chip-btn').forEach((chip) => {
+      chip.onclick = () => {
+        if (inputEl) inputEl.value = chip.dataset.name || '';
+        G.Audio.sfx.uiMove();
+      };
+    });
+    document.getElementById('name-create-go').onclick = submitName;
+    if (inputEl) {
+      inputEl.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          submitName();
+        }
+      });
+    }
+  }
+
+  function closeNameCreateModal(silent = false) {
+    if (!nameCreateModalOpen) return;
+    nameCreateModalOpen = false;
     hideOverlay();
     if (!silent) restoreSceneOverlay();
   }
@@ -577,6 +674,7 @@ window.DalsuGame = window.DalsuGame || {};
   G.isFullscreenActive = isFullscreenActive;
   G.openIosFullscreenModal = openIosFullscreenModal;
   G.openNewGameModal = openNewGameModal;
+  G.openNameCreateModal = openNameCreateModal;
 
   function openSettingsModal() {
     closePadModal(true);
@@ -584,6 +682,7 @@ window.DalsuGame = window.DalsuGame || {};
     closeDefeatAdviceModal(true);
     closeIosFullscreenModal(true);
     closeNewGameModal(true);
+    closeNameCreateModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     settingsModalOpen = true;
     const curDiff = (G.state && G.state.difficulty) || 'normal';
@@ -719,6 +818,7 @@ window.DalsuGame = window.DalsuGame || {};
     closeDefeatAdviceModal(true);
     closeIosFullscreenModal(true);
     closeNewGameModal(true);
+    closeNameCreateModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     if (G.Input && G.Input.set360Mode) G.Input.set360Mode(false);
     currentSceneName = name;
@@ -1042,6 +1142,7 @@ window.DalsuGame = window.DalsuGame || {};
     if (G.Input.justPressed.pause) {
       if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close();
       else if (iosFsModalOpen) closeIosFullscreenModal();
+      else if (nameCreateModalOpen) closeNameCreateModal();
       else if (newGameModalOpen) closeNewGameModal();
       else if (defeatAdviceOpen) closeDefeatAdviceModal();
       else if (pauseModalOpen) closePauseModal();
@@ -1051,7 +1152,7 @@ window.DalsuGame = window.DalsuGame || {};
       else openSettingsModal();
     }
 
-    const modalBlocking = padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || iosFsModalOpen || newGameModalOpen || (G.SaveUI && G.SaveUI.isOpen());
+    const modalBlocking = padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || iosFsModalOpen || newGameModalOpen || nameCreateModalOpen || (G.SaveUI && G.SaveUI.isOpen());
     if (G.SaveUI && G.SaveUI.isOpen()) {
       G.SaveUI.updateInput();
     } else if (!modalBlocking && currentScene) {
@@ -1108,7 +1209,7 @@ window.DalsuGame = window.DalsuGame || {};
     // Pointer / tap support on canvas
     canvas.addEventListener('pointerdown', (ev) => {
       G.Audio.unlock();
-      if (padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || iosFsModalOpen || newGameModalOpen || (G.SaveUI && G.SaveUI.isOpen())) return;
+      if (padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || iosFsModalOpen || newGameModalOpen || nameCreateModalOpen || (G.SaveUI && G.SaveUI.isOpen())) return;
       const rect = canvas.getBoundingClientRect();
       const cx = ((ev.clientX - rect.left) / rect.width) * canvas.width;
       const cy = ((ev.clientY - rect.top) / rect.height) * canvas.height;

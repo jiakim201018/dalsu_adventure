@@ -1016,25 +1016,41 @@ window.DalsuGame = window.DalsuGame || {};
       }
     },
 
+    getHouseMiniMapTiles() {
+      // Visual T-shaped architectural floorplan mini-map in top-right (left of ⚙️)!
+      // [🍳 kitchen] — [🛏️ living] — [🧸 playroom]
+      //                      |
+      //                 [🌸 garden]
+      return {
+        box: { x: 1034, y: 10, w: 180, h: 104 },
+        tiles: [
+          { id: 'kitchen',  emoji: '🍳', x: 1044, y: 18, w: 48, h: 38, bg: '#fef3c7', bd: '#f59e0b' },
+          { id: 'living',   emoji: '🛏️', x: 1100, y: 18, w: 48, h: 38, bg: '#fce7f3', bd: '#ec4899' },
+          { id: 'playroom', emoji: '🧸', x: 1156, y: 18, w: 48, h: 38, bg: '#ede9fe', bd: '#8b5cf6' },
+          { id: 'garden',   emoji: '🌸', x: 1100, y: 66, w: 48, h: 38, bg: '#dcfce7', bd: '#10b981' }
+        ]
+      };
+    },
+
     onCanvasClick(cx, cy) {
       if (this.decorOpen || this.rankModalOpen || this.expandModalRoom) return;
-      // Top-Center Pride & Action Bar: [🏆 등급표] [🛋️ 꾸미기] [🎉 홈파티] [📸 찰칵]
-      if (cy >= 10 && cy <= 64) {
-        if (cx >= 352 && cx <= 596) { G.Audio.sfx.uiOk(); this.openRankModal(); return; }
-        if (cx >= 602 && cx <= 726) { G.Audio.sfx.uiOk(); this.openDecorator(); return; }
-        if (cx >= 732 && cx <= 884) { this.hostHomeParty(); return; }
-        if (cx >= 890 && cx <= 994) { this.takeHousePhoto(); return; }
+      // 1. Compact Top-Center Action Pills (x: 428..892, y: 10..56)
+      if (cy >= 10 && cy <= 58) {
+        if (cx >= 428 && cx <= 596) { G.Audio.sfx.uiOk(); this.openRankModal(); return; }
+        if (cx >= 604 && cx <= 708) { G.Audio.sfx.uiOk(); this.openDecorator(); return; }
+        if (cx >= 716 && cx <= 828) { this.hostHomeParty(); return; }
+        if (cx >= 836 && cx <= 894) { this.takeHousePhoto(); return; }
       }
-      // Bottom Room Floorplan Switcher Bar (y = 668..716, x = 250..1030)!
-      if (cy >= 666 && cy <= 718 && cx >= 245 && cx <= 1035) {
-        const rooms = G.Data.HOUSE_ROOMS;
-        const segW = 790 / rooms.length;
-        const idx = Math.floor((cx - 245) / segW);
-        const rm = rooms[idx];
-        if (rm) {
-          if (rm.id !== this.roomId) this.switchRoom(rm.id);
-          return;
+      // 2. Top-Right Visual Cross-Shaped House Floorplan Mini-Map!
+      const hm = this.getHouseMiniMapTiles();
+      if (cx >= hm.box.x && cx <= hm.box.x + hm.box.w && cy >= hm.box.y && cy <= hm.box.y + hm.box.h) {
+        for (const tile of hm.tiles) {
+          if (cx >= tile.x - 4 && cx <= tile.x + tile.w + 4 && cy >= tile.y - 4 && cy <= tile.y + tile.h + 4) {
+            if (tile.id !== this.roomId) this.switchRoom(tile.id);
+            return;
+          }
         }
+        return;
       }
       // Tap directly on Pet Companion!
       if (G.state.pet && G.state.pet !== 'none' && Math.hypot(cx - this.petX, cy - (this.petY - 24)) < 54) {
@@ -1175,51 +1191,83 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       }
 
-      // ---- TOP-CENTER HOUSE PRIDE & ACTION BAR (Generous space from left HUD & right menu!) ----
+      // ---- COMPACT TOP-CENTER ACTION PILLS (Sleek & generously spaced from HUD & Mini-Map!) ----
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 253, 247, 0.94)'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
-      G.Art.drawRoundedRect(ctx, 352, 12, 244, 48, 24); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = rep.rank.badgeColor; ctx.font = '900 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`${rep.rank.emoji} ${rep.rank.name} · ${rep.score}점`, 474, 34);
-      ctx.fillStyle = '#475569'; ctx.font = '800 11.5px "Malgun Gothic", sans-serif';
-      ctx.fillText(`🏆 등급표 (방 ${rep.unlockedRoomsCount}/4개)`, 474, 51);
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.92)'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.6;
+      G.Art.drawRoundedRect(ctx, 428, 12, 168, 42, 21); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = rep.rank.badgeColor; ctx.font = '900 13.5px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`🏆 ${rep.rank.emoji} Lv.${rep.rank.lv} · ${rep.score}점`, 512, 38);
 
       const drawTopPill = (x, w, bg, col, label) => {
-        ctx.fillStyle = bg; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.8;
-        G.Art.drawRoundedRect(ctx, x, 14, w, 44, 22); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = bg; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.6;
+        G.Art.drawRoundedRect(ctx, x, 12, w, 42, 21); ctx.fill(); ctx.stroke();
         ctx.fillStyle = col; ctx.font = '900 13.5px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(label, x + w / 2, 41);
+        ctx.fillText(label, x + w / 2, 38);
       };
-      drawTopPill(602, 124, '#fce7f3', '#be185d', '🛋️ 꾸미기(△)');
-      drawTopPill(732, 152, '#dcfce7', '#166534', '🎉 홈파티(120원)');
-      drawTopPill(890, 104, '#fef3c7', '#b45309', '📸 찰칵(□)');
+      drawTopPill(604, 104, '#fce7f3', '#be185d', '🛋️ 꾸미기');
+      drawTopPill(716, 112, '#dcfce7', '#166534', '🎉 홈파티');
+      drawTopPill(836, 58, '#fef3c7', '#b45309', '📸');
       ctx.restore();
 
-      // ---- BOTTOM MULTI-ROOM FLOORPLAN SWITCHER BAR (Clean, zero overlap with hints!) ----
-      ctx.save();
-      const rooms = G.Data.HOUSE_ROOMS;
+      // ---- TOP-RIGHT VISUAL T-SHAPED HOUSE FLOORPLAN MINI-MAP (Zero bottom bar clutter!) ----
+      const hm = this.getHouseMiniMapTiles();
       const unlocked = (G.state.house && Array.isArray(G.state.house.unlockedRooms)) ? G.state.house.unlockedRooms : ['living'];
-      ctx.fillStyle = 'rgba(255, 253, 247, 0.95)'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
-      G.Art.drawRoundedRect(ctx, 210, 670, 860, 42, 21); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#64748b'; ctx.font = '900 11.5px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('L1', 230, 695);
-      ctx.fillText('R1', 1050, 695);
-      const segW = 790 / rooms.length;
-      rooms.forEach((rm, i) => {
-        const bx = 250 + i * segW;
-        const isAct = rm.id === this.roomId;
-        const isOpen = unlocked.includes(rm.id);
-        if (isAct) {
-          ctx.fillStyle = rm.color; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.2;
-          G.Art.drawRoundedRect(ctx, bx, 674, segW - 10, 34, 16); ctx.fill(); ctx.stroke();
-        } else if (!isOpen) {
-          ctx.fillStyle = '#f1f5f9';
-          G.Art.drawRoundedRect(ctx, bx, 674, segW - 10, 34, 16); ctx.fill();
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.90)';
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.85)';
+      ctx.lineWidth = 2.8;
+      G.Art.drawRoundedRect(ctx, hm.box.x, hm.box.y, hm.box.w, hm.box.h, 18);
+      ctx.fill(); ctx.stroke();
+
+      // Draw doorway connector bridges between Living Hub <-> Kitchen / Playroom / Garden!
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(1092, 37); ctx.lineTo(1100, 37); // kitchen <-> living
+      ctx.moveTo(1148, 37); ctx.lineTo(1156, 37); // living <-> playroom
+      ctx.moveTo(1124, 56); ctx.lineTo(1124, 66); // living <-> garden
+      ctx.stroke();
+
+      hm.tiles.forEach((tile) => {
+        const isOpen = unlocked.includes(tile.id);
+        const isAct = tile.id === this.roomId;
+        ctx.fillStyle = isOpen ? tile.bg : '#e2e8f0';
+        ctx.strokeStyle = isAct ? '#ec4899' : isOpen ? tile.bd : '#94a3b8';
+        ctx.lineWidth = isAct ? 3.4 : 2;
+        G.Art.drawRoundedRect(ctx, tile.x, tile.y, tile.w, tile.h, 10);
+        ctx.fill(); ctx.stroke();
+
+        // Room icon
+        ctx.save();
+        ctx.globalAlpha = isOpen ? 1 : 0.45;
+        ctx.font = '19px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tile.emoji, tile.x + tile.w / 2, tile.y + tile.h / 2 + 1);
+        ctx.restore();
+
+        // Small lock badge on locked rooms
+        if (!isOpen) {
+          ctx.font = '11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🔒', tile.x + tile.w - 8, tile.y + 9);
         }
-        ctx.fillStyle = isAct ? '#ffffff' : isOpen ? '#1e293b' : '#64748b';
-        ctx.font = '900 13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        const lbl = isOpen ? `${rm.emoji} ${rm.name}` : `🔒 ${rm.name} (${rm.price}원)`;
-        ctx.fillText(lbl, bx + (segW - 10) / 2, 696);
+
+        // Live bouncing pink dot showing Dalsu's real position inside the active room!
+        if (isAct) {
+          const rx = Math.max(0.15, Math.min(0.85, (this.x - FLOOR_MIN_X) / Math.max(1, FLOOR_MAX_X - FLOOR_MIN_X)));
+          const ry = Math.max(0.2, Math.min(0.85, (this.y - FLOOR_MIN_Y) / Math.max(1, FLOOR_MAX_Y - FLOOR_MIN_Y)));
+          const dx = tile.x + rx * tile.w;
+          const dy = tile.y + ry * tile.h;
+          ctx.fillStyle = 'rgba(236, 72, 153, 0.35)';
+          ctx.beginPath(); ctx.arc(dx, dy, 6.5 + Math.sin(t * 7) * 1.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ec4899';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(dx, dy, 3.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
       });
       ctx.restore();
 

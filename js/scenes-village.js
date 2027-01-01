@@ -41,8 +41,12 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.unlock();
       G.Audio.sfx.uiOk();
       if (!G.Data.hasAnySave()) {
+        if (G.openNameCreateModal) {
+          G.openNameCreateModal(0, true);
+          return;
+        }
         const curDiff = (G.state && G.state.difficulty) || 'normal';
-        G.state = G.Data.createDefaultState('달수 1');
+        G.state = G.Data.createDefaultState('달수');
         G.state.difficulty = curDiff;
         G.Data.saveState(G.state, { slotIdx: 0, manual: true });
         G.UI.updateHUD();
@@ -757,24 +761,39 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
     },
+    getTownMiniMapRect() {
+      return { x: 966, y: 10, w: 248, h: 62 };
+    },
     onCanvasClick(cx, cy) {
       if (this.chatNeighbor) return;
-      // Check Top-Center Mini Town Map quick jump pills!
-      if (cy >= 12 && cy <= 62 && cx >= 390 && cx <= 890) {
-        const segW = 500 / LANDMARKS.length;
-        const idx = Math.floor((cx - 390) / segW);
-        const lm = LANDMARKS[idx];
-        if (lm) {
-          if (Math.abs(this.x - lm.x) < 110) {
+      // Check Top-Right Visual Town Mini-Map (tap any landmark icon or road spot to walk there!)
+      const mm = this.getTownMiniMapRect();
+      if (cx >= mm.x && cx <= mm.x + mm.w && cy >= mm.y && cy <= mm.y + mm.h) {
+        const padX = 20;
+        const innerW = mm.w - padX * 2;
+        let closestLm = null;
+        let closestDist = Infinity;
+        for (const lm of LANDMARKS) {
+          const lx = mm.x + padX + (lm.x / VILLAGE_W) * innerW;
+          const d = Math.abs(cx - lx);
+          if (d < closestDist) { closestDist = d; closestLm = lm; }
+        }
+        if (closestLm && closestDist <= 22) {
+          if (Math.abs(this.x - closestLm.x) < 110) {
             G.Audio.sfx.uiOk();
-            lm.action();
+            closestLm.action();
           } else {
-            this.walkTarget = lm.x;
-            this.targetAction = lm.action;
+            this.walkTarget = closestLm.x;
+            this.targetAction = closestLm.action;
             G.Audio.sfx.uiMove();
           }
           return;
         }
+        const ratio = Math.max(0.05, Math.min(0.95, (cx - (mm.x + padX)) / innerW));
+        this.walkTarget = ratio * VILLAGE_W;
+        this.targetAction = null;
+        G.Audio.sfx.uiMove();
+        return;
       }
 
       const worldX = cx + this.camX;
@@ -1122,30 +1141,86 @@ window.DalsuGame = window.DalsuGame || {};
       }
       ctx.restore(); // end scrolling world
 
-      // ---- TOP-CENTER CLICKABLE MINI TOWN MAP BAR ----
+      // ---- TOP-RIGHT LIVE VISUAL TOWN MINI-MAP (Zero top-center clutter!) ----
+      const mm = this.getTownMiniMapRect();
+      const padX = 20;
+      const innerW = mm.w - padX * 2;
+      const roadY = mm.y + 47;
+      const lmIcons = {
+        interior: { icon: '🛋️', col: '#a855f7' },
+        home:     { icon: '🏡', col: '#ec4899' },
+        cave:     { icon: '⛰️', col: '#f59e0b' },
+        shop:     { icon: '🛍️', col: '#3b82f6' },
+        hospital: { icon: '🏥', col: '#10b981' }
+      };
+
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 253, 247, 0.92)';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 3;
-      G.Art.drawRoundedRect(ctx, 390, 14, 500, 44, 22);
+      // Frosted rounded mini-map card
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.90)';
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.85)';
+      ctx.lineWidth = 2.8;
+      G.Art.drawRoundedRect(ctx, mm.x, mm.y, mm.w, mm.h, 16);
       ctx.fill(); ctx.stroke();
 
-      const segW = 500 / LANDMARKS.length;
-      LANDMARKS.forEach((lm, idx) => {
+      // Clip interior sky + meadow terrain strip
+      ctx.save();
+      G.Art.drawRoundedRect(ctx, mm.x + 3, mm.y + 3, mm.w - 6, mm.h - 6, 13);
+      ctx.clip();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(mm.x + 3, mm.y + 3, mm.w - 6, 38);
+      ctx.fillStyle = '#bbf7d0';
+      ctx.fillRect(mm.x + 3, mm.y + 40, mm.w - 6, 22);
+
+      // Subtle camera viewport window highlight
+      const vx1 = mm.x + padX + (this.camX / VILLAGE_W) * innerW;
+      const vw = (W / VILLAGE_W) * innerW;
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.38)';
+      ctx.fillRect(Math.max(mm.x + 3, vx1), mm.y + 3, Math.min(mm.w - 6, vw), mm.h - 6);
+      ctx.restore();
+
+      // Sunny winding village road line
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(mm.x + 12, roadY);
+      ctx.lineTo(mm.x + mm.w - 12, roadY);
+      ctx.stroke();
+
+      // 5 Miniature Landmark Pins along the real village map!
+      LANDMARKS.forEach((lm) => {
+        const lx = mm.x + padX + (lm.x / VILLAGE_W) * innerW;
+        const meta = lmIcons[lm.id] || { icon: '📍', col: '#64748b' };
         const isNear = near && near.id === lm.id;
-        const bx = 394 + idx * segW;
         if (isNear) {
-          ctx.fillStyle = '#fef08a';
-          ctx.strokeStyle = '#d97706';
-          ctx.lineWidth = 2;
-          G.Art.drawRoundedRect(ctx, bx, 18, segW - 8, 36, 16);
-          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.55)';
+          ctx.beginPath(); ctx.arc(lx, mm.y + 25, 14, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.fillStyle = isNear ? '#92400e' : '#334155';
-        ctx.font = '900 13.5px "Malgun Gothic", sans-serif';
+        ctx.fillStyle = meta.col;
+        ctx.beginPath(); ctx.arc(lx, roadY, isNear ? 4.5 : 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.font = `${isNear ? 19 : 16}px sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillText(lm.short, bx + (segW - 8) / 2, 41);
+        ctx.textBaseline = 'middle';
+        ctx.fillText(meta.icon, lx, mm.y + 25);
       });
+
+      // Tiny live moving neighbor dots on road
+      this.neighbors.forEach((n) => {
+        const nx = mm.x + padX + (n.x / VILLAGE_W) * innerW;
+        ctx.fillStyle = '#60a5fa';
+        ctx.beginPath(); ctx.arc(nx, roadY + 4, 2.3, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Live pulsing pink Dalsu dot!
+      const px = mm.x + padX + (this.x / VILLAGE_W) * innerW;
+      const pulseR = 7 + Math.sin(t * 7) * 2;
+      ctx.fillStyle = 'rgba(236, 72, 153, 0.35)';
+      ctx.beginPath(); ctx.arc(px, roadY, pulseR, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ec4899';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(px, roadY, 4.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
       ctx.restore();
     }
   };
