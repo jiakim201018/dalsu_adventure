@@ -943,9 +943,9 @@ window.DalsuGame = window.DalsuGame || {};
         };
         ctx.save();
         ctx.fillStyle = 'rgba(15, 23, 42, 0.78)'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
-        G.Art.drawRoundedRect(ctx, 355, 16, 570, 44, 22); ctx.fill(); ctx.stroke();
+        G.Art.drawRoundedRect(ctx, 500, 14, 570, 44, 22); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#ffffff'; ctx.font = '900 17px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(stepLabels[this.phase] || th.title, 640, 44);
+        ctx.fillText(stepLabels[this.phase] || th.title, 785, 42);
         ctx.restore();
       }
     }

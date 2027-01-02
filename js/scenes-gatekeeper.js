@@ -316,17 +316,17 @@ window.DalsuGame = window.DalsuGame || {};
       const t = this.time;
       this.drawBackground(ctx, t);
 
-      // Top Center Gatekeeper Title Banner
+      // Top Safe-Zone Gatekeeper Title Banner (Zero overlap with Energy Bar on left & ⚙️ on right!)
       ctx.save();
       ctx.fillStyle = 'rgba(255, 253, 247, 0.94)';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, 405, 16, 470, 52, 26);
+      G.Art.drawRoundedRect(ctx, 500, 14, 540, 50, 25);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#1e293b';
       ctx.font = '900 22px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`⛩️ ${this.gk.title} — ${this.gk.name}`, 640, 49);
+      ctx.fillText(`⛩️ ${this.gk.title} — ${this.gk.name}`, 770, 46);
       ctx.restore();
 
       let gkMood = 'idle';

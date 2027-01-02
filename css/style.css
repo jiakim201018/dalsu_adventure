@@ -509,6 +509,70 @@ html, body {
   border-color: #b45309;
 }
 
+/* Home Scene Dedicated Action Bar (Strictly BELOW top HUD row -> NEVER collides with Energy Bar or Map/⚙️!) */
+.home-hud-bar {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  z-index: 22;
+  max-width: calc(100% - 20px);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.home-pill-btn {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 2.5px solid #334155;
+  font-family: var(--font-main);
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(51, 65, 85, 0.24);
+  touch-action: manipulation;
+  transition: transform 0.08s ease;
+  forced-color-adjust: none;
+}
+
+.home-pill-btn:active {
+  transform: translateY(2px);
+}
+
+.home-pill-rank {
+  background: rgba(255, 253, 247, 0.96);
+  color: #b45309;
+  border-color: #d97706;
+}
+
+.home-pill-decor {
+  background: #fce7f3;
+  color: #be185d;
+  border-color: #ec4899;
+}
+
+.home-pill-party {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #16a34a;
+}
+
+.home-pill-photo {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #f59e0b;
+}
+
 .map-hud-btn {
   height: 38px;
   padding: 0 13px;
@@ -1613,8 +1677,10 @@ html, body {
  * Kid-friendly oversized touch targets (38-44px+ buttons, 2-col big tiles)!
  * ===================================================================== */
 @media (max-width: 900px), (max-height: 560px) {
-  .hud-panel { top: 6px; left: 8px; transform: scale(0.72); transform-origin: top left; }
-  #hud-top-right { top: 6px; right: 8px; transform: scale(0.76); transform-origin: top right; }
+  .hud-panel { top: 6px; left: 8px; transform: scale(0.66); transform-origin: top left; }
+  #hud-top-right { top: 6px; right: 8px; transform: scale(0.74); transform-origin: top right; }
+  .home-hud-bar { top: 44px; gap: 5px; }
+  .home-pill-btn { height: 32px; padding: 0 10px; font-size: 12px; border-width: 2px; }
   .ui-overlay { padding: 6px 8px; }
   .ui-header { padding: 7px 10px; gap: 6px; }
   .ui-header:has(.ui-tabs) { padding: 7px 10px 6px; row-gap: 6px; }
@@ -1640,8 +1706,10 @@ html, body {
 
 /* Short Landscape Mobile (iPhone Landscape, Galaxy Fold): spacious 2-row header + big touch buttons! */
 @media (orientation: landscape) and (max-height: 500px) {
-  .hud-panel { transform: scale(0.64); }
-  #hud-top-right { transform: scale(0.7); }
+  .hud-panel { transform: scale(0.6); }
+  #hud-top-right { transform: scale(0.68); }
+  .home-hud-bar { top: 38px; gap: 5px; }
+  .home-pill-btn { height: 29px; padding: 0 9px; font-size: 11.5px; }
   .touch-left { bottom: 4px; left: max(4px, env(safe-area-inset-left, 0px)); padding: 8px; }
   .touch-right { bottom: 4px; right: max(4px, env(safe-area-inset-right, 0px)); padding: 8px; }
   .joystick-base { width: 132px; height: 132px; }
@@ -1692,8 +1760,10 @@ html, body {
 
 /* Portrait Phone & Narrow Cover Screen (<= 600px wide): roomy top preview + full-width tabs + big 2-col shelf! */
 @media (max-width: 600px) {
-  .hud-panel { transform: scale(0.6); }
-  #hud-top-right { transform: scale(0.68); }
+  .hud-panel { transform: scale(0.56); }
+  #hud-top-right { transform: scale(0.64); }
+  .home-hud-bar { top: 36px; gap: 4px; flex-wrap: nowrap; }
+  .home-pill-btn { height: 28px; padding: 0 8px; font-size: 11px; }
   .ui-overlay { padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom)); }
   .ui-header { flex-wrap: wrap; padding: 7px 9px; gap: 6px; }
   .ui-title { font-size: 15.5px; flex: 1; min-width: 0; }

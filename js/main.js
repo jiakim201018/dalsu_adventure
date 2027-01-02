@@ -108,12 +108,14 @@ window.DalsuGame = window.DalsuGame || {};
     const rightHud = document.getElementById('hud-top-right');
     const pauseBtn = document.getElementById('btn-pause');
     const mapBtn = document.getElementById('btn-map');
+    const homeBar = document.getElementById('home-hud-bar');
     const isMenuOnlyScene = sceneName === 'title' || sceneName === 'ending';
     const hideLeft = isMenuOnlyScene;
     const hideRight = sceneName === 'ending';
     if (leftHud) leftHud.classList.toggle('hud-hidden', hideLeft);
     if (rightHud) rightHud.classList.toggle('hud-hidden', hideRight);
     if (pauseBtn) pauseBtn.classList.toggle('hidden', !isAdventureScene(sceneName));
+    if (homeBar) homeBar.classList.toggle('hidden', sceneName !== 'home');
     if (mapBtn) {
       const showMap = sceneName === 'village' || sceneName === 'home';
       mapBtn.classList.toggle('hidden', !showMap);

@@ -309,7 +309,7 @@ window.DalsuGame = window.DalsuGame || {};
         time: t, scale: 0.92, facing: 1, expression: 'excited'
       });
 
-      // ---- TOP-CENTER OVERALL TREASURE HUNT PROGRESS + MULTI-PLAYTHROUGH RAINBOW / LEGEND BADGE ----
+      // ---- TOP-RIGHT-SHIFTED TREASURE HUNT PROGRESS + LOOP/LEGEND BADGE (Zero overlap with left Energy Bar & right ⚙️!) ----
       const clearedCnt = adv.clearedStages.length;
       const rCards = adv.rainbowCards || 0;
       const hasLegend = !!adv.legendCard;
@@ -317,60 +317,60 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = 'rgba(255, 253, 247, 0.96)';
       ctx.strokeStyle = hasLegend ? '#f59e0b' : '#334155';
       ctx.lineWidth = 3.5;
-      G.Art.drawRoundedRect(ctx, 326, 12, 628, 52, 26);
+      G.Art.drawRoundedRect(ctx, 496, 12, 634, 50, 25);
       ctx.fill(); ctx.stroke();
 
       // Stage progress meter (left half)
       ctx.fillStyle = '#fef3c7';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 2.4;
-      G.Art.drawRoundedRect(ctx, 342, 24, 178, 28, 14);
+      G.Art.drawRoundedRect(ctx, 510, 23, 152, 28, 14);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#f59e0b';
-      G.Art.drawRoundedRect(ctx, 345, 27, Math.max(12, 172 * (clearedCnt / 8)), 22, 11);
+      G.Art.drawRoundedRect(ctx, 513, 26, Math.max(12, 146 * (clearedCnt / 8)), 22, 11);
       ctx.fill();
       ctx.fillStyle = '#1e293b';
       ctx.font = '900 15.5px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(`🗺️ ${clearedCnt}/8`, 530, 44);
+      ctx.fillText(`🗺️ ${clearedCnt}/8`, 672, 43);
 
       // Playthrough & Rainbow Card / Legend Card Badge (right half!)
       if (hasLegend) {
-        const lg = ctx.createLinearGradient(615, 20, 938, 54);
+        const lg = ctx.createLinearGradient(762, 19, 1116, 53);
         lg.addColorStop(0, '#fef08a'); lg.addColorStop(0.5, '#f472b6'); lg.addColorStop(1, '#38bdf8');
         ctx.fillStyle = lg;
         ctx.strokeStyle = '#b45309';
         ctx.lineWidth = 2.6;
-        G.Art.drawRoundedRect(ctx, 615, 20, 324, 36, 18);
+        G.Art.drawRoundedRect(ctx, 762, 19, 354, 36, 18);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#1e1b4b';
         ctx.font = '900 15px "Malgun Gothic", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('👑 레전드 VIP 보유 · 전 스테이지 자유 탐험!', 777, 43);
+        ctx.fillText('👑 레전드 VIP 보유 · 전 스테이지 자유 탐험!', 939, 42);
       } else {
         const loopNum = Math.min(3, rCards + 1);
         ctx.fillStyle = rCards > 0 ? '#fdf2f8' : '#eef2ff';
         ctx.strokeStyle = rCards > 0 ? '#ec4899' : '#6366f1';
         ctx.lineWidth = 2.4;
-        G.Art.drawRoundedRect(ctx, 615, 20, 324, 36, 18);
+        G.Art.drawRoundedRect(ctx, 762, 19, 354, 36, 18);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = rCards > 0 ? '#be185d' : '#3730a3';
         ctx.font = '900 14.5px "Malgun Gothic", sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(rCards > 0 ? `🌈 ${loopNum}회차 모험` : '🌟 1회차 모험', 632, 43);
+        ctx.fillText(rCards > 0 ? `🌈 ${loopNum}회차 모험` : '🌟 1회차 모험', 778, 42);
         // 3 mini Rainbow Card slots!
         for (let i = 0; i < 3; i++) {
-          const px = 772 + i * 52;
+          const px = 944 + i * 54;
           const got = i < rCards;
           ctx.fillStyle = got ? '#fde047' : '#e2e8f0';
           ctx.strokeStyle = got ? '#d97706' : '#94a3b8';
           ctx.lineWidth = 2;
-          G.Art.drawRoundedRect(ctx, px, 25, 44, 26, 9);
+          G.Art.drawRoundedRect(ctx, px, 24, 46, 26, 9);
           ctx.fill(); ctx.stroke();
           ctx.fillStyle = got ? '#92400e' : '#64748b';
           ctx.font = '900 13px sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(got ? '🌈' : '🔒', px + 22, 43);
+          ctx.fillText(got ? '🌈' : '🔒', px + 23, 42);
         }
       }
       ctx.restore();

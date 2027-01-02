@@ -332,7 +332,8 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = 'rgba(255, 253, 247, 0.94)';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 3;
-      G.Art.drawRoundedRect(ctx, 355, 14, 570, 46, 23);
+      // Positioned cleanly at y=68 (strictly below top HUD Energy Bar & ⚙️ on every screen!)
+      G.Art.drawRoundedRect(ctx, 355, 68, 570, 44, 22);
       ctx.fill(); ctx.stroke();
 
       ctx.font = '900 15.5px "Malgun Gothic", sans-serif';
@@ -343,7 +344,7 @@ window.DalsuGame = window.DalsuGame || {};
         const cnt = (k && k.ingredients[ing.id]) || 0;
         const x = 370 + step * (i + 0.5);
         ctx.fillStyle = cnt > 0 ? (ing.legendOnly ? '#b45309' : '#1e293b') : '#94a3b8';
-        ctx.fillText(`${ing.emoji} ${cnt}`, x, 43);
+        ctx.fillText(`${ing.emoji} ${cnt}`, x, 96);
       });
       ctx.restore();
     },

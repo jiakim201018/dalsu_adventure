@@ -1122,22 +1122,34 @@ window.DalsuGame = window.DalsuGame || {};
   };
 
   /* =====================================================================
-   * 3. HOSPITAL SCENE (병원 — 깔끔한 3구역 + 익살스러운 치료 연출 + 가림 제로!)
+   * 3. HOSPITAL SCENE (병원 — 상점과 100% 일관된 선택 UI + 풀스크린 치료 쇼!)
    * ===================================================================== */
+  const HOSP_TABS = [
+    { id: 'all', label: '🏥 전체 메뉴' },
+    { id: 'medical', label: '🩹 치료·레이저' },
+    { id: 'food', label: '🍲 간식·간호방 요리' }
+  ];
+
   const HospitalScene = {
     time: 0,
+    tabIdx: 0,
     selectedIdx: 0,
     anim: null, // { treat, timer, duration, healed }
     ambulanceHonk: 0,
     teddyCheer: 0,
     particles: [],
+    previewCanvas: null,
+    previewCtx: null,
     enter() {
       this.time = 0;
+      this.tabIdx = 0;
       this.selectedIdx = 0;
       this.anim = null;
       this.ambulanceHonk = 0;
       this.teddyCheer = 0;
       this.particles = [];
+      this.previewCanvas = null;
+      this.previewCtx = null;
       G.Audio.playBgm('hospital');
       if (G.state.arrivedByAmbulance) {
         G.state.arrivedByAmbulance = false;
@@ -1147,12 +1159,13 @@ window.DalsuGame = window.DalsuGame || {};
       }
       this.renderBar();
       G.UI.setHints([
-        { badge: '◀▶', cls: 'ds-dpad', label: '치료 선택' },
+        { badge: 'L1/R1', cls: 'ds-dpad', label: '코너 이동 (Q/E)' },
+        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '치료 선택' },
         { badge: '✕', cls: 'ds-x', label: '치료 받기 (Enter/터치)' },
         { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
       ]);
     },
-    getTreatmentsList() {
+    getAllTreatments() {
       const list = G.Data.TREATMENTS.slice();
       if (G.state.money < 15 && G.state.energy < G.state.maxEnergy) {
         list.unshift({
@@ -1168,48 +1181,254 @@ window.DalsuGame = window.DalsuGame || {};
       }
       return list;
     },
+    getTreatmentsList() {
+      const all = this.getAllTreatments();
+      const tab = HOSP_TABS[this.tabIdx] || HOSP_TABS[0];
+      if (tab.id === 'medical') {
+        return all.filter((tr) => tr.id === 'disinfect' || tr.id === 'iv' || tr.id === 'laser');
+      }
+      if (tab.id === 'food') {
+        return all.filter((tr) => tr.id === 'free_water' || tr.id === 'snack' || tr.id === 'meal');
+      }
+      return all;
+    },
+    switchTab(nextIdx) {
+      this.tabIdx = ((nextIdx % HOSP_TABS.length) + HOSP_TABS.length) % HOSP_TABS.length;
+      this.selectedIdx = 0;
+      G.Audio.sfx.uiMove();
+      this.renderBar();
+    },
+    drawTreatmentThumb(ctx, tr) {
+      const w = ctx.canvas.width;
+      const h = ctx.canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const themes = {
+        free_water: ['#e0f2fe', '#38bdf8', '💧'],
+        disinfect:  ['#fce7f3', '#f472b6', '🩹'],
+        snack:      ['#fef3c7', '#f59e0b', '🧃'],
+        meal:       ['#ffedd5', '#fb923c', '🍳'],
+        iv:         ['#ede9fe', '#8b5cf6', '💉'],
+        laser:      ['#dcfce7', '#10b981', '⚡']
+      };
+      const [bgCol, ringCol] = themes[tr.id] || ['#f0f9ff', '#38bdf8'];
+      const g = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, 68);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(1, bgCol);
+      ctx.fillStyle = g;
+      G.Art.drawRoundedRect(ctx, 6, 6, w - 12, h - 12, 16);
+      ctx.fill();
+
+      // Soft emblem halo behind treatment emoji
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = ringCol;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '44px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tr.emoji, w / 2, h / 2 + 2);
+      ctx.textBaseline = 'alphabetic';
+
+      // Cute sparkles around icon
+      G.Art.drawStar(ctx, 26, 26, 4, 7, 3, '#fde047');
+      G.Art.drawStar(ctx, w - 26, h - 24, 4, 6, 2.5, ringCol);
+    },
+    drawLiveHospitalPreview(ctx, tr) {
+      const w = ctx.canvas.width;
+      const h = ctx.canvas.height;
+      const t = this.time;
+      ctx.clearRect(0, 0, w, h);
+
+      // Pastel hospital clinic backdrop
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#ecfdf5');
+      bg.addColorStop(0.66, '#f0f9ff');
+      bg.addColorStop(1, '#dbeafe');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Floor strip
+      ctx.fillStyle = '#bfdbfe';
+      ctx.fillRect(0, 142, w, h - 142);
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(0, 142); ctx.lineTo(w, 142); ctx.stroke();
+
+      // Sunny clinic window with tiny red-cross badge
+      ctx.fillStyle = '#bae6fd'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.4;
+      G.Art.drawRoundedRect(ctx, 14, 16, 68, 52, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#86efac'; ctx.fillRect(16, 52, 64, 14);
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(44, 34, 9, 0, Math.PI * 2); ctx.arc(54, 34, 7, 0, Math.PI * 2); ctx.fill();
+
+      // Cozy Hospital Bed + Expressive Dalsu (with real bandages!)
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.6;
+      G.Art.drawRoundedRect(ctx, 18, 128, 122, 26, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbcfe8';
+      G.Art.drawRoundedRect(ctx, 64, 126, 76, 28, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fef3c7';
+      G.Art.drawRoundedRect(ctx, 22, 118, 34, 14, 6); ctx.fill(); ctx.stroke();
+
+      const inj = G.Data.getInjuryLevel(G.state);
+      const bob = Math.sin(t * 4) * 2;
+      G.Art.drawDalsu(ctx, 76, 122 + bob, {
+        time: t, scale: 0.78, facing: 1, expression: inj > 0 ? 'bed' : 'happy', noShadow: true
+      });
+
+      // Friendly Nurse waving beside bed!
+      const nurseProp = tr && (tr.id === 'meal' ? 'pan' : tr.id === 'iv' ? 'syringe' : (tr.id === 'snack' || tr.id === 'free_water') ? 'snack' : null);
+      G.Art.drawNurse(ctx, 200, 152 + Math.sin(t * 5) * -2, t, { scale: 0.82, prop: nurseProp });
+
+      // Floating Selected Treatment Badge in upper right!
+      if (tr) {
+        const hop = Math.sin(t * 5.5) * 4;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+        ctx.strokeStyle = '#ec4899';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(198, 44 + hop, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(tr.emoji, 198, 45 + hop);
+        ctx.textBaseline = 'alphabetic';
+      }
+    },
     renderBar() {
       if (this.anim) {
-        // Hide bottom bar completely during treatment animation so 100% of the funny show is unobstructed!
+        // Hide overlay completely during treatment animation so 100% of the funny 2-room show is unobstructed!
+        this.previewCanvas = null;
+        this.previewCtx = null;
         G.UI.hideOverlay();
         return;
       }
       const list = this.getTreatmentsList();
-      if (this.selectedIdx >= list.length) this.selectedIdx = 0;
+      if (this.selectedIdx < 0 || this.selectedIdx >= list.length) this.selectedIdx = 0;
+      const sel = list[this.selectedIdx] || list[0];
+      const isFull = G.state.energy >= G.state.maxEnergy;
+      const energyBadge = isFull
+        ? `💚 에너지 풀 (${G.state.energy}/${G.state.maxEnergy})`
+        : `🩹 에너지 ${G.state.energy}/${G.state.maxEnergy}`;
+
+      let ctaCls = 'shop-cta-btn cta-buy';
+      let ctaTxt = '🩺 치료 받기! (✕)';
+      if (sel) {
+        const isFoodOrSnack = sel.id === 'snack' || sel.id === 'meal';
+        const isFullMedical = isFull && !isFoodOrSnack;
+        const canAfford = G.state.money >= sel.price;
+        if (isFullMedical) {
+          ctaCls = 'shop-cta-btn cta-equipped';
+          ctaTxt = '✨ 이미 만피예요! (간식·요리는 가능!)';
+        } else if (!canAfford) {
+          ctaCls = 'shop-cta-btn cta-locked';
+          ctaTxt = `🔒 ${sel.price - G.state.money}원 더 필요해요`;
+        } else if (sel.price === 0) {
+          ctaCls = 'shop-cta-btn cta-owned';
+          ctaTxt = '💧 무료 응원 물 받기! (✕)';
+        } else if (isFoodOrSnack) {
+          ctaCls = 'shop-cta-btn cta-buy';
+          ctaTxt = `🍲 ${sel.price}원으로 맛있게 먹기! (✕)`;
+        } else {
+          ctaCls = 'shop-cta-btn cta-buy';
+          ctaTxt = `🩺 ${sel.price}원으로 치료 받기! (✕)`;
+        }
+      }
+
+      const selHealTxt = sel ? (sel.heal >= 999 ? '에너지 100% 만피!' : `에너지 +${sel.heal} 회복`) : '';
+      const selPriceTxt = sel ? (sel.price === 0 ? '무료!' : `${sel.price}원`) : '';
+
       const html = `
-        <div class="ui-card compact-bottom hospital-dock">
+        <div class="ui-card shop-card">
           <div class="ui-header">
-            <div class="ui-title">🏥 달수 병원 — 어떤 치료를 받을까요?</div>
-            <button class="ui-close-btn" id="hosp-close" type="button">○ 마을로 나가기</button>
+            <div class="ui-title">🏥 튼튼 병원 <span class="shop-count-pill">${energyBadge} · 🪙 ${G.state.money}원</span></div>
+            <div class="ui-tabs">
+              ${HOSP_TABS.map((tb, i) => `
+                <button class="ui-tab ${i === this.tabIdx ? 'active' : ''}" data-htab="${i}" type="button">${tb.label}</button>
+              `).join('')}
+            </div>
+            <button class="ui-close-btn" id="hosp-close" type="button">○ 나가기</button>
           </div>
-          <div class="hospital-bar">
-            ${list.map((tr, i) => {
-              const sel = i === this.selectedIdx ? 'selected' : '';
-              const priceLabel = tr.price === 0 ? '무료!' : `${tr.price}원`;
-              const healLabel = tr.heal >= 999 ? '만피!' : `+${tr.heal}`;
-              return `
-                <button class="treat-card ${sel}" data-idx="${i}" type="button">
-                  <div class="item-top">
-                    <span class="item-emoji">${tr.emoji}</span>
-                    <span class="item-price">${priceLabel}</span>
+          <div class="ui-body shop-body">
+            <div class="preview-pane shop-preview">
+              <div class="preview-stage-title">🩺 달수 진료실 미리보기 🩺</div>
+              <canvas id="hosp-preview-canvas" class="preview-canvas-dalsu" width="260" height="190"></canvas>
+              <div class="preview-meta-col">
+                <div class="preview-detail-box">
+                  <div class="preview-item-title">${sel ? `${sel.emoji} ${sel.name}` : ''}</div>
+                  <div class="preview-item-desc">
+                    ${sel ? `${sel.desc}<br/><b style="color:#047857;">💚 ${selHealTxt}</b> · <b style="color:#b45309;">🪙 ${selPriceTxt}</b>` : ''}
                   </div>
-                  <div class="item-name">${tr.name}</div>
-                  <div class="item-desc">💚 에너지 ${healLabel}</div>
-                </button>
-              `;
-            }).join('')}
+                </div>
+              </div>
+              <button id="hosp-go-btn" class="${ctaCls}" type="button">${ctaTxt}</button>
+            </div>
+
+            <div class="shelf-scroll">
+              <div class="shelf-section">
+                <div class="shelf-section-head head-shop">
+                  <span>✨ 원하는 치료나 요리를 골라보세요!</span>
+                  <span class="shelf-sub-count">${list.length}개 메뉴</span>
+                </div>
+                <div class="shelf-grid">
+                  ${list.map((tr, i) => {
+                    const isSel = i === this.selectedIdx;
+                    const priceLabel = tr.price === 0 ? '무료!' : `🪙 ${tr.price}원`;
+                    const healLabel = tr.heal >= 999 ? '💚 만피!' : `💚 +${tr.heal}`;
+                    const canAfford = G.state.money >= tr.price;
+                    const tagCls = tr.price === 0 ? 'tag-owned' : canAfford ? 'tag-buy' : 'tag-locked';
+                    return `
+                      <button class="shelf-tile ${isSel ? 'selected' : ''} ${canAfford ? 'state-buy' : 'state-locked'}" data-nav-idx="${i}" type="button">
+                        <div class="tile-top-row">
+                          <span class="tile-tag ${tagCls}">${priceLabel}</span>
+                          <span class="tile-qty">${healLabel}</span>
+                        </div>
+                        <canvas class="tile-thumb" id="hosp-thumb-${i}" width="160" height="106"></canvas>
+                        <div class="tile-name">${tr.name}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       `;
       G.UI.showOverlay(html);
+
+      this.previewCanvas = document.getElementById('hosp-preview-canvas');
+      this.previewCtx = this.previewCanvas ? this.previewCanvas.getContext('2d') : null;
+      if (this.previewCtx && sel) this.drawLiveHospitalPreview(this.previewCtx, sel);
+
+      list.forEach((tr, i) => {
+        const cv = document.getElementById(`hosp-thumb-${i}`);
+        if (cv) this.drawTreatmentThumb(cv.getContext('2d'), tr);
+      });
+
       const closeBtn = document.getElementById('hosp-close');
       if (closeBtn) closeBtn.onclick = () => { G.Audio.sfx.uiBack(); G.switchScene('village', { spawnAt: 'hospital' }); };
-      document.querySelectorAll('.treat-card').forEach((el) => {
-        el.onclick = () => {
-          this.selectedIdx = Number(el.dataset.idx);
-          this.startTreatment();
+      const goBtn = document.getElementById('hosp-go-btn');
+      if (goBtn) goBtn.onclick = () => this.startTreatment();
+
+      document.querySelectorAll('.ui-tab[data-htab]').forEach((btn) => {
+        btn.onclick = () => this.switchTab(Number(btn.dataset.htab));
+      });
+      document.querySelectorAll('.shelf-tile[data-nav-idx]').forEach((tile) => {
+        tile.onclick = () => {
+          const idx = Number(tile.dataset.navIdx);
+          if (this.selectedIdx === idx) {
+            this.startTreatment();
+          } else {
+            this.selectedIdx = idx;
+            G.Audio.sfx.uiMove();
+            this.renderBar();
+          }
         };
       });
+
+      const tabsEl = document.querySelector('.ui-tabs');
+      if (tabsEl && this.tabIdx === 0) tabsEl.scrollLeft = 0;
+      const actTile = document.querySelector('.shelf-tile.selected');
+      if (actTile && actTile.scrollIntoView) actTile.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     },
     startTreatment() {
       if (this.anim) return;
@@ -1247,7 +1466,9 @@ window.DalsuGame = window.DalsuGame || {};
         duration: 3.1,
         healed: false
       };
-      // Hide bottom dock so 100% of the stage & funny animations show cleanly at ANY resolution!
+      // Hide menu overlay so 100% of the full-screen 2-room treatment show plays cleanly!
+      this.previewCanvas = null;
+      this.previewCtx = null;
       G.UI.hideOverlay();
     },
     onCanvasClick(cx, cy) {
@@ -1312,12 +1533,24 @@ window.DalsuGame = window.DalsuGame || {};
       }
 
       const list = this.getTreatmentsList();
-      if (G.Input.menuDir.left) {
-        this.selectedIdx = (this.selectedIdx - 1 + list.length) % list.length;
+      if (G.Input.justPressed.prevTab) {
+        this.switchTab(this.tabIdx - 1);
+      } else if (G.Input.justPressed.nextTab) {
+        this.switchTab(this.tabIdx + 1);
+      } else if (G.Input.menuDir.left) {
+        this.selectedIdx = navigateShelf2D(this.selectedIdx, 'left', list.length);
         G.Audio.sfx.uiMove();
         this.renderBar();
       } else if (G.Input.menuDir.right) {
-        this.selectedIdx = (this.selectedIdx + 1) % list.length;
+        this.selectedIdx = navigateShelf2D(this.selectedIdx, 'right', list.length);
+        G.Audio.sfx.uiMove();
+        this.renderBar();
+      } else if (G.Input.menuDir.up) {
+        this.selectedIdx = navigateShelf2D(this.selectedIdx, 'up', list.length);
+        G.Audio.sfx.uiMove();
+        this.renderBar();
+      } else if (G.Input.menuDir.down) {
+        this.selectedIdx = navigateShelf2D(this.selectedIdx, 'down', list.length);
         G.Audio.sfx.uiMove();
         this.renderBar();
       } else if (G.Input.justPressed.confirm) {
@@ -1329,6 +1562,12 @@ window.DalsuGame = window.DalsuGame || {};
     },
     draw(ctx) {
       const t = this.time;
+      // Live mini Hospital Clinic preview while Shop-style menu overlay is open!
+      if (!this.anim && this.previewCtx) {
+        const list = this.getTreatmentsList();
+        const sel = list[this.selectedIdx] || list[0];
+        this.drawLiveHospitalPreview(this.previewCtx, sel);
+      }
       // Clean sunny pastel hospital background
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, '#ecfdf5');
@@ -1337,57 +1576,57 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // Top Center Signboard ("병원 +")
+      // Top Safe-Zone Signboard ("병원 +", cleanly centered with zero HUD overlap!)
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, 515, 12, 250, 48, 20);
+      G.Art.drawRoundedRect(ctx, 525, 12, 230, 46, 20);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#1e293b';
-      ctx.font = '900 26px "Malgun Gothic", sans-serif';
+      ctx.font = '900 25px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('병  원', 616, 45);
+      ctx.fillText('병  원', 620, 43);
       ctx.fillStyle = '#ef4444';
-      ctx.fillRect(686, 22, 9, 26);
-      ctx.fillRect(677.5, 30.5, 26, 9);
+      ctx.fillRect(686, 21, 9, 26);
+      ctx.fillRect(677.5, 29.5, 26, 9);
 
       // =====================================================================
-      // CLEAN 2-ROOM HOSPITAL STAGE: LEFT = 달수 침대 | RIGHT = 간호사방
+      // CLEAN 2-ROOM HOSPITAL STAGE: LEFT = 달수 침대 | RIGHT = 간호사방 (strictly below HUD y>=78!)
       // =====================================================================
 
-      // ---- LEFT ROOM (x: 54..634, y: 74..534): 🛏️ 달수 침대 (진료실) ----
+      // ---- LEFT ROOM (x: 54..634, y: 78..548): 🛏️ 달수 침대 (진료실) ----
       ctx.save();
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, 54, 74, 580, 460, 26);
+      G.Art.drawRoundedRect(ctx, 54, 78, 580, 470, 26);
       ctx.fill(); ctx.stroke();
 
       // Clip interior wall + floor band
       ctx.save();
-      G.Art.drawRoundedRect(ctx, 58, 78, 572, 452, 22);
+      G.Art.drawRoundedRect(ctx, 58, 82, 572, 462, 22);
       ctx.clip();
-      const lWall = ctx.createLinearGradient(0, 78, 0, 410);
+      const lWall = ctx.createLinearGradient(0, 82, 0, 414);
       lWall.addColorStop(0, '#f0f9ff');
       lWall.addColorStop(1, '#ffffff');
       ctx.fillStyle = lWall;
-      ctx.fillRect(58, 78, 572, 340);
+      ctx.fillRect(58, 82, 572, 340);
       ctx.fillStyle = '#dbeafe';
-      ctx.fillRect(58, 412, 572, 120);
+      ctx.fillRect(58, 416, 572, 130);
       ctx.fillStyle = '#93c5fd';
-      ctx.fillRect(58, 408, 572, 6);
+      ctx.fillRect(58, 412, 572, 6);
       ctx.restore();
 
-      // Left Room Header Pill
+      // Left Room Header Pill (strictly below HUD safe zone!)
       ctx.fillStyle = '#dbeafe';
       ctx.strokeStyle = '#0284c7';
       ctx.lineWidth = 2.8;
-      G.Art.drawRoundedRect(ctx, 76, 90, 174, 38, 19);
+      G.Art.drawRoundedRect(ctx, 76, 94, 174, 38, 19);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#0369a1';
       ctx.font = '900 17px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🛏️ 달수 침대', 163, 115);
+      ctx.fillText('🛏️ 달수 침대', 163, 119);
 
       // Clean Sunny Window on left wall (with cheerful ambulance peeking outside when honked!)
       ctx.save();
@@ -1458,39 +1697,39 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.restore();
       ctx.restore(); // end Left Room
 
-      // ---- RIGHT ROOM (x: 646..1226, y: 74..534): 👩‍⚕️ 간호사방 ----
+      // ---- RIGHT ROOM (x: 646..1226, y: 78..548): 👩‍⚕️ 간호사방 ----
       ctx.save();
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, 646, 74, 580, 460, 26);
+      G.Art.drawRoundedRect(ctx, 646, 78, 580, 470, 26);
       ctx.fill(); ctx.stroke();
 
       // Clip interior warm cream wall + floor
       ctx.save();
-      G.Art.drawRoundedRect(ctx, 650, 78, 572, 452, 22);
+      G.Art.drawRoundedRect(ctx, 650, 82, 572, 462, 22);
       ctx.clip();
-      const rWall = ctx.createLinearGradient(0, 78, 0, 410);
+      const rWall = ctx.createLinearGradient(0, 82, 0, 414);
       rWall.addColorStop(0, '#fffbeb');
       rWall.addColorStop(1, '#fff7ed');
       ctx.fillStyle = rWall;
-      ctx.fillRect(650, 78, 572, 340);
+      ctx.fillRect(650, 82, 572, 340);
       ctx.fillStyle = '#fde68a';
-      ctx.fillRect(650, 412, 572, 120);
+      ctx.fillRect(650, 416, 572, 130);
       ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(650, 408, 572, 6);
+      ctx.fillRect(650, 412, 572, 6);
       ctx.restore();
 
-      // Right Room Header Pill
+      // Right Room Header Pill (strictly below HUD safe zone!)
       ctx.fillStyle = '#fed7aa';
       ctx.strokeStyle = '#ea580c';
       ctx.lineWidth = 2.8;
-      G.Art.drawRoundedRect(ctx, 668, 90, 174, 38, 19);
+      G.Art.drawRoundedRect(ctx, 668, 94, 174, 38, 19);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#9a3412';
       ctx.font = '900 17px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('👩‍⚕️ 간호사방', 755, 115);
+      ctx.fillText('👩‍⚕️ 간호사방', 755, 119);
 
       // Clean Wall Medicine Cabinet with Big Red Cross (Top-right of Nurse's Room)
       ctx.save();

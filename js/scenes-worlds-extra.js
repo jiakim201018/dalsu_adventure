@@ -2468,22 +2468,22 @@ window.DalsuGame = window.DalsuGame || {};
       }
       ctx.restore(); // end shake
 
-      // ---- TOP CENTER SURVIVAL TIMER + EXP LEVEL BAR + KILLS ----
+      // ---- TOP SAFE-ZONE SURVIVAL TIMER + EXP LEVEL BAR + KILLS (Clear of left Energy Bar & right [⏸️ ⚙️]!) ----
       const remSec = Math.max(0, Math.ceil(this.surviveGoal - this.elapsed));
       const inFinalKraken = this.stage && this.stage.id === '4-2' && this.kraken && this.kraken.alive;
       ctx.save();
       ctx.fillStyle = 'rgba(15, 23, 42, 0.82)'; ctx.strokeStyle = inFinalKraken ? '#f472b6' : '#fde047'; ctx.lineWidth = 3;
-      G.Art.drawRoundedRect(ctx, 415, 12, 450, 56, 18); ctx.fill(); ctx.stroke();
+      G.Art.drawRoundedRect(ctx, 496, 12, 450, 56, 18); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffffff'; ctx.font = '900 19px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(inFinalKraken ? `⛵ LV.${this.level}   🐙 FINAL BOSS!   💥 ${this.kills}마리` : `⛵ LV.${this.level}   ⏱️ ${remSec}초 남음   💥 ${this.kills}마리 격파!`, 640, 36);
+      ctx.fillText(inFinalKraken ? `⛵ LV.${this.level}   🐙 FINAL BOSS!   💥 ${this.kills}마리` : `⛵ LV.${this.level}   ⏱️ ${remSec}초 남음   💥 ${this.kills}마리 격파!`, 721, 36);
       // EXP progress strip
       ctx.fillStyle = '#1e293b';
-      G.Art.drawRoundedRect(ctx, 434, 46, 412, 14, 7); ctx.fill();
+      G.Art.drawRoundedRect(ctx, 515, 46, 412, 14, 7); ctx.fill();
       const expRatio = Math.max(0.03, Math.min(1, this.exp / Math.max(1, this.expNext)));
-      const eg = ctx.createLinearGradient(434, 0, 846, 0);
+      const eg = ctx.createLinearGradient(515, 0, 927, 0);
       eg.addColorStop(0, '#38bdf8'); eg.addColorStop(0.5, '#f472b6'); eg.addColorStop(1, '#fde047');
       ctx.fillStyle = eg;
-      G.Art.drawRoundedRect(ctx, 434, 46, 412 * expRatio, 14, 7); ctx.fill();
+      G.Art.drawRoundedRect(ctx, 515, 46, 412 * expRatio, 14, 7); ctx.fill();
       ctx.restore();
 
       // ---- GIANT COLOSSAL KRAKEN BOSS HP BAR! ----

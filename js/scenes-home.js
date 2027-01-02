@@ -170,7 +170,27 @@ window.DalsuGame = window.DalsuGame || {};
       if (G.Input && G.Input.set360Mode) G.Input.set360Mode(true);
       G.UI.hideOverlay();
       G.Audio.playBgm('village');
+      this.syncHomeHudBar();
       this.setRoomHints();
+    },
+
+    syncHomeHudBar() {
+      const bar = document.getElementById('home-hud-bar');
+      if (!bar) return;
+      const modalOpen = !!(this.decorOpen || this.rankModalOpen || this.expandModalRoom);
+      bar.classList.toggle('hidden', modalOpen);
+      const rep = G.Data.getHouseReport(G.state.house, G.state);
+      const rankBtn = document.getElementById('home-btn-rank');
+      const decorBtn = document.getElementById('home-btn-decor');
+      const partyBtn = document.getElementById('home-btn-party');
+      const photoBtn = document.getElementById('home-btn-photo');
+      if (rankBtn) {
+        rankBtn.textContent = `🏆 ${rep.rank.emoji} Lv.${rep.rank.lv} · ${rep.score}점`;
+        rankBtn.onclick = () => { G.Audio.sfx.uiOk(); this.openRankModal(); };
+      }
+      if (decorBtn) decorBtn.onclick = () => { G.Audio.sfx.uiOk(); this.openDecorator(); };
+      if (partyBtn) partyBtn.onclick = () => { this.hostHomeParty(); };
+      if (photoBtn) photoBtn.onclick = () => { this.takeHousePhoto(); };
     },
 
     switchRoom(nextRoomId, spawnSide = null) {
@@ -233,6 +253,7 @@ window.DalsuGame = window.DalsuGame || {};
         const sum = newly.reduce((acc, r) => acc + r.reward, 0);
         G.UI.toast(`🏆 우리 집 등급 달성!! 「${top.emoji} ${top.name}」 축하 보너스 +${sum}원!! ✨`, 4200);
       }
+      this.syncHomeHudBar();
     },
 
     spawnSingleVisitor() {
@@ -430,6 +451,7 @@ window.DalsuGame = window.DalsuGame || {};
       const rm = G.Data.HOUSE_ROOMS.find((r) => r.id === roomId);
       if (!rm) return;
       this.expandModalRoom = rm;
+      this.syncHomeHudBar();
       if (G.Input && G.Input.set360Mode) G.Input.set360Mode(false);
       const canAfford = G.state.money >= rm.price;
       const html = `
@@ -478,6 +500,7 @@ window.DalsuGame = window.DalsuGame || {};
     closeExpandRoomModal() {
       this.expandModalRoom = null;
       G.UI.hideOverlay();
+      this.syncHomeHudBar();
       if (G.Input && G.Input.set360Mode) G.Input.set360Mode(true);
       this.setRoomHints();
     },
@@ -494,6 +517,7 @@ window.DalsuGame = window.DalsuGame || {};
 
     openRankModal() {
       this.rankModalOpen = true;
+      this.syncHomeHudBar();
       if (G.Input && G.Input.set360Mode) G.Input.set360Mode(false);
       const rep = G.Data.getHouseReport(G.state.house, G.state);
       const claimed = G.state.houseMilestones || [];
@@ -540,6 +564,7 @@ window.DalsuGame = window.DalsuGame || {};
     closeRankModal() {
       this.rankModalOpen = false;
       G.UI.hideOverlay();
+      this.syncHomeHudBar();
       if (G.Input && G.Input.set360Mode) G.Input.set360Mode(true);
       this.setRoomHints();
     },
@@ -729,6 +754,7 @@ window.DalsuGame = window.DalsuGame || {};
     openDecorator() {
       this.decorOpen = true;
       this.decorSelIdx = 0;
+      this.syncHomeHudBar();
       if (G.Input && G.Input.set360Mode) G.Input.set360Mode(false);
       this.renderDecorator();
       G.UI.setHints([
@@ -742,6 +768,7 @@ window.DalsuGame = window.DalsuGame || {};
     closeDecorator() {
       this.decorOpen = false;
       G.UI.hideOverlay();
+      this.syncHomeHudBar();
       if (G.Input && G.Input.set360Mode) G.Input.set360Mode(true);
       this.setRoomHints();
     },
@@ -1033,13 +1060,6 @@ window.DalsuGame = window.DalsuGame || {};
 
     onCanvasClick(cx, cy) {
       if (this.decorOpen || this.rankModalOpen || this.expandModalRoom) return;
-      // 1. Compact Top-Center Action Pills (x: 408..872, y: 10..56)
-      if (cy >= 10 && cy <= 58) {
-        if (cx >= 408 && cx <= 576) { G.Audio.sfx.uiOk(); this.openRankModal(); return; }
-        if (cx >= 584 && cx <= 688) { G.Audio.sfx.uiOk(); this.openDecorator(); return; }
-        if (cx >= 696 && cx <= 808) { this.hostHomeParty(); return; }
-        if (cx >= 816 && cx <= 874) { this.takeHousePhoto(); return; }
-      }
       // Tap directly on Pet Companion!
       if (G.state.pet && G.state.pet !== 'none' && Math.hypot(cx - this.petX, cy - (this.petY - 24)) < 54) {
         this.interactPet();
@@ -1179,23 +1199,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       }
 
-      // ---- COMPACT TOP-CENTER ACTION PILLS (Wide breathing space from left HUD & right [🗺️ 집 지도 · ⚙️]!) ----
-      ctx.save();
-      ctx.fillStyle = 'rgba(255, 253, 247, 0.92)'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.6;
-      G.Art.drawRoundedRect(ctx, 408, 12, 168, 42, 21); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = rep.rank.badgeColor; ctx.font = '900 13.5px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`🏆 ${rep.rank.emoji} Lv.${rep.rank.lv} · ${rep.score}점`, 492, 38);
-
-      const drawTopPill = (x, w, bg, col, label) => {
-        ctx.fillStyle = bg; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.6;
-        G.Art.drawRoundedRect(ctx, x, 12, w, 42, 21); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = col; ctx.font = '900 13.5px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(label, x + w / 2, 38);
-      };
-      drawTopPill(584, 104, '#fce7f3', '#be185d', '🛋️ 꾸미기');
-      drawTopPill(696, 112, '#dcfce7', '#166534', '🎉 홈파티');
-      drawTopPill(816, 58, '#fef3c7', '#b45309', '📸');
-      ctx.restore();
+      // (Home Action Pills now live cleanly in #home-hud-bar DOM strictly below top HUD -> ZERO Energy Bar overlap!)
 
       // Polaroid House Photo Stamp & Camera Flash
       if (this.photoCardTimer > 0) {

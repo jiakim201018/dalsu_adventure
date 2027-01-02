@@ -10,8 +10,8 @@ window.DalsuGame = window.DalsuGame || {};
   function drawSuperTimerBar(ctx, timer, maxDur, level, time) {
     if (timer <= 0) return;
     ctx.save();
-    const bx = 430;
-    const by = 56;
+    const bx = 485;
+    const by = 58;
     const bw = 420;
     const ratio = Math.max(0, Math.min(1, timer / Math.max(1, maxDur)));
     const pulse = timer <= 3 ? (0.65 + 0.35 * Math.sin(time * 18)) : 1;
@@ -1718,8 +1718,8 @@ window.DalsuGame = window.DalsuGame || {};
 
     drawProgressBar(ctx, ratio, leftLabel, rightLabel) {
       ctx.save();
-      const bx = 460;
-      const by = 18;
+      const bx = 505;
+      const by = 16;
       const bw = 360;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
       ctx.strokeStyle = '#ffffff';
@@ -3533,17 +3533,17 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fill();
       ctx.stroke();
 
-      // Top-right "추가 돈" Bonus Coin Pill (keeps center neon marquee & left HUD 100% clear!)
+      // Right-Side Carnival Bonus Coin Scoreboard (strictly below top-right ⚙️ button & clear of machine — ZERO overlap!)
       ctx.save();
       ctx.fillStyle = '#fef08a';
       ctx.strokeStyle = '#92400e';
       ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, 962, 16, 286, 48, 24);
+      G.Art.drawRoundedRect(ctx, 936, 118, 288, 52, 26);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#78350f';
       ctx.font = '900 20px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`🪙 추가 돈 +${this.earnedSoFar}원`, 1105, 47);
+      ctx.fillText(`🪙 추가 돈 +${this.earnedSoFar}원`, 1080, 151);
       ctx.restore();
 
       // ---- 2. DELUXE 3D GIANT CAPSULE MACHINE (Photo #2 Upgraded!) ----
