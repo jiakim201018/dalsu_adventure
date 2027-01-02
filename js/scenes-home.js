@@ -89,6 +89,7 @@ window.DalsuGame = window.DalsuGame || {};
     decorOpen: false,
     decorTabIdx: 0,
     decorSelIdx: 0,
+    decorCamT: 0,
     rankModalOpen: false,
     expandModalRoom: null,
     visitors: [], // supports 1 random neighbor OR all 5 during a Home / Cooking Party!
@@ -135,6 +136,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.petHappyTimer = 0;
       this.reactTimer = 0;
       this.decorOpen = false;
+      this.decorCamT = 0;
       this.rankModalOpen = false;
       this.expandModalRoom = null;
       this.photoFlash = 0;
@@ -755,6 +757,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.decorOpen = true;
       this.decorSelIdx = 0;
       this.syncHomeHudBar();
+      if (G.UI.setFocusMode) G.UI.setFocusMode(true);
       if (G.Input && G.Input.set360Mode) G.Input.set360Mode(false);
       this.renderDecorator();
       G.UI.setHints([
@@ -768,6 +771,7 @@ window.DalsuGame = window.DalsuGame || {};
     closeDecorator() {
       this.decorOpen = false;
       G.UI.hideOverlay();
+      if (G.UI.setFocusMode) G.UI.setFocusMode(false);
       this.syncHomeHudBar();
       if (G.Input && G.Input.set360Mode) G.Input.set360Mode(true);
       this.setRoomHints();
@@ -809,9 +813,9 @@ window.DalsuGame = window.DalsuGame || {};
       const rm = G.Data.HOUSE_ROOMS.find((r) => r.id === this.roomId);
 
       const html = `
-        <div class="ui-card compact-bottom" style="max-width:940px;">
+        <div class="ui-card home-decor-drawer">
           <div class="ui-header">
-            <div class="ui-title">🛋️ [${rm ? `${rm.emoji} ${rm.name}` : '우리 집'}] 꾸미기</div>
+            <div class="ui-title">🛋️ ${rm ? `${rm.emoji} ${rm.name}` : '우리 집'} 꾸미기</div>
             <div class="ui-tabs">
               ${INT_TABS.map((tb, i) => `
                 <button class="ui-tab ${i === this.decorTabIdx ? 'active' : ''}" data-dtab="${i}" type="button">${tb.label}</button>
@@ -819,8 +823,8 @@ window.DalsuGame = window.DalsuGame || {};
             </div>
             <button class="ui-close-btn" id="decor-close" type="button">○ 닫기</button>
           </div>
-          <div class="compact-shelf-body">
-            <div class="shelf-grid" style="grid-template-columns:repeat(auto-fill,minmax(122px,1fr));">
+          <div class="decor-drawer-body">
+            <div class="shelf-grid decor-drawer-grid">
               ${items.map((item, i) => {
                 const eq = item.id === equippedId;
                 return `
@@ -835,6 +839,10 @@ window.DalsuGame = window.DalsuGame || {};
               }).join('')}
             </div>
           </div>
+          <div class="decor-drawer-foot">
+            <span class="decor-foot-tip">✨ 누르면 왼쪽 방에 바로 반영돼요!</span>
+            <button id="decor-go-shop" class="decor-shop-btn" type="button">🛍️ 더 사기</button>
+          </div>
         </div>
       `;
       G.UI.showOverlay(html);
@@ -843,6 +851,8 @@ window.DalsuGame = window.DalsuGame || {};
         if (cv) G.HomeArt.drawInteriorThumb(cv.getContext('2d'), tab.id, item, this.time);
       });
       document.getElementById('decor-close').onclick = () => { G.Audio.sfx.uiBack(); this.closeDecorator(); };
+      const goShopBtn = document.getElementById('decor-go-shop');
+      if (goShopBtn) goShopBtn.onclick = () => { G.Audio.sfx.uiOk(); this.decorOpen = false; G.switchScene('interior'); };
       document.querySelectorAll('[data-dtab]').forEach((btn) => {
         btn.onclick = () => {
           this.decorTabIdx = Number(btn.dataset.dtab);
@@ -884,6 +894,11 @@ window.DalsuGame = window.DalsuGame || {};
 
     update(dt) {
       this.time += dt;
+      // Smoothly frame the entire live room into the open left showcase while the Right Decorator Drawer is open!
+      const isPortraitView = typeof window !== 'undefined' && window.innerWidth <= 600 && window.innerHeight > window.innerWidth;
+      const targetCam = (this.decorOpen && !isPortraitView) ? 1 : 0;
+      this.decorCamT += (targetCam - this.decorCamT) * Math.min(1, dt * 12);
+      if (Math.abs(targetCam - this.decorCamT) < 0.004) this.decorCamT = targetCam;
       if (this.reactTimer > 0) this.reactTimer -= dt;
       if (this.petHappyTimer > 0) this.petHappyTimer -= dt;
       if (this.photoFlash > 0) this.photoFlash = Math.max(0, this.photoFlash - dt);
@@ -1154,6 +1169,26 @@ window.DalsuGame = window.DalsuGame || {};
         }
       });
 
+      // Smooth Left-Viewport Live Room Framing while Right Decorator Drawer is open!
+      const camP = this.decorCamT || 0;
+      if (camP > 0.004) {
+        const bgG = ctx.createLinearGradient(0, 0, 0, H);
+        bgG.addColorStop(0, '#fef3c7');
+        bgG.addColorStop(1, '#fed7aa');
+        ctx.fillStyle = bgG;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      ctx.save();
+      if (camP > 0.004) {
+        // Fit the entire 1280x720 room cleanly inside the left 58% showcase (x: 10..750, y: 156..574)!
+        const sc = 1 - 0.42 * camP;
+        const tx = 10 * camP;
+        const ty = 156 * camP;
+        ctx.translate(tx, ty);
+        ctx.scale(sc, sc);
+      }
+
       // Draw full 2D Cozy Room with Y-sorted props + actors!
       G.HomeArt.drawHouseRoom2D(ctx, G.state.house, this.roomId, t, actors);
 
@@ -1196,6 +1231,24 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, c.life));
         if (c.kind === 'heart') G.Art.drawHeart(ctx, c.x, c.y, 10, c.color);
         else G.Art.drawStar(ctx, c.x, c.y, 5, 10, 4.5, c.color);
+        ctx.restore();
+      }
+      ctx.restore(); // end live room showcase transform
+
+      // Live Room Showcase Header Badge above the framed room while decorating!
+      if (camP > 0.35) {
+        const rm = G.Data.HOUSE_ROOMS.find((r) => r.id === this.roomId);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (camP - 0.35) / 0.55);
+        ctx.fillStyle = 'rgba(255, 253, 247, 0.96)';
+        ctx.strokeStyle = '#ec4899';
+        ctx.lineWidth = 3.5;
+        G.Art.drawRoundedRect(ctx, 112, 92, 540, 48, 24);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#be185d';
+        ctx.font = '900 18px "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`✨ 실시간 미리보기 · ${rm ? `${rm.emoji} ${rm.name}` : '우리 집'} (${rep.rank.emoji} ${rep.score}점)`, 382, 123);
         ctx.restore();
       }
 
