@@ -1765,6 +1765,7 @@ window.DalsuGame = window.DalsuGame || {};
     reactionText: '',
     goldReveal: null,
     kioskAnim: null,
+    petSubTab: 'adopt', // 'adopt' | 'dress'
     enter() {
       this.time = 0;
       this.tabIdx = 0;
@@ -1774,6 +1775,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.reactionText = '';
       this.goldReveal = null;
       this.kioskAnim = null;
+      this.petSubTab = 'adopt';
       G.Audio.playBgm('shop');
       this.renderOverlay();
       G.UI.setHints([
@@ -1822,7 +1824,7 @@ window.DalsuGame = window.DalsuGame || {};
       if (id === 'wings') return G.Data.WINGS.filter((w) => !w.craftOnly && !w.legendOnly);
       if (id === 'accessories') return G.Data.ACCESSORIES.filter((a) => !a.craftOnly && !a.legendOnly);
       if (id === 'books') return G.Data.BOOKS;
-      if (id === 'pets') return G.Data.PETS.filter((p) => !p.legendOnly);
+      if (id === 'pets') return this.petSubTab === 'dress' ? G.Data.PET_ACCESSORIES : G.Data.PETS.filter((p) => !p.legendOnly);
       if (id === 'gold_gacha') return [GOLD_GACHA_ITEM];
       if (id === 'craft') return G.Data.CRAFT_RECIPES;
       if (id === 'legend') return (G.state.adventure && G.state.adventure.legendCard) ? G.Data.LEGEND_SHOP_ITEMS : [];
@@ -1843,6 +1845,10 @@ window.DalsuGame = window.DalsuGame || {};
         return { owned: s.ownedBooks.includes(item.id), equipped: false, consumable: false };
       }
       if (tabId === 'pets') {
+        if (this.petSubTab === 'dress') {
+          const ownedAcc = Array.isArray(s.ownedPetAccessories) ? s.ownedPetAccessories : ['none'];
+          return { owned: ownedAcc.includes(item.id), equipped: (s.petAccessory || 'none') === item.id, consumable: false };
+        }
         const ownedPets = Array.isArray(s.ownedPets) ? s.ownedPets : ['none'];
         return { owned: ownedPets.includes(item.id), equipped: (s.pet || 'none') === item.id, consumable: false };
       }
@@ -1925,7 +1931,10 @@ window.DalsuGame = window.DalsuGame || {};
         if (tabId === 'outfits') s.outfit = item.id;
         else if (tabId === 'wings') s.wings = item.id;
         else if (tabId === 'accessories') s.accessory = item.id;
-        else if (tabId === 'pets') s.pet = item.id;
+        else if (tabId === 'pets') {
+          if (this.petSubTab === 'dress') s.petAccessory = item.id;
+          else s.pet = item.id;
+        }
         else if (tabId === 'legend') {
           if (item.kind === 'outfit') s.outfit = item.itemId;
           else if (item.kind === 'wings') s.wings = item.itemId;
@@ -2084,18 +2093,32 @@ window.DalsuGame = window.DalsuGame || {};
           G.Audio.sfx.buy();
         }
       } else if (tabId === 'pets') {
-        if (!Array.isArray(s.ownedPets)) s.ownedPets = ['none'];
-        if (!s.ownedPets.includes(item.id)) s.ownedPets.push(item.id);
-        s.pet = item.id;
-        if (!s.petHearts) s.petHearts = {};
-        if (!s.petHearts[item.id]) s.petHearts[item.id] = 1;
-        this.reactionExpr = 'cheer';
-        this.reactionTimer = 3.2;
-        this.reactionText = `우와!! 새 가족 '${item.name}' 입양 완료!! 마을이랑 집에서 같이 다녀요! 🐾💖`;
-        G.Audio.sfx.craftDone();
-        G.Input.vibrate(220, 0.4, 0.6);
-        if (G.Data.claimHouseRankRewards) G.Data.claimHouseRankRewards(s);
-        G.UI.toast(`🐾 '${item.emoji} ${item.name}' 입양 성공! 집 아늑함 점수 +75점 UP! ✨`, 3800);
+        if (this.petSubTab === 'dress') {
+          if (!Array.isArray(s.ownedPetAccessories)) s.ownedPetAccessories = ['none'];
+          if (!s.ownedPetAccessories.includes(item.id)) s.ownedPetAccessories.push(item.id);
+          s.petAccessory = item.id;
+          this.reactionExpr = 'cheer';
+          this.reactionTimer = 3.0;
+          this.reactionText = (s.pet && s.pet !== 'none')
+            ? `🎀 펫에게 '${item.name}' 꾸며줬어요!! 너무너무 귀여워!! ✨`
+            : `🎀 '${item.name}' 구입 완료! '펫 친구 입양'에서 펫을 데려오면 바로 써요! ✨`;
+          G.Audio.sfx.buy();
+          G.Input.vibrate(180, 0.35, 0.5);
+          G.UI.toast(`🎀 펫 꾸미기 '${item.emoji} ${item.name}' 착용 완료! ✨`, 3200);
+        } else {
+          if (!Array.isArray(s.ownedPets)) s.ownedPets = ['none'];
+          if (!s.ownedPets.includes(item.id)) s.ownedPets.push(item.id);
+          s.pet = item.id;
+          if (!s.petHearts) s.petHearts = {};
+          if (!s.petHearts[item.id]) s.petHearts[item.id] = 1;
+          this.reactionExpr = 'cheer';
+          this.reactionTimer = 3.2;
+          this.reactionText = `우와!! 새 가족 '${item.name}' 입양 완료!! 마을이랑 집에서 같이 다녀요! 🐾💖`;
+          G.Audio.sfx.craftDone();
+          G.Input.vibrate(220, 0.4, 0.6);
+          if (G.Data.claimHouseRankRewards) G.Data.claimHouseRankRewards(s);
+          G.UI.toast(`🐾 '${item.emoji} ${item.name}' 입양 성공! 집 아늑함 점수 +75점 UP! ✨`, 3800);
+        }
       } else if (tabId === 'gold_gacha') {
         const res = G.Data.rollGoldShopGacha(s);
         G.Data.saveState(s);
@@ -2506,6 +2529,13 @@ window.DalsuGame = window.DalsuGame || {};
         </div>
       ` : '';
 
+      const petSubHtml = tabId === 'pets' ? `
+        <div class="pet-sub-switch">
+          <button class="pet-sub-btn ${this.petSubTab === 'adopt' ? 'active' : ''}" data-petsub="adopt" type="button">🐾 펫 친구 입양 (${G.Data.PETS.filter((p) => !p.legendOnly && p.id !== 'none').length}종)</button>
+          <button class="pet-sub-btn ${this.petSubTab === 'dress' ? 'active' : ''}" data-petsub="dress" type="button">🎀 펫 꾸미기 (${G.Data.PET_ACCESSORIES.length - 1}종)</button>
+        </div>
+      ` : '';
+
       const html = `
         <div class="ui-card shop-card">
           <div class="ui-header">
@@ -2519,7 +2549,7 @@ window.DalsuGame = window.DalsuGame || {};
           </div>
           <div class="ui-body shop-body">
             <div class="preview-pane shop-preview">
-              <div class="preview-stage-title">${tabId === 'gear' ? '⛰️ 동굴에서 써보기 ⛰️' : tabId === 'books' ? '⚡ 슈퍼 박사 변신 보기 ⚡' : tabId === 'pets' ? '🐾 귀여운 반려 펫 친구 🐾' : tabId === 'gold_gacha' ? '🎰 황금 럭키 뽑기 🎰' : tabId === 'craft' ? '🔨 보물 공방 무료 제작 🔨' : tabId === 'legend' ? `👑 ${G.state.slotName || '달수'}님 VIP 전용 👑` : '✨ 달수 입어보기 ✨'}</div>
+              <div class="preview-stage-title">${tabId === 'gear' ? '⛰️ 동굴에서 써보기 ⛰️' : tabId === 'books' ? '⚡ 슈퍼 박사 변신 보기 ⚡' : tabId === 'pets' ? (this.petSubTab === 'dress' ? '🎀 우리 펫 꾸며보기 🎀' : '🐾 귀여운 반려 펫 친구 🐾') : tabId === 'gold_gacha' ? '🎰 황금 럭키 뽑기 🎰' : tabId === 'craft' ? '🔨 보물 공방 무료 제작 🔨' : tabId === 'legend' ? `👑 ${G.state.slotName || '달수'}님 VIP 전용 👑` : '✨ 달수 입어보기 ✨'}</div>
               <canvas id="shop-preview-canvas" class="preview-canvas-dalsu" width="260" height="210"></canvas>
               <div class="preview-meta-col">
                 <div class="preview-detail-box">
@@ -2534,9 +2564,10 @@ window.DalsuGame = window.DalsuGame || {};
 
             <div class="shelf-scroll">
               ${gemTrayHtml}
+              ${petSubHtml}
               <div class="shelf-section">
                 <div class="shelf-section-head head-new">
-                  <span>${tabId === 'craft' ? '🔨 보물 제작 레시피 (뽑기에서 획득!)' : '🛍️ 상점 진열대 (새 상품)'}</span>
+                  <span>${tabId === 'craft' ? '🔨 보물 제작 레시피 (뽑기에서 획득!)' : (tabId === 'pets' && this.petSubTab === 'dress') ? '🎀 새로 꾸며줄 펫 아이템' : '🛍️ 상점 진열대 (새 상품)'}</span>
                   <span class="shelf-sub-count">${unowned.length}개</span>
                 </div>
                 ${unowned.length > 0 ? `
@@ -2575,7 +2606,7 @@ window.DalsuGame = window.DalsuGame || {};
             const meta = G.Data.getCraftItemMeta(e.item) || { id: e.item.itemId, emoji: e.item.emoji };
             G.Art.drawShopThumb(cv.getContext('2d'), e.item.slot, meta, this.time);
           } else if (tabId === 'pets' && G.HomeArt && G.HomeArt.drawInteriorThumb) {
-            G.HomeArt.drawInteriorThumb(cv.getContext('2d'), 'pets', e.item, this.time);
+            G.HomeArt.drawInteriorThumb(cv.getContext('2d'), this.petSubTab === 'dress' ? 'pet_acc' : 'pets', e.item, this.time);
           } else if (tabId === 'legend') {
             const it = e.item;
             if (it.kind === 'outfit') {
@@ -2627,6 +2658,15 @@ window.DalsuGame = window.DalsuGame || {};
       document.querySelectorAll('.ui-tab[data-tab]').forEach((btn) => {
         btn.onclick = () => this.switchTab(Number(btn.dataset.tab));
       });
+      document.querySelectorAll('[data-petsub]').forEach((btn) => {
+        btn.onclick = () => {
+          this.petSubTab = btn.dataset.petsub;
+          this.selIdx = 0;
+          this.reactionTimer = 0;
+          G.Audio.sfx.uiMove();
+          this.renderOverlay();
+        };
+      });
 
       document.querySelectorAll('.shelf-tile[data-nav-idx]').forEach((tile) => {
         tile.onclick = () => {
@@ -2642,6 +2682,8 @@ window.DalsuGame = window.DalsuGame || {};
         };
       });
 
+      const activeShopTabEl = document.querySelector('.ui-tab.active');
+      if (activeShopTabEl && activeShopTabEl.scrollIntoView) activeShopTabEl.scrollIntoView({ inline: 'center', block: 'nearest' });
       const activeTile = document.querySelector('.shelf-tile.selected');
       if (activeTile) activeTile.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     },
@@ -3051,12 +3093,19 @@ window.DalsuGame = window.DalsuGame || {};
             else if (item.kind === 'pet') previewOpts.scale = 1.24;
           }
         }
-        const showPetSide = (tabId === 'pets' && item && item.id !== 'none')
+        const showPetSide = (tabId === 'pets' && (this.petSubTab === 'dress' || (item && item.id !== 'none')))
           || (tabId === 'legend' && item && item.kind === 'pet');
         G.Art.drawDalsu(pctx, showPetSide ? 92 : pctx.canvas.width / 2, 186, previewOpts);
         if (showPetSide && G.HomeArt && G.HomeArt.drawPet) {
-          const petDrawId = tabId === 'legend' ? item.itemId : item.id;
-          G.HomeArt.drawPet(pctx, petDrawId, 188, 186, { time: this.time, scale: 1.35, facing: -1, happy: true });
+          const petDrawId = tabId === 'legend'
+            ? item.itemId
+            : this.petSubTab === 'dress'
+              ? ((G.state.pet && G.state.pet !== 'none') ? G.state.pet : 'cloud_pup')
+              : item.id;
+          const petAccId = (tabId === 'pets' && this.petSubTab === 'dress' && item)
+            ? item.id
+            : (G.state.petAccessory || 'none');
+          G.HomeArt.drawPet(pctx, petDrawId, 188, 186, { time: this.time, scale: 1.35, facing: -1, happy: true, petAccessory: petAccId });
         }
       }
     }
@@ -3069,6 +3118,8 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'outfits', label: '👗 내 옷장' },
     { id: 'wings', label: '🪽 내 날개' },
     { id: 'accessories', label: '📱 내 악세서리' },
+    { id: 'pets', label: '🐾 내 펫' },
+    { id: 'pet_acc', label: '🎀 펫 꾸미기' },
     { id: 'weapons', label: '🔫 내 무기' }
   ];
 
@@ -3105,6 +3156,14 @@ window.DalsuGame = window.DalsuGame || {};
       if (id === 'outfits') return G.Data.OUTFITS.filter((o) => s.ownedOutfits.includes(o.id));
       if (id === 'wings') return G.Data.WINGS.filter((w) => s.ownedWings.includes(w.id));
       if (id === 'accessories') return G.Data.ACCESSORIES.filter((a) => s.ownedAccessories.includes(a.id));
+      if (id === 'pets') {
+        const ownedPets = Array.isArray(s.ownedPets) ? s.ownedPets : ['none'];
+        return G.Data.PETS.filter((p) => ownedPets.includes(p.id));
+      }
+      if (id === 'pet_acc') {
+        const ownedAcc = Array.isArray(s.ownedPetAccessories) ? s.ownedPetAccessories : ['none'];
+        return G.Data.PET_ACCESSORIES.filter((a) => ownedAcc.includes(a.id));
+      }
       const list = [
         { id: 'weapon_none', name: '무기 내려놓기', emoji: '🙌', desc: '맨손으로 동굴 탐험!' }
       ];
@@ -3125,6 +3184,8 @@ window.DalsuGame = window.DalsuGame || {};
       if (tabId === 'outfits') s.outfit = item.id;
       else if (tabId === 'wings') s.wings = item.id;
       else if (tabId === 'accessories') s.accessory = item.id;
+      else if (tabId === 'pets') s.pet = item.id;
+      else if (tabId === 'pet_acc') s.petAccessory = item.id;
       else if (tabId === 'weapons') {
         if (item.id === 'toggle_smart') s.showSmartGear = !s.showSmartGear;
         else if (item.id === 'weapon_none') s.weapon = 'none';
@@ -3186,6 +3247,8 @@ window.DalsuGame = window.DalsuGame || {};
                     if (tabId === 'outfits') eq = s.outfit === item.id;
                     else if (tabId === 'wings') eq = s.wings === item.id;
                     else if (tabId === 'accessories') eq = s.accessory === item.id;
+                    else if (tabId === 'pets') eq = (s.pet || 'none') === item.id;
+                    else if (tabId === 'pet_acc') eq = (s.petAccessory || 'none') === item.id;
                     else if (item.id === 'weapon_none') eq = s.weapon === 'none';
                     else if (item.id === 'toggle_smart') eq = s.showSmartGear;
                     else eq = s.weapon === item.id;
@@ -3212,7 +3275,12 @@ window.DalsuGame = window.DalsuGame || {};
       const thumbTab = tabId === 'weapons' ? 'gear' : tabId;
       items.forEach((item, i) => {
         const tcv = document.getElementById(`wardrobe-thumb-${i}`);
-        if (tcv) G.Art.drawShopThumb(tcv.getContext('2d'), thumbTab, item, this.time);
+        if (!tcv) return;
+        if ((tabId === 'pets' || tabId === 'pet_acc') && G.HomeArt && G.HomeArt.drawInteriorThumb) {
+          G.HomeArt.drawInteriorThumb(tcv.getContext('2d'), tabId, item, this.time);
+        } else {
+          G.Art.drawShopThumb(tcv.getContext('2d'), thumbTab, item, this.time);
+        }
       });
 
       document.getElementById('wardrobe-close').onclick = () => {
@@ -3234,6 +3302,8 @@ window.DalsuGame = window.DalsuGame || {};
           this.applySelected();
         };
       });
+      const activeWTab = document.querySelector('.ui-tab.active');
+      if (activeWTab && activeWTab.scrollIntoView) activeWTab.scrollIntoView({ inline: 'center', block: 'nearest' });
       const activeTile = document.querySelector('.shelf-tile.selected');
       if (activeTile) activeTile.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     },
@@ -3288,9 +3358,12 @@ window.DalsuGame = window.DalsuGame || {};
         pctx.clearRect(0, 0, pctx.canvas.width, pctx.canvas.height);
         const curExpr = this.poses[this.poseIdx].expr;
         const isSuperPose = curExpr === 'aha';
-        G.Art.drawDalsu(pctx, pctx.canvas.width / 2, 186, {
+        const curTabId = WARDROBE_TABS[this.tabIdx] ? WARDROBE_TABS[this.tabIdx].id : 'outfits';
+        const hasPet = G.state.pet && G.state.pet !== 'none';
+        const showPetInMirror = hasPet || curTabId === 'pets' || curTabId === 'pet_acc';
+        G.Art.drawDalsu(pctx, showPetInMirror ? 94 : pctx.canvas.width / 2, 186, {
           time: this.time,
-          scale: 1.48,
+          scale: showPetInMirror ? 1.24 : 1.48,
           facing: 1,
           expression: curExpr,
           superMode: isSuperPose && G.state.smartLevel > 0,
@@ -3298,6 +3371,16 @@ window.DalsuGame = window.DalsuGame || {};
           forceSmartGear: isSuperPose,
           showWeapon: !isSuperPose && G.state.weapon !== 'none'
         });
+        if (showPetInMirror && G.HomeArt && G.HomeArt.drawPet) {
+          const drawPetId = hasPet ? G.state.pet : 'cloud_pup';
+          G.HomeArt.drawPet(pctx, drawPetId, 188, 186, {
+            time: this.time,
+            scale: 1.32,
+            facing: -1,
+            happy: true,
+            petAccessory: G.state.petAccessory || 'none'
+          });
+        }
       }
     }
   };

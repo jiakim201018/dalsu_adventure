@@ -654,11 +654,26 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
+  padding: 10px 14px;
   background: linear-gradient(90deg, #fef3c7, #fce7f3, #e0f2fe);
   border-bottom: 3px solid #334155;
   gap: 8px;
   flex-shrink: 0;
+}
+
+/* Give tab-heavy scenes (Shop, Interior, Wardrobe, Decorator) a clean 2-row header
+   so every tab pill is HUGE, spacious, and effortless for kids to tap on phones! */
+.ui-header:has(.ui-tabs) {
+  flex-wrap: wrap;
+  row-gap: 7px;
+  padding: 9px 14px 8px;
+}
+
+.ui-header:has(.ui-tabs) .ui-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ui-title {
@@ -673,12 +688,20 @@ html, body {
 
 .ui-tabs {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: nowrap;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
   min-width: 0;
   scrollbar-width: none;
-  padding: 2px 0;
+  padding: 3px 2px 5px;
+}
+
+.ui-header:has(.ui-tabs) .ui-tabs {
+  order: 3;
+  width: 100%;
+  flex-basis: 100%;
 }
 
 .ui-tabs::-webkit-scrollbar {
@@ -686,17 +709,28 @@ html, body {
 }
 
 .ui-tab {
-  padding: 6px 12px;
-  border-radius: 12px;
+  min-height: 42px;
+  padding: 8px 15px;
+  border-radius: 14px;
   border: 2.5px solid #334155;
   background: #fff;
   font-family: var(--font-main);
-  font-size: 13.5px;
-  font-weight: 800;
+  font-size: 14.5px;
+  font-weight: 900;
   cursor: pointer;
   color: #334155;
   white-space: nowrap;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 0 rgba(51, 65, 85, 0.16);
+  touch-action: manipulation;
+  transition: transform 0.08s ease;
+}
+
+.ui-tab:active {
+  transform: translateY(1px) scale(0.97);
 }
 
 .ui-tab.active {
@@ -706,17 +740,27 @@ html, body {
 }
 
 .ui-close-btn {
-  padding: 6px 12px;
-  border-radius: 12px;
-  border: 2.5px solid #334155;
+  min-height: 40px;
+  padding: 7px 16px;
+  border-radius: 14px;
+  border: 2.5px solid #991b1b;
   background: #fee2e2;
   color: #991b1b;
   font-family: var(--font-main);
   font-weight: 900;
-  font-size: 13.5px;
+  font-size: 14.5px;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 0 rgba(153, 27, 27, 0.22);
+  touch-action: manipulation;
+}
+
+.ui-close-btn:active {
+  transform: translateY(1px) scale(0.97);
 }
 
 .ui-body {
@@ -941,13 +985,15 @@ html, body {
 
 .shop-cta-btn {
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 14px;
+  min-height: 46px;
+  padding: 11px 14px;
+  border-radius: 16px;
   border: 3px solid #334155;
   font-family: var(--font-main);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 900;
   cursor: pointer;
+  touch-action: manipulation;
   transition: transform 0.08s ease;
 }
 
@@ -1050,14 +1096,17 @@ html, body {
   position: relative;
   background: #ffffff;
   border: 3px solid #cbd5e1;
-  border-radius: 16px;
-  padding: 7px 6px 8px;
+  border-radius: 18px;
+  padding: 9px 8px 10px;
+  min-height: 122px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  justify-content: space-between;
+  gap: 5px;
   cursor: pointer;
   font-family: var(--font-main);
+  touch-action: manipulation;
   transition: transform 0.1s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
@@ -1105,9 +1154,9 @@ html, body {
 }
 
 .tile-tag {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: 999px;
   line-height: 1.2;
 }
@@ -1154,11 +1203,11 @@ html, body {
 }
 
 .tile-name {
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 900;
   color: #1e293b;
   text-align: center;
-  line-height: 1.2;
+  line-height: 1.25;
   word-break: keep-all;
 }
 
@@ -1555,32 +1604,35 @@ html, body {
 
 /* =====================================================================
  * UNIFIED RESPONSIVE LAYOUT SYSTEM (Desktop / Fold / Landscape / Portrait)
- * Keeps Shop, Wardrobe, Interior, Home Decorator, Hospital & Cooking rock-solid!
+ * Kid-friendly oversized touch targets (38-44px+ buttons, 2-col big tiles)!
  * ===================================================================== */
 @media (max-width: 900px), (max-height: 560px) {
   .hud-panel { top: 6px; left: 8px; transform: scale(0.72); transform-origin: top left; }
   #hud-top-right { top: 6px; right: 8px; transform: scale(0.76); transform-origin: top right; }
-  .ui-overlay { padding: 8px 10px; }
+  .ui-overlay { padding: 6px 8px; }
   .ui-header { padding: 7px 10px; gap: 6px; }
-  .ui-title { font-size: 15px; }
-  .shop-count-pill { font-size: 10.5px; padding: 1px 7px; }
-  .ui-tab { padding: 4px 9px; font-size: 12px; }
-  .ui-close-btn { padding: 4px 9px; font-size: 12px; }
-  .ui-body { padding: 8px 10px; gap: 9px; }
+  .ui-header:has(.ui-tabs) { padding: 7px 10px 6px; row-gap: 6px; }
+  .ui-title { font-size: 16px; }
+  .shop-count-pill { font-size: 11.5px; padding: 2px 8px; }
+  .ui-tabs { gap: 7px; padding: 2px 2px 4px; }
+  .ui-tab { min-height: 40px; padding: 7px 14px; font-size: 14px; border-radius: 13px; }
+  .ui-close-btn { min-height: 38px; padding: 6px 14px; font-size: 14px; }
+  .ui-body { padding: 8px 10px; gap: 10px; }
   .shop-preview,
-  .interior-left-pane { width: clamp(195px, 34%, 240px); padding: 7px 8px; gap: 5px; }
-  .preview-stage-title { font-size: 12px; }
-  .preview-detail-box { padding: 5px 7px; }
-  .preview-item-title { font-size: 13px; }
-  .preview-item-desc { font-size: 11px; line-height: 1.25; }
-  .shop-cta-btn { padding: 7px 8px; font-size: 13px; }
-  .shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-  .tile-thumb { max-width: 88px; }
-  .tile-name { font-size: 11.5px; }
-  .item-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .interior-left-pane { width: clamp(205px, 34%, 250px); padding: 8px; gap: 6px; }
+  .preview-stage-title { font-size: 13px; }
+  .preview-detail-box { padding: 6px 8px; }
+  .preview-item-title { font-size: 14px; }
+  .preview-item-desc { font-size: 11.5px; line-height: 1.3; }
+  .shop-cta-btn { min-height: 44px; padding: 9px 10px; font-size: 14.5px; }
+  .shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .shelf-tile { min-height: 116px; padding: 8px 7px 9px; }
+  .tile-thumb { max-width: 96px; }
+  .tile-name { font-size: 13px; }
+  .item-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
 
-/* Short Landscape Mobile (iPhone Landscape, etc.): ultra-slim header, side-by-side preview + consult visible! */
+/* Short Landscape Mobile (iPhone Landscape, Galaxy Fold): spacious 2-row header + big touch buttons! */
 @media (orientation: landscape) and (max-height: 500px) {
   .hud-panel { transform: scale(0.64); }
   #hud-top-right { transform: scale(0.7); }
@@ -1599,66 +1651,74 @@ html, body {
   .ds4-sq { top: 48px; left: 0; }
   .ds4-cir { top: 48px; right: 0; }
 
-  .ui-overlay { padding: 5px max(8px, env(safe-area-inset-right)) 5px max(8px, env(safe-area-inset-left)); }
+  .ui-overlay { padding: 4px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left)); }
   .ui-card { border-width: 3px; border-radius: 16px; }
-  .ui-header { padding: 5px 9px; }
-  .ui-title { font-size: 13.5px; }
-  .shop-count-pill { display: none; }
-  .ui-tab { padding: 3px 8px; font-size: 11px; }
-  .ui-close-btn { padding: 3px 8px; font-size: 11px; }
+  .ui-header { padding: 5px 10px; }
+  .ui-header:has(.ui-tabs) { padding: 5px 10px 4px; row-gap: 4px; }
+  .ui-title { font-size: 14.5px; }
+  .shop-count-pill { font-size: 11px; padding: 1px 7px; }
+  .ui-tabs { gap: 7px; padding: 2px 2px 3px; }
+  .ui-tab { min-height: 36px; padding: 6px 13px; font-size: 13.5px; border-radius: 12px; }
+  .ui-close-btn { min-height: 36px; padding: 6px 14px; font-size: 13.5px; border-radius: 12px; }
   .shop-preview,
-  .interior-left-pane { width: clamp(190px, 36%, 242px); padding: 6px 7px; gap: 4px; }
-  .preview-canvas-dalsu { max-width: 142px; }
-  .preview-canvas-room { max-width: 185px; }
+  .interior-left-pane { width: clamp(204px, 35%, 252px); padding: 6px 8px; gap: 5px; }
+  .preview-canvas-dalsu { max-width: 136px; }
+  .preview-canvas-room { max-width: 180px; }
   .consult-box { padding: 4px 6px; gap: 3px; }
-  .consult-head { font-size: 11px; }
-  .mini-consult-btn { padding: 1px 6px; font-size: 10px; }
-  .consult-canvas { width: 44px !important; }
-  .consult-speech { font-size: 10.5px; line-height: 1.2; }
-  .preview-detail-box { padding: 4px 6px; }
-  .preview-item-title { font-size: 12px; margin-bottom: 1px; }
-  .preview-item-desc { font-size: 10.5px; line-height: 1.2; }
-  .shop-cta-btn { padding: 5px 7px; font-size: 12px; }
-  .shelf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .tile-thumb { max-width: 74px; }
-  .hospital-dock .ui-header { padding: 4px 9px; }
-  .hospital-dock .hospital-bar { padding: 4px 8px; gap: 6px; }
-  .hospital-dock .treat-card { flex: 1 0 120px; padding: 4px 7px; }
+  .consult-head { font-size: 11.5px; }
+  .mini-consult-btn { padding: 4px 9px; font-size: 11.5px; }
+  .consult-canvas { width: 46px !important; }
+  .consult-speech { font-size: 11px; line-height: 1.25; }
+  .preview-detail-box { padding: 5px 7px; }
+  .preview-item-title { font-size: 13px; margin-bottom: 1px; }
+  .preview-item-desc { font-size: 11px; line-height: 1.25; }
+  .shop-cta-btn { min-height: 40px; padding: 8px 10px; font-size: 13.5px; }
+  .shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .shelf-tile { min-height: 108px; padding: 7px 6px 8px; }
+  .tile-thumb { max-width: 84px; }
+  .tile-name { font-size: 12.5px; }
+  .hospital-dock .ui-header { padding: 5px 10px; }
+  .hospital-dock .hospital-bar { padding: 6px 8px; gap: 8px; }
+  .hospital-dock .treat-card { flex: 1 0 142px; padding: 7px 9px; min-height: 76px; }
+  .hospital-dock .item-name { font-size: 13.5px; }
   .hospital-dock .item-desc { display: none; }
 }
 
-/* Portrait Phone & Narrow Cover Screen (<= 600px wide): clean 2-col top preview + full-width Consult Room + bottom shelf! */
+/* Portrait Phone & Narrow Cover Screen (<= 600px wide): roomy top preview + full-width tabs + big 2-col shelf! */
 @media (max-width: 600px) {
   .hud-panel { transform: scale(0.6); }
   #hud-top-right { transform: scale(0.68); }
   .ui-overlay { padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom)); }
-  .ui-header { flex-wrap: wrap; padding: 6px 8px; gap: 5px; }
-  .ui-title { font-size: 14px; flex: 1; min-width: 0; }
+  .ui-header { flex-wrap: wrap; padding: 7px 9px; gap: 6px; }
+  .ui-title { font-size: 15.5px; flex: 1; min-width: 0; }
   .shop-count-pill { display: none; }
-  .ui-tabs { order: 3; width: 100%; }
+  .ui-tabs { order: 3; width: 100%; gap: 7px; }
+  .ui-tab { min-height: 42px; padding: 8px 14px; font-size: 14px; }
+  .ui-close-btn { min-height: 40px; padding: 7px 14px; font-size: 14px; }
   .shop-body,
-  .ui-body { flex-direction: column; padding: 7px 8px; gap: 7px; }
+  .ui-body { flex-direction: column; padding: 8px; gap: 8px; }
   .shop-preview,
   .interior-left-pane {
     width: 100%;
-    max-height: 46%;
+    max-height: 44%;
     display: grid;
     grid-template-columns: minmax(110px, 38%) 1fr;
     align-items: center;
-    gap: 5px 8px;
-    padding: 7px 8px;
+    gap: 6px 9px;
+    padding: 8px;
     overflow-y: auto;
   }
-  .preview-stage-title { grid-column: 1 / -1; text-align: center; font-size: 12px; }
-  .preview-canvas-dalsu { max-width: 132px; justify-self: center; }
+  .preview-stage-title { grid-column: 1 / -1; text-align: center; font-size: 13px; }
+  .preview-canvas-dalsu { max-width: 128px; justify-self: center; }
   .preview-canvas-room { max-width: 168px; justify-self: center; }
   .preview-meta-col { min-width: 0; gap: 5px; }
-  .consult-box { grid-column: 1 / -1; padding: 5px 7px; }
-  .consult-canvas { width: 48px !important; }
-  .consult-speech { font-size: 11px; }
-  .shop-cta-btn { grid-column: 1 / -1; padding: 7px 8px; font-size: 13px; }
-  .shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .tile-thumb { max-width: 82px; }
+  .consult-box { grid-column: 1 / -1; padding: 6px 8px; }
+  .consult-canvas { width: 50px !important; }
+  .consult-speech { font-size: 11.5px; }
+  .shop-cta-btn { grid-column: 1 / -1; min-height: 44px; padding: 9px 10px; font-size: 14.5px; }
+  .shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .shelf-tile { min-height: 116px; }
+  .tile-thumb { max-width: 90px; }
 }
 
 /* ---- Treasure Workshop Permanent Gem Tray & Craft Badge ---- */
@@ -2275,16 +2335,18 @@ html, body {
 
 .neighbor-btn {
   width: 100%;
-  padding: 9px 12px;
-  border-radius: 14px;
+  min-height: 44px;
+  padding: 11px 14px;
+  border-radius: 15px;
   border: 2.5px solid #334155;
   background: #ffffff;
   color: #1e293b;
   font-family: var(--font-main);
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 900;
   text-align: left;
   cursor: pointer;
+  touch-action: manipulation;
   transition: transform 0.1s ease;
 }
 
@@ -2400,4 +2462,44 @@ html, body {
   padding: 8px 16px;
   border-radius: 14px;
   max-width: 560px;
+}
+
+/* =====================================================================
+ * SIMPLE 1-TAP PET ADOPT / PET DRESS-UP TOGGLE (v2.3)
+ * ===================================================================== */
+.pet-sub-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.pet-sub-btn {
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: 15px;
+  border: 3px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-family: var(--font-main);
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+
+.pet-sub-btn.active {
+  background: linear-gradient(135deg, #fb7185 0%, #f472b6 100%);
+  border-color: #9f1239;
+  color: #ffffff;
+  box-shadow: 0 3px 0 #9f1239;
+}
+
+.pet-sub-btn:active {
+  transform: translateY(1px) scale(0.98);
 }

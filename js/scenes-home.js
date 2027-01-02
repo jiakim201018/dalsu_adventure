@@ -823,6 +823,8 @@ window.DalsuGame = window.DalsuGame || {};
           this.applyDecorItem();
         };
       });
+      const activeDecorTab = document.querySelector('.ui-tab.active');
+      if (activeDecorTab && activeDecorTab.scrollIntoView) activeDecorTab.scrollIntoView({ inline: 'center', block: 'nearest' });
     },
 
     resolve2DCollisions() {
@@ -1883,6 +1885,8 @@ window.DalsuGame = window.DalsuGame || {};
       document.querySelectorAll('[data-citem-id]').forEach((tile) => {
         tile.onclick = () => this.buyOrApplyConsultItem(tile.dataset.citemCat, tile.dataset.citemKey, tile.dataset.citemId);
       });
+      const activeConsTab = document.querySelector('.ui-tab.active');
+      if (activeConsTab && activeConsTab.scrollIntoView) activeConsTab.scrollIntoView({ inline: 'center', block: 'nearest' });
     },
 
     renderOverlay() {
@@ -2063,6 +2067,8 @@ window.DalsuGame = window.DalsuGame || {};
           }
         };
       });
+      const activeIntTab = document.querySelector('.ui-tab.active');
+      if (activeIntTab && activeIntTab.scrollIntoView) activeIntTab.scrollIntoView({ inline: 'center', block: 'nearest' });
       const actTile = document.querySelector('.shelf-tile.selected');
       if (actTile) actTile.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     },

@@ -883,8 +883,110 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   /* =====================================================================
-   * 7. ADORABLE ADOPT-A-PET RENDERER (5 Walking Pets for House & Village!)
+   * 7. ADORABLE ADOPT-A-PET & SIMPLE 1-SLOT PET DRESS-UP RENDERER (11 Pets + 8 Accessories!)
    * ===================================================================== */
+  const PET_ANCHORS = {
+    cotton_hamster: { hx: 8,  hy: -38, ex: 11, ey: -25, nx: 6,  ny: -16, bx: -6, by: -18 },
+    cloud_pup:      { hx: 12, hy: -41, ex: 14, ey: -27, nx: 8,  ny: -16, bx: -5, by: -18 },
+    mint_penguin:   { hx: 2,  hy: -41, ex: 6,  ey: -28, nx: 2,  ny: -17, bx: -11, by: -20 },
+    cheese_cat:     { hx: 14, hy: -42, ex: 15, ey: -28, nx: 9,  ny: -16, bx: -5, by: -17 },
+    peach_fox:      { hx: 13, hy: -42, ex: 15, ey: -28, nx: 8,  ny: -16, bx: -6, by: -18 },
+    berry_bunny:    { hx: 12, hy: -43, ex: 14, ey: -29, nx: 8,  ny: -17, bx: -6, by: -18 },
+    bamboo_panda:   { hx: 8,  hy: -41, ex: 10, ey: -27, nx: 6,  ny: -16, bx: -7, by: -19 },
+    crown_duck:     { hx: 11, hy: -42, ex: 14, ey: -30, nx: 7,  ny: -17, bx: -5, by: -18 },
+    star_alpaca:    { hx: 14, hy: -52, ex: 16, ey: -39, nx: 12, ny: -26, bx: -4, by: -20 },
+    star_dragon:    { hx: 13, hy: -40, ex: 16, ey: -27, nx: 9,  ny: -15, bx: -5, by: -17 },
+    legend_pegasus: { hx: 14, hy: -42, ex: 18, ey: -28, nx: 9,  ny: -16, bx: -5, by: -18 }
+  };
+
+  function drawPetAccessory(ctx, accId, petId, t = 0) {
+    if (!accId || accId === 'none') return;
+    const a = PET_ANCHORS[petId] || PET_ANCHORS.cloud_pup;
+    ctx.save();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+
+    if (accId === 'angel_wings') {
+      const flap = Math.sin(t * 14) * 0.35;
+      ctx.save();
+      ctx.translate(a.bx, a.by);
+      ctx.rotate(flap);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-14, -22, -30, -10, -20, 4);
+      ctx.bezierCurveTo(-24, 14, -8, 16, 2, 4);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.ellipse(-10, -3, 6, 3.5, -0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (accId === 'bell_scarf') {
+      // Cozy red scarf wrapped around neck + golden bell!
+      ctx.fillStyle = '#fb7185';
+      G.Art.drawRoundedRect(ctx, a.nx - 12, a.ny - 3, 24, 8, 4); ctx.fill(); ctx.stroke();
+      // Fluttering scarf tail
+      ctx.beginPath();
+      ctx.moveTo(a.nx - 6, a.ny + 4);
+      ctx.lineTo(a.nx - 13 + Math.sin(t * 6) * 2, a.ny + 14);
+      ctx.lineTo(a.nx - 4, a.ny + 13);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Shiny golden bell!
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(a.nx + 5, a.ny + 6, 4.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath(); ctx.arc(a.nx + 5, a.ny + 7, 1.4, 0, Math.PI * 2); ctx.fill();
+    } else if (accId === 'pink_ribbon') {
+      ctx.save(); ctx.translate(a.hx, a.hy);
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath(); ctx.ellipse(-8, 0, 7.5, 5, -0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(8, 0, 7.5, 5, 0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else if (accId === 'flower_wreath') {
+      ctx.save(); ctx.translate(a.hx, a.hy + 2);
+      const fls = [[-10, 1, '#fb7185'], [-4, -2, '#fde047'], [3, -2, '#f472b6'], [10, 1, '#38bdf8']];
+      fls.forEach(([fx, fy, col]) => {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(fx, fy, 4.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(fx, fy, 1.6, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+    } else if (accId === 'strawberry_hat') {
+      ctx.save(); ctx.translate(a.hx, a.hy + 2);
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.ellipse(0, -3, 12, 8.5, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      [[-5, -5], [0, -7], [5, -5]].forEach(([sx, sy]) => {
+        ctx.beginPath(); ctx.arc(sx, sy, 1.2, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath(); ctx.ellipse(-3, -11, 4.5, 2.2, -0.3, 0, Math.PI * 2); ctx.ellipse(3, -11, 4.5, 2.2, 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (accId === 'star_sunglasses') {
+      ctx.save(); ctx.translate(a.ex, a.ey);
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(4, 0); ctx.stroke();
+      G.Art.drawStar(ctx, -5, 0, 5, 5.8, 3, '#fde047', '#92400e');
+      G.Art.drawStar(ctx, 5, 0, 5, 5.8, 3, '#fde047', '#92400e');
+      ctx.restore();
+    } else if (accId === 'mini_crown') {
+      ctx.save(); ctx.translate(a.hx, a.hy + 1);
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(-10, 2); ctx.lineTo(-11, -9); ctx.lineTo(-4, -3); ctx.lineTo(0, -12);
+      ctx.lineTo(4, -3); ctx.lineTo(11, -9); ctx.lineTo(10, 2); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(0, -4, 2.3, 0, Math.PI * 2); ctx.fill();
+      G.Art.drawStar(ctx, 0, -15 + Math.sin(t * 6) * 1.5, 4, 4, 1.8, '#ffffff');
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawPet(ctx, petId, x, y, opts = {}) {
     if (!petId || petId === 'none') return;
     const t = opts.time || 0;
@@ -892,6 +994,7 @@ window.DalsuGame = window.DalsuGame || {};
     const facing = opts.facing || 1;
     const walking = !!opts.walking;
     const happy = !!opts.happy;
+    const petAcc = opts.petAccessory !== undefined ? opts.petAccessory : (G.state && G.state.petAccessory) || 'none';
     const hop = walking ? Math.abs(Math.sin(t * 11)) * -8 : happy ? Math.abs(Math.sin(t * 10)) * -10 : Math.sin(t * 3.5) * -2;
 
     ctx.save();
@@ -905,7 +1008,97 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.lineWidth = 2.8;
     ctx.lineJoin = 'round';
 
-    if (petId === 'cloud_pup') {
+    if (petId === 'cotton_hamster') {
+      // Chubby cream-and-peach baby hamster holding a cute sunflower seed!
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath(); ctx.arc(-4, -36, 5.5, 0, Math.PI * 2); ctx.arc(16, -36, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath(); ctx.arc(-4, -36, 2.8, 0, Math.PI * 2); ctx.arc(16, -36, 2.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fffbeb';
+      ctx.beginPath(); ctx.ellipse(4, -18, 18, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Peach cap patch on head!
+      ctx.fillStyle = '#fdba74';
+      ctx.beginPath(); ctx.arc(6, -24, 14, Math.PI * 1.1, Math.PI * 1.95); ctx.closePath(); ctx.fill();
+      // Puffy rosy hamster cheeks!
+      ctx.fillStyle = '#fda4af';
+      ctx.beginPath(); ctx.ellipse(2, -21, 5, 3.8, 0, 0, Math.PI * 2); ctx.ellipse(18, -21, 5, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(7, -26, 2.5, 0, Math.PI * 2); ctx.arc(15, -26, 2.5, 0, Math.PI * 2); ctx.fill();
+      // Tiny striped sunflower seed held in paws!
+      ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.ellipse(16, -13, 4.5, 6.5, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(16, -18); ctx.lineTo(16, -8); ctx.stroke();
+    } else if (petId === 'mint_penguin') {
+      // Adorable sky-mint baby penguin waddling!
+      const tilt = walking ? Math.sin(t * 10) * 0.1 : 0;
+      ctx.rotate(tilt);
+      ctx.fillStyle = '#fb923c';
+      ctx.beginPath(); ctx.ellipse(-7, -2, 6, 3.5, 0, 0, Math.PI * 2); ctx.ellipse(8, -2, 6, 3.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.ellipse(1, -21, 17, 19, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Flippers
+      ctx.beginPath(); ctx.ellipse(-16, -19, 5, 10, 0.35, 0, Math.PI * 2); ctx.ellipse(18, -19, 5, 10, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Snowy white belly & face heart!
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(3, -18, 11.5, 13.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-2, -28, 7, 0, Math.PI * 2); ctx.arc(8, -28, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fda4af'; ctx.beginPath(); ctx.arc(-5, -24, 3, 0, Math.PI * 2); ctx.arc(13, -24, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(0, -28, 2.4, 0, Math.PI * 2); ctx.arc(10, -28, 2.4, 0, Math.PI * 2); ctx.fill();
+      // Cute golden beak!
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.moveTo(2, -25); ctx.lineTo(9, -25); ctx.lineTo(5.5, -20); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (petId === 'peach_fox') {
+      // Fluffy peach fennec fox with oversized adorable ears & bushy tail!
+      ctx.save(); ctx.translate(-15, -14); ctx.rotate(Math.sin(t * 7) * 0.2);
+      ctx.fillStyle = '#fb923c';
+      ctx.beginPath(); ctx.ellipse(-6, -4, 12, 7.5, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fffbeb'; ctx.beginPath(); ctx.arc(-15, -8, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#fdba74';
+      ctx.beginPath(); ctx.ellipse(0, -13, 17, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Oversized fennec fox ears!
+      ctx.beginPath(); ctx.moveTo(3, -34); ctx.lineTo(-4, -52); ctx.lineTo(13, -39); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(15, -39); ctx.lineTo(29, -52); ctx.lineTo(24, -33); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath(); ctx.moveTo(4, -36); ctx.lineTo(0, -47); ctx.lineTo(10, -39); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(17, -39); ctx.lineTo(25, -47); ctx.lineTo(22, -35); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fdba74'; ctx.beginPath(); ctx.arc(13, -27, 13.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fffbeb'; ctx.beginPath(); ctx.ellipse(15, -22, 9, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(10, -28, 2.5, 0, Math.PI * 2); ctx.arc(19, -28, 2.5, 0, Math.PI * 2); ctx.arc(15, -24, 2, 0, Math.PI * 2); ctx.fill();
+    } else if (petId === 'bamboo_panda') {
+      // Roly-poly baby panda holding a tiny green bamboo sprig!
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(-4, -38, 6.5, 0, Math.PI * 2); ctx.arc(18, -38, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(-10, -6, 6, 5, 0, 0, Math.PI * 2); ctx.ellipse(10, -6, 6, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(2, -16, 17, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(-13, -22, 30, 7);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(8, -28, 14.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Iconic cute panda eye patches!
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.ellipse(4, -28, 4.5, 5.2, -0.2, 0, Math.PI * 2); ctx.ellipse(14, -28, 4.5, 5.2, 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(4.5, -29, 1.6, 0, Math.PI * 2); ctx.arc(14.5, -29, 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(9.5, -24, 2.2, 0, Math.PI * 2); ctx.fill();
+      // Little green bamboo twig!
+      ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(19, -8); ctx.lineTo(24, -24); ctx.stroke();
+      ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.ellipse(26, -24, 5, 2.6, -0.4, 0, Math.PI * 2); ctx.fill();
+    } else if (petId === 'star_alpaca') {
+      // Fluffy pastel lavender-cream baby alpaca with soft cloud fleece!
+      ctx.fillStyle = '#f3e8ff';
+      ctx.fillRect(-11, -6, 5, 9); ctx.fillRect(4, -6, 5, 9);
+      // Cloud-puffy body!
+      ctx.beginPath();
+      ctx.arc(-8, -16, 11, 0, Math.PI * 2); ctx.arc(2, -18, 12, 0, Math.PI * 2); ctx.arc(11, -15, 10, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      // Tall fluffy neck & cute alpaca head!
+      ctx.beginPath(); ctx.ellipse(13, -30, 8, 14, 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(9, -50, 3.8, 8.5, -0.2, 0, Math.PI * 2); ctx.ellipse(18, -50, 3.8, 8.5, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(15, -39, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbcfe8'; ctx.beginPath(); ctx.arc(10, -37, 2.6, 0, Math.PI * 2); ctx.arc(21, -37, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(12, -40, 2.2, 0, Math.PI * 2); ctx.arc(19, -40, 2.2, 0, Math.PI * 2); ctx.fill();
+      G.Art.drawStar(ctx, -6, -24, 4, 4.5, 2, '#fde047');
+    } else if (petId === 'cloud_pup') {
       // Fluffy white cloud bichon puppy with sky-blue bow!
       ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.ellipse(-18, -16, 8, 6, -0.4 + Math.sin(t * 12) * 0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -993,6 +1186,11 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.beginPath(); ctx.moveTo(15, -39); ctx.lineTo(24, -54); ctx.lineTo(21, -37); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(18, -28, 2.5, 0, Math.PI * 2); ctx.fill();
       G.Art.drawStar(ctx, -24, -26, 4, 6, 2.4, '#fef08a');
+    }
+
+    // Draw equipped 1-slot Pet Dress-Up Accessory right on the pet!
+    if (petAcc && petAcc !== 'none') {
+      drawPetAccessory(ctx, petAcc, petId, t);
     }
 
     if (happy) {
@@ -1904,7 +2102,15 @@ window.DalsuGame = window.DalsuGame || {};
       if (item.id === 'none') {
         G.Art.drawStar(ctx, w / 2, h / 2, 5, 20, 9, '#cbd5e1', '#64748b');
       } else {
-        drawPet(ctx, item.id, w * 0.46, h * 0.84, { time, scale: 1.55, facing: 1, happy: true });
+        drawPet(ctx, item.id, w * 0.46, h * 0.84, { time, scale: 1.55, facing: 1, happy: true, petAccessory: 'none' });
+      }
+    } else if (catId === 'pet_acc') {
+      // Clear preview of the pet dress-up item worn on the player's active pet (or cute puppy)!
+      const demoPet = (G.state && G.state.pet && G.state.pet !== 'none') ? G.state.pet : 'cloud_pup';
+      if (item.id === 'none') {
+        G.Art.drawStar(ctx, w / 2, h / 2, 5, 20, 9, '#cbd5e1', '#64748b');
+      } else {
+        drawPet(ctx, demoPet, w * 0.46, h * 0.88, { time, scale: 1.65, facing: 1, happy: false, petAccessory: item.id });
       }
     }
     ctx.restore();
@@ -1915,6 +2121,7 @@ window.DalsuGame = window.DalsuGame || {};
     drawHouseRoom2D,
     getRoomLayout,
     drawPet,
+    drawPetAccessory,
     drawDesigner,
     drawInteriorThumb,
     drawKitchenCounter,

@@ -3,7 +3,7 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '2.2';
+  const APP_VERSION = '2.3';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
   const DEFAULT_SLOT_NAMES = ['달수 1', '달수 2', '달수 3'];
@@ -371,12 +371,29 @@ window.DalsuGame = window.DalsuGame || {};
 
   const PETS = [
     { id: 'none', name: '반려 펫 쉬기', emoji: '🐾', price: 0, color: '#94a3b8', desc: '혼자 가볍게 산책할래요!', sound: '따뜻한 하루~' },
+    { id: 'cotton_hamster', name: '솜사탕 햄스터 몽글이', emoji: '🐹', price: 210, color: '#f59e0b', desc: '볼이 빵빵! 해바라기씨를 꼭 안고 종종 따라오는 귀여운 아기 햄스터!', sound: '찍찍! 해바라기씨 같이 먹자! 🐹💛' },
     { id: 'cloud_pup', name: '구름 강아지 몽이', emoji: '☁️', price: 260, color: '#38bdf8', desc: '폭신한 솜사탕 털! 달수 뒤를 쪼르르 따라다니는 애교쟁이 강아지!', sound: '멍멍! 달수 최고! 🐾' },
+    { id: 'mint_penguin', name: '눈꽃 아기펭귄 포롱이', emoji: '🐧', price: 310, color: '#0ea5e9', desc: '뒤뚱뒤뚱 날개를 흔들며 산책하는 동글동글 귀여운 아기 펭귄!', sound: '뒤뚱뒤뚱! 같이 걸어서 신나! 🐧❄️' },
     { id: 'cheese_cat', name: '치즈 고양이 치즈', emoji: '🐱', price: 350, color: '#f59e0b', desc: '골골송을 부르며 집안과 마을을 함께 산책하는 노랑 아기 고양이!', sound: '야옹~ 골골골 ♡' },
+    { id: 'peach_fox', name: '복숭아 아기여우 콩콩이', emoji: '🦊', price: 400, color: '#fb923c', desc: '커다란 쫑긋 귀와 폭신한 꼬리가 사랑스러운 복숭아빛 아기 여우!', sound: '콩콩! 복숭아처럼 상큼한 하루~ 🦊🍑' },
     { id: 'berry_bunny', name: '딸기 토끼 뽀삐', emoji: '🐰', price: 440, color: '#fb7185', desc: '깡총깡총 리본을 흔들며 따라오는 사랑스러운 핑크 토끼 친구!', sound: '깡총! 같이 놀자! 🍓' },
+    { id: 'bamboo_panda', name: '대나무 아기판다 판판이', emoji: '🐼', price: 490, color: '#22c55e', desc: '대나무 잎을 들고 데굴데굴 귀엽게 따라오는 동그란 아기 판다!', sound: '데굴데굴~ 달수 옆이 제일 좋아! 🐼🎋' },
     { id: 'crown_duck', name: '왕관 아기오리 삐약이', emoji: '🐥', price: 560, color: '#eab308', desc: '반짝 미니 왕관을 쓰고 뒤뚱뒤뚱 따라오는 귀여운 황금 오리!', sound: '삐약삐약! 반짝반짝! 👑' },
+    { id: 'star_alpaca', name: '별빛 알파카 보슬이', emoji: '🦙', price: 640, color: '#a855f7', desc: '보슬보슬 파스텔 구름 털이 반짝이는 포근한 아기 알파카!', sound: '보슬보슬~ 폭신한 구름 같지? 🦙✨' },
     { id: 'star_dragon', name: '별빛 유니콘용 아리', emoji: '🐉', price: 780, color: '#a855f7', desc: '무지개 별가루를 흩날리며 둥실 날아다니는 전설의 미니 펫 친구!', sound: '크앙♡ 별빛 마법! ✨' },
     { id: 'legend_pegasus', legendOnly: true, name: '황금 페가수스 루미', emoji: '🦄', price: 380, color: '#f59e0b', desc: '[레전드 키오스크 전용] 황금 날개를 펄럭이며 무지개 가루를 뿌리는 전설의 페가수스!', sound: '히잉~ 레전드 달수님 최고! 🦄✨' }
+  ];
+
+  // Ultra-simple 1-slot Pet Dress-Up Accessories (wearable on ANY adopted pet!)
+  const PET_ACCESSORIES = [
+    { id: 'none', name: '꾸미기 없음 (기본)', emoji: '✨', price: 0, desc: '꾸미지 않은 자연 그대로의 귀여운 펫 모습!' },
+    { id: 'pink_ribbon', name: '핑크 왕리본', emoji: '🎀', price: 45, desc: '펫 머리 위에 톡! 사랑스러운 핑크 왕리본!' },
+    { id: 'bell_scarf', name: '딸랑 방울 목도리', emoji: '🧣', price: 55, desc: '포근한 빨간 목도리에 반짝 황금 방울이 딸랑!' },
+    { id: 'flower_wreath', name: '봄꽃 화관', emoji: '🌸', price: 65, desc: '알록달록 봄꽃이 피어난 화사한 미니 화관!' },
+    { id: 'strawberry_hat', name: '딸기 베레모', emoji: '🍓', price: 75, desc: '폭신폭신 빨간 딸기 모양의 귀여운 아기 모자!' },
+    { id: 'star_sunglasses', name: '별빛 선글라스', emoji: '🕶️', price: 85, desc: '노란 별 모양 선글라스로 단숨에 멋쟁이 펫!' },
+    { id: 'mini_crown', name: '반짝 황금 왕관', emoji: '👑', price: 100, desc: '보석이 반짝이는 귀여운 미니 왕자·공주 왕관!' },
+    { id: 'angel_wings', name: '꼬마 천사 날개', emoji: '🪽', price: 120, desc: '달수처럼 파닥파닥! 펫 등 뒤에 달리는 하얀 천사 날개!' }
   ];
 
   const DESIGNER_TIPS = [
@@ -1636,10 +1653,12 @@ window.DalsuGame = window.DalsuGame || {};
       accessory: 'none',
       weapon: 'none',
       pet: 'none',
+      petAccessory: 'none',
       ownedOutfits: ['none'],
       ownedWings: ['angel'],
       ownedAccessories: ['none'],
       ownedPets: ['none'],
+      ownedPetAccessories: ['none'],
       petHearts: {},
       partiesHosted: 0,
       ownedBooks: [],
@@ -1730,6 +1749,8 @@ window.DalsuGame = window.DalsuGame || {};
       : [];
     m.ownedPets = uniqArr(m.ownedPets, ['none']).filter((id) => PETS.some((p) => p.id === id));
     m.pet = PETS.some((p) => p.id === m.pet) && m.ownedPets.includes(m.pet) ? m.pet : 'none';
+    m.ownedPetAccessories = uniqArr(m.ownedPetAccessories, ['none']).filter((id) => PET_ACCESSORIES.some((a) => a.id === id));
+    m.petAccessory = PET_ACCESSORIES.some((a) => a.id === m.petAccessory) && m.ownedPetAccessories.includes(m.petAccessory) ? m.petAccessory : 'none';
     m.petHearts = (m.petHearts && typeof m.petHearts === 'object') ? Object.assign({}, m.petHearts) : {};
     m.partiesHosted = Math.max(0, Math.floor(Number(m.partiesHosted) || 0));
     const nbRaw = (m.neighbors && typeof m.neighbors === 'object') ? m.neighbors : {};
@@ -2203,6 +2224,7 @@ window.DalsuGame = window.DalsuGame || {};
     INTERIOR_CATALOG,
     HOUSE_ROOMS,
     PETS,
+    PET_ACCESSORIES,
     DESIGNER_TIPS,
     DIFFICULTIES,
     HOUSE_RANKS,
