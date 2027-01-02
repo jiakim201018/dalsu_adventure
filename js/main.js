@@ -1591,6 +1591,7 @@ window.DalsuGame = window.DalsuGame || {};
     if (G.Icons && G.Icons.upgradeDomElement) {
       G.Icons.upgradeDomElement(document.getElementById('stage-wrap'));
     }
+    G.Book.drawControls();
     G.Input.init(updateGamepadStatusChip);
     setupTopButtons();
     updateHUD();

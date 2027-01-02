@@ -1,6 +1,6 @@
-# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.5`)
+# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.6`)
 
-> Complete milestone log (`1563be8` → `v4.5`).
+> Complete milestone log (`1563be8` → `v4.6`).
 > Includes **design rationale** and **root causes of solved bugs** so future AI sessions never undo hard-won fixes.
 
 ---
@@ -117,3 +117,8 @@
 - Added six animated ocean upgrade previews. Suspended combat while choosing. Preserved the chosen set across pause and resumed the touch controls after selection.
 - Added a saved choice among books already read. Older saves default to the highest learned transformation. Selecting a book again costs nothing and preserves energy, ownership and progression.
 - Checked eight viewport sizes, all riddles with hints, all four camping themes, both ocean stages, invitation and farewell flows, old saves and four-world transformation pickups.
+
+## Phase 9 — Stable touch controller colors (v4.6)
+
+- Painted the joystick, arrows, thumb marker, halo and four action buttons as high-resolution canvas sprites so mobile recoloring of CSS and inline icon fills cannot recolor individual parts of the pad. Kept the DOM hit areas and input handling.
+- Made the light color scheme explicit on game elements. Compared browser color modes and checked simultaneous direction and action input on four viewport sizes. Mountain gameplay stays unchanged.

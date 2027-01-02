@@ -19,6 +19,95 @@
     };
   }
 
+  // Some mobile readers recolor CSS backgrounds and SVG fills independently.
+  // Paint both pad states once. Input still owns the same DOM boxes and classes.
+  function drawControls() {
+    const controls = document.getElementById('touch-controls');
+    const stick = controls.querySelector('.joystick-base');
+    const cluster = controls.querySelector('.pad-cluster');
+    function sprite(parent, name, size, paint) {
+      const cv = document.createElement('canvas');
+      cv.className = name;
+      cv.width = cv.height = Math.ceil(size * 3);
+      cv.setAttribute('aria-hidden', 'true');
+      const c = cv.getContext('2d');
+      c.translate(cv.width / 2, cv.height / 2);
+      c.scale(cv.width / size, cv.height / size);
+      paint(pen(c), c);
+      parent.appendChild(cv);
+    }
+    function halo({ oval }, y) {
+      oval(0, y, 18, 5.7, '#fff7ce40', '#8a5526', 6, -.17);
+      oval(0, y, 18, 5.7, null, '#ffc93e', 3, -.17);
+    }
+    for (const down of [false, true]) {
+      const state = down ? 'pressed' : 'rest';
+      sprite(stick, 'pad-base ' + state, 168, ({ oval }, c) => {
+        const base = c.createRadialGradient(0,0,0,0,0,75);
+        base.addColorStop(0, '#fff7df88');
+        base.addColorStop(.38, '#fff7df88');
+        base.addColorStop(.42, '#22466196');
+        base.addColorStop(1, '#19364a99');
+        oval(0,4,76,76,null,'#34324ca6',4);
+        oval(0,0,75,75,null,down ? '#ffad26' : ink,6);
+        oval(0,0,73,73,base,down ? '#ffe96c' : '#fff2c9',3);
+        oval(0,0,70,70,null,'#ffffff70',3);
+      });
+      for (const el of stick.querySelectorAll('.joy-arrow')) {
+        sprite(el, state, 44, ({ path }, c) => {
+          c.rotate(['up','right','down','left'].indexOf(el.dataset.dir) * Math.PI / 2);
+          path('M0 -7 L10 8 H-10Z', '#223145', null);
+          path('M0 -9 L10 6 H-10Z', down ? '#ffcd52' : '#fffae9', null);
+        });
+      }
+      for (const btn of cluster.querySelectorAll('.tbtn')) {
+        const action = btn.dataset.action;
+        const color = {special:'#f8a11c',confirm:'#16af87',action:'#338edb',cancel:'#f65a76'}[action];
+        sprite(btn, 'pad-cap ' + state, 108, ({ oval, path, stroke }, c) => {
+          if (action === 'confirm') {
+            for (const side of [-1, 1]) {
+              c.save();
+              c.scale(side, 1);
+              path('M25 -5 C33 -18 50 -22 48 -9 Q45 9 27 9Z', '#fffdf6', ink, 3.4);
+              stroke('M31 5 Q41 3 44 -6', '#d9e9ff', 3);
+              c.restore();
+            }
+          }
+          if (down) oval(0,0,34,34,'#ffe77b',null);
+          oval(0,down ? 1 : 3,29,29,ink,null);
+          oval(0,0,28,28,'#fff4da',ink,3.3);
+          oval(0,0,23.4,23.4,color,null);
+          path('M-22 8 Q0 30 22 8 C15 29 -15 29 -22 8Z','#38234044',null);
+          c.shadowColor = '#38234088';
+          c.shadowOffsetY = 5;
+          if (action === 'cancel') {
+            stroke('M7 7 C14 7 14 -2 7 -2 H-10 M-5 -7 L-11 -2 L-5 4', '#fff', 3.6);
+          } else {
+            const mark = {
+              special:'M0 11 C-23 -3 -9 -17 0 -8 C9 -17 23 -3 0 11Z',
+              action:'M0 -13 L4 -4 L13 0 L4 4 L0 13 L-4 4 L-13 0 L-4 -4Z',
+              confirm:'M0 -12 L4 -4 L13 -3 L6 3 L8 12 L0 8 L-8 12 L-6 3 L-13 -3 L-4 -4Z'
+            };
+            path(mark[action], '#fff', '#26314788', 1.4);
+          }
+        });
+      }
+    }
+    sprite(stick, 'pad-face', 66, pen => {
+      const {oval, path} = pen;
+      oval(0,0,23,21,'#fffdf3',ink,3);
+      path('M-19 6 Q0 24 19 6 Q3 33 -19 6Z','#f9ccc0',null);
+      for (const x of [-8,8]) oval(x,-2,3.2,3.2,ink,null);
+      oval(0,7,4,4.5,'#f76272',null);
+      halo(pen,-20);
+    });
+    sprite(cluster, 'pad-halo', 46, pen => halo(pen,0));
+    sprite(stick.querySelector('.joy-thumb-dot'), 'pad-dot', 24, ({oval}) => {
+      oval(0,0,10,10,'#ffc934','#fff',2.5);
+      oval(-3,-3,3,3,'#fff7cf',null);
+    });
+  }
+
   // Floppy ears, raspberry beret, gold bow, purple apron and paint palette.
   function mimi(c, t, cheer, step) {
     const { oval, path, stroke, box } = pen(c, ink, 2.7);
@@ -636,5 +725,5 @@
   }
 
 
-  G.Book = { dream, playdate, costume, ward, exchange, houses, facade, valley, weather, precipitation, outfit, pen, mimi };
+  G.Book = { drawControls, dream, playdate, costume, ward, exchange, houses, facade, valley, weather, precipitation, outfit, pen, mimi };
 })(window.DalsuGame);

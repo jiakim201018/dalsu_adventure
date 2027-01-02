@@ -4,7 +4,7 @@
 
 ## 1. Project Identity & Current Status
 - **Title**: **하롱이의 모험 (Harong's Adventure)**
-- **Current Version**: **`v4.5` (Commercial Edition)** — `APP_VERSION = '4.5'` in `js/data.js`
+- **Current Version**: **`v4.6` (Commercial Edition)** — `APP_VERSION = '4.6'` in `js/data.js`
 - **Primary Goal**: Polish, package, and ship as a **commercial family/kids game on Google Play** (while keeping the live Web/PWA build working seamlessly on desktop, phones, and foldables).
 - **Live URL**: `https://jiakim201018.github.io/dalsu_adventure/`
 - **Repository**: `https://github.com/jiakim201018/dalsu_adventure` (`main` branch, **PUBLIC** repo!)
@@ -12,7 +12,7 @@
 
 ## 2. Read These Deep Docs Before Big Changes
 1. **`docs/AI_HANDOFF.md`** — Full architecture, all 19 JS module APIs, all 17 scenes & 8 modals, data schemas, responsive/layout contracts, vector icon engine internals, automated verification blueprint, and the **Google Play Release Roadmap**.
-2. **`docs/DEV_HISTORY.md`** — Complete chronological development log (`v1.0` → `v4.5`) explaining **WHY** every tricky layout rule, save migration, audio fix, and gameplay mechanic exists so you never regress solved bugs.
+2. **`docs/DEV_HISTORY.md`** — Complete chronological development log (`v1.0` → `v4.6`) explaining **WHY** every tricky layout rule, save migration, audio fix, and gameplay mechanic exists so you never regress solved bugs.
 
 ## 3. Non-Negotiable Engineering & Commercial Invariants
 
@@ -54,6 +54,8 @@
 12. **Jia's dream** — Keep the reference portrait private. Never ship or cache it. Load `js/story-art.js` after the character renderer. The opening belongs to `village` with temporary focus mode. Continue bypasses it. Ending act 6 returns to the bedroom without another payout. All playable objects and characters stay 2D. The free nurse bell, neighbor play and guest reactions must not deduct coins.
 13. **Visits and weather** — Keep the neutral valley separate from weather sprites. Preserve foreground colors. A village invitation sends one named friend to the living room for free. Keep guest farewell and Mimi dismissal independent.
 14. **Choices** — Start riddles with matching answers and no active choice. Camp and ocean buttons own their entire touch target. Freeze combat during ocean previews. Use the selected owned book through `G.Data.getProfessorLevel` for transformations. Keep `smartLevel` as permanent progress.
+
+15. **Control palette** — Keep `only light` in the document and CSS. `G.Book.drawControls()` paints the touch art once before input setup. Retain the DOM hitboxes, accessible labels, pressed states, and simultaneous movement and jump.
 
 ### E. Version Bump, Cache Busting, Documentation Sync & Release Checklist
 Whenever you ship ANY change or new version (`vX.Y`):
