@@ -1743,7 +1743,7 @@ window.DalsuGame = window.DalsuGame || {};
   /* =====================================================================
    * 4. SHOP SCENE (상점 — 진열대 구역 분리 + 미니 일러스트 + 2D 상하좌우 이동!)
    * ===================================================================== */
-  const SHOP_TABS = [
+  const SHOP_TABS_BASE = [
     { id: 'outfits', label: '👗 옷' },
     { id: 'wings', label: '🪽 날개' },
     { id: 'accessories', label: '📱 악세서리' },
@@ -1751,9 +1751,16 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'gear', label: '🔫 물건' },
     { id: 'pets', label: '🐾 반려펫' },
     { id: 'gold_gacha', label: '🎁 황금뽑기' },
-    { id: 'craft', label: '🔨 보물공방' },
-    { id: 'legend', label: '👑 레전드' }
+    { id: 'craft', label: '🔨 보물공방' }
   ];
+  const SHOP_LEGEND_TAB = { id: 'legend', label: '👑 레전드' };
+
+  function getShopTabs() {
+    const hasLegend = !!(G.state && G.state.adventure && G.state.adventure.legendCard);
+    return hasLegend
+      ? [SHOP_LEGEND_TAB, ...SHOP_TABS_BASE]
+      : [...SHOP_TABS_BASE, SHOP_LEGEND_TAB];
+  }
 
   const GOLD_GACHA_ITEM = {
     id: 'gold_capsule',
@@ -1778,7 +1785,9 @@ window.DalsuGame = window.DalsuGame || {};
     petSubTab: 'adopt', // 'adopt' | 'dress'
     enter() {
       this.time = 0;
-      this.tabIdx = 0;
+      const tabs = getShopTabs();
+      const outfitIdx = tabs.findIndex((tb) => tb.id === 'outfits');
+      this.tabIdx = outfitIdx >= 0 ? outfitIdx : 0;
       this.selIdx = 0;
       this.reactionTimer = 0;
       this.reactionExpr = 'happy';
@@ -1795,11 +1804,15 @@ window.DalsuGame = window.DalsuGame || {};
         { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
       ]);
     },
+    getTabs() {
+      return getShopTabs();
+    },
     switchTab(nextIdx) {
-      this.tabIdx = ((nextIdx % SHOP_TABS.length) + SHOP_TABS.length) % SHOP_TABS.length;
+      const tabs = getShopTabs();
+      this.tabIdx = ((nextIdx % tabs.length) + tabs.length) % tabs.length;
       this.selIdx = 0;
       this.reactionTimer = 0;
-      const tb = SHOP_TABS[this.tabIdx];
+      const tb = tabs[this.tabIdx];
       if (tb && tb.id === 'legend' && G.state.adventure && G.state.adventure.legendCard) {
         this.startLegendKioskAnim();
       } else {
@@ -1829,7 +1842,8 @@ window.DalsuGame = window.DalsuGame || {};
       ]);
     },
     getItemsForTab() {
-      const id = SHOP_TABS[this.tabIdx].id;
+      const tabs = getShopTabs();
+      const id = (tabs[this.tabIdx] || tabs[0]).id;
       if (id === 'outfits') return G.Data.OUTFITS.filter((o) => !o.craftOnly && !o.legendOnly);
       if (id === 'wings') return G.Data.WINGS.filter((w) => !w.craftOnly && !w.legendOnly);
       if (id === 'accessories') return G.Data.ACCESSORIES.filter((a) => !a.craftOnly && !a.legendOnly);
@@ -1904,7 +1918,8 @@ window.DalsuGame = window.DalsuGame || {};
       return { owned: false, equipped: false, consumable: true, count };
     },
     buildOrderedSections() {
-      const tabId = SHOP_TABS[this.tabIdx].id;
+      const tabs = getShopTabs();
+      const tabId = (tabs[this.tabIdx] || tabs[0]).id;
       const rawItems = this.getItemsForTab();
       const unowned = [];
       const owned = [];
@@ -1930,7 +1945,8 @@ window.DalsuGame = window.DalsuGame || {};
       return this.orderedEntries[this.selIdx] || this.orderedEntries[0];
     },
     buyOrEquip() {
-      const tabId = SHOP_TABS[this.tabIdx].id;
+      const tabs = getShopTabs();
+      const tabId = (tabs[this.tabIdx] || tabs[0]).id;
       const entry = this.getSelectedEntry();
       if (!entry) return;
       const { item, st } = entry;
@@ -2295,7 +2311,7 @@ window.DalsuGame = window.DalsuGame || {};
             this.goldReveal = null;
             G.Audio.sfx.uiOk();
             if (res.jumpTab) {
-              const ti = SHOP_TABS.findIndex((tb) => tb.id === res.jumpTab);
+              const ti = getShopTabs().findIndex((tb) => tb.id === res.jumpTab);
               if (ti >= 0) { this.tabIdx = ti; this.selIdx = 0; }
               this.renderOverlay();
             } else if (res.jumpScene) {
@@ -2408,7 +2424,9 @@ window.DalsuGame = window.DalsuGame || {};
       `;
     },
     renderOverlay() {
-      const activeTabId = SHOP_TABS[this.tabIdx] ? SHOP_TABS[this.tabIdx].id : 'outfits';
+      const tabs = getShopTabs();
+      if (this.tabIdx < 0 || this.tabIdx >= tabs.length) this.tabIdx = 0;
+      const activeTabId = tabs[this.tabIdx] ? tabs[this.tabIdx].id : 'outfits';
       const hasLegend = !!(G.state.adventure && G.state.adventure.legendCard);
 
       // Locked Legend Kiosk Teaser Panel (before collecting 3 Rainbow Cards -> Legend Card!)
@@ -2420,7 +2438,7 @@ window.DalsuGame = window.DalsuGame || {};
             <div class="ui-header">
               <div class="ui-title">🛍️ 달수 상점 <span class="shop-count-pill">🪙 ${G.state.money}원</span></div>
               <div class="ui-tabs">
-                ${SHOP_TABS.map((tb, i) => `
+                ${tabs.map((tb, i) => `
                   <button class="ui-tab ${tb.id === 'legend' ? 'legend-tab' : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
                 `).join('')}
               </div>
@@ -2551,8 +2569,8 @@ window.DalsuGame = window.DalsuGame || {};
           <div class="ui-header">
             <div class="ui-title">${tabId === 'legend' ? '👑 레전드 VIP 키오스크' : '🛍️ 달수 상점'} <span class="shop-count-pill">${countBadge}</span></div>
             <div class="ui-tabs">
-              ${SHOP_TABS.map((tb, i) => `
-                <button class="ui-tab ${tb.id === 'legend' ? 'legend-tab' : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
+              ${tabs.map((tb, i) => `
+                <button class="ui-tab ${tb.id === 'legend' ? `legend-tab${hasLegend ? ' legend-vip-front' : ''}` : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
               `).join('')}
             </div>
             <button class="ui-close-btn" id="shop-close" type="button">○ 나가기</button>
@@ -2692,8 +2710,13 @@ window.DalsuGame = window.DalsuGame || {};
         };
       });
 
-      const activeShopTabEl = document.querySelector('.ui-tab.active');
-      if (activeShopTabEl && activeShopTabEl.scrollIntoView) activeShopTabEl.scrollIntoView({ inline: 'center', block: 'nearest' });
+      const tabsEl = document.querySelector('.ui-tabs');
+      if (tabsEl && this.tabIdx <= 1) {
+        tabsEl.scrollLeft = 0;
+      } else {
+        const activeShopTabEl = document.querySelector('.ui-tab.active');
+        if (activeShopTabEl && activeShopTabEl.scrollIntoView) activeShopTabEl.scrollIntoView({ inline: 'center', block: 'nearest' });
+      }
       const activeTile = document.querySelector('.shelf-tile.selected');
       if (activeTile) activeTile.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     },
@@ -3024,7 +3047,8 @@ window.DalsuGame = window.DalsuGame || {};
 
       if (this.previewCtx) {
         const pctx = this.previewCtx;
-        const tabId = SHOP_TABS[this.tabIdx].id;
+        const tabs = getShopTabs();
+        const tabId = (tabs[this.tabIdx] || tabs[0]).id;
         const entry = this.getSelectedEntry();
         const item = entry ? entry.item : null;
 
@@ -3147,7 +3171,9 @@ window.DalsuGame = window.DalsuGame || {};
     previewCtx: null,
     enter() {
       this.time = 0;
-      this.tabIdx = 0;
+      const tabs = getShopTabs();
+      const outfitIdx = tabs.findIndex((tb) => tb.id === 'outfits');
+      this.tabIdx = outfitIdx >= 0 ? outfitIdx : 0;
       this.selIdx = 0;
       this.poseIdx = 0;
       G.Audio.playBgm('shop');

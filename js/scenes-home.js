@@ -15,12 +15,19 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'wallart', ownedKey: 'ownedWallarts', label: '🖼️ 벽장식' }
   ];
 
-  const SHOP_INT_TABS = [
+  const SHOP_INT_TABS_BASE = [
     { id: 'consult', ownedKey: null, label: '🎀 상담실' },
     { id: 'rooms', ownedKey: null, label: '🏗️ 방 확장' },
-    ...INT_TABS,
-    { id: 'legend', ownedKey: null, label: '👑 레전드' }
+    ...INT_TABS
   ];
+  const SHOP_INT_LEGEND_TAB = { id: 'legend', ownedKey: null, label: '👑 레전드' };
+
+  function getInteriorShopTabs() {
+    const hasLegend = !!(G.state && G.state.adventure && G.state.adventure.legendCard);
+    return hasLegend
+      ? [SHOP_INT_LEGEND_TAB, ...SHOP_INT_TABS_BASE]
+      : [...SHOP_INT_TABS_BASE, SHOP_INT_LEGEND_TAB];
+  }
 
   function navigateInterior2D(currentIdx, dir, totalCount) {
     if (totalCount <= 1) return 0;
@@ -1229,7 +1236,9 @@ window.DalsuGame = window.DalsuGame || {};
 
     enter() {
       this.time = 0;
-      this.tabIdx = 0; // Opens directly into 🎀 상담실 so kids see Designer Mimi & visual sets immediately!
+      const tabs = getInteriorShopTabs();
+      const consultIdx = tabs.findIndex((tb) => tb.id === 'consult');
+      this.tabIdx = consultIdx >= 0 ? consultIdx : 0; // Opens directly into 🎀 상담실 (with 👑 레전드 gleaming at far left once unlocked!)
       this.selIdx = 0;
       this.tipIdx = 0;
       this.kioskAnim = null;
@@ -1398,10 +1407,15 @@ window.DalsuGame = window.DalsuGame || {};
       }
     },
 
+    getTabs() {
+      return getInteriorShopTabs();
+    },
+
     switchTab(nextIdx) {
-      this.tabIdx = ((nextIdx % SHOP_INT_TABS.length) + SHOP_INT_TABS.length) % SHOP_INT_TABS.length;
+      const tabs = getInteriorShopTabs();
+      this.tabIdx = ((nextIdx % tabs.length) + tabs.length) % tabs.length;
       this.selIdx = 0;
-      const tb = SHOP_INT_TABS[this.tabIdx];
+      const tb = tabs[this.tabIdx];
       if (tb && tb.id === 'legend' && G.state.adventure && G.state.adventure.legendCard) {
         this.startLegendKioskAnim();
       } else {
@@ -1440,7 +1454,8 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     buildOrderedSections() {
-      const tab = SHOP_INT_TABS[this.tabIdx];
+      const tabs = getInteriorShopTabs();
+      const tab = tabs[this.tabIdx] || tabs[0];
       if (tab.id === 'consult') {
         this.orderedEntries = [];
         return { tab, unowned: [], owned: [], ordered: [] };
@@ -1515,12 +1530,15 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     consultDesigner() {
-      this.tabIdx = 0;
+      const tabs = getInteriorShopTabs();
+      const consultIdx = tabs.findIndex((tb) => tb.id === 'consult');
+      this.tabIdx = consultIdx >= 0 ? consultIdx : 0;
       this.selectConsultTheme(this.tipIdx + 1);
     },
 
     buyOrApply() {
-      const tab = SHOP_INT_TABS[this.tabIdx];
+      const tabs = getInteriorShopTabs();
+      const tab = tabs[this.tabIdx] || tabs[0];
       if (tab.id === 'consult') {
         this.buyOrApplyConsultBundle();
         return;
@@ -1531,42 +1549,7 @@ window.DalsuGame = window.DalsuGame || {};
       const s = G.state;
 
       if (tab.id === 'rooms') {
-        if (tab.id === 'legend') {
-        const meta = entry.meta;
-        if (!meta) return;
         if (st.owned) {
-          G.Data.setRoomSlot(s.house, this.targetRoomId, meta.catId, item.id);
-          G.Data.saveState(s);
-          G.Audio.sfx.uiOk();
-          const rm = G.Data.HOUSE_ROOMS.find((r) => r.id === this.targetRoomId);
-          this.consultBubble = `👑 [${rm ? rm.name : '방'}]에 전설의 '${item.name}' 배치 완료!! ✨`;
-          this.renderOverlay();
-          return;
-        }
-        if (s.money < item.price) {
-          G.Audio.sfx.error();
-          G.UI.toast(`🪙 돈이 ${item.price - s.money}원 더 필요해요!`);
-          return;
-        }
-        s.money -= item.price;
-        if (!s.house[meta.ownedKey].includes(item.id)) s.house[meta.ownedKey].push(item.id);
-        G.Data.setRoomSlot(s.house, this.targetRoomId, meta.catId, item.id);
-        G.Data.saveState(s, { manual: true });
-        G.UI.updateHUD();
-        G.Audio.sfx.craftDone();
-        G.Input.vibrate(220, 0.45, 0.65);
-        this.checkInteriorMilestones();
-        this.consultBubble = `👑 VIP 레전드 '${item.name}' 구입 & 바로 배치 완료!! ✨`;
-        this.renderOverlay();
-        const newIdx = this.orderedEntries.findIndex((e) => e.item.id === item.id);
-        if (newIdx >= 0 && newIdx !== this.selIdx) {
-          this.selIdx = newIdx;
-          this.renderOverlay();
-        }
-        return;
-      }
-
-      if (st.owned) {
           this.targetRoomId = item.id;
           s.house.activeRoom = item.id;
           G.Data.saveState(s, { silent: true });
@@ -1746,13 +1729,15 @@ window.DalsuGame = window.DalsuGame || {};
         bulkTxt = `🔒 한 번에 사기 🪙 ${sum.bundlePrice}원 (${sum.bundlePrice - G.state.money}원 부족)`;
       }
 
+      const tabs = getInteriorShopTabs();
+      const hasLegend = !!(G.state.adventure && G.state.adventure.legendCard);
       const html = `
         <div class="ui-card shop-card">
           <div class="ui-header">
             <div class="ui-title">🎀 미미의 인테리어 상담실 <span class="shop-count-pill">🪙 ${G.state.money}원</span></div>
             <div class="ui-tabs">
-              ${SHOP_INT_TABS.map((tb, i) => `
-                <button class="ui-tab ${tb.id === 'legend' ? 'legend-tab' : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
+              ${tabs.map((tb, i) => `
+                <button class="ui-tab ${tb.id === 'legend' ? `legend-tab${hasLegend ? ' legend-vip-front' : ''}` : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
               `).join('')}
             </div>
             <button class="ui-close-btn" id="int-close" type="button">○ 나가기</button>
@@ -1885,12 +1870,19 @@ window.DalsuGame = window.DalsuGame || {};
       document.querySelectorAll('[data-citem-id]').forEach((tile) => {
         tile.onclick = () => this.buyOrApplyConsultItem(tile.dataset.citemCat, tile.dataset.citemKey, tile.dataset.citemId);
       });
-      const activeConsTab = document.querySelector('.ui-tab.active');
-      if (activeConsTab && activeConsTab.scrollIntoView) activeConsTab.scrollIntoView({ inline: 'center', block: 'nearest' });
+      const consTabsEl = document.querySelector('.ui-tabs');
+      if (consTabsEl && this.tabIdx <= 1) {
+        consTabsEl.scrollLeft = 0;
+      } else {
+        const activeConsTab = document.querySelector('.ui-tab.active');
+        if (activeConsTab && activeConsTab.scrollIntoView) activeConsTab.scrollIntoView({ inline: 'center', block: 'nearest' });
+      }
     },
 
     renderOverlay() {
-      const activeTab = SHOP_INT_TABS[this.tabIdx];
+      const tabs = getInteriorShopTabs();
+      if (this.tabIdx < 0 || this.tabIdx >= tabs.length) this.tabIdx = 0;
+      const activeTab = tabs[this.tabIdx];
       if (activeTab && activeTab.id === 'consult') {
         this.renderConsultStudioOverlay();
         return;
@@ -1906,7 +1898,7 @@ window.DalsuGame = window.DalsuGame || {};
             <div class="ui-header">
               <div class="ui-title">🛋️ 인테리어 가게 <span class="shop-count-pill">🪙 ${G.state.money}원</span></div>
               <div class="ui-tabs">
-                ${SHOP_INT_TABS.map((tb, i) => `
+                ${tabs.map((tb, i) => `
                   <button class="ui-tab ${tb.id === 'legend' ? 'legend-tab' : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
                 `).join('')}
               </div>
@@ -1978,8 +1970,8 @@ window.DalsuGame = window.DalsuGame || {};
           <div class="ui-header">
             <div class="ui-title">${tab.id === 'legend' ? '👑 인테리어 레전드 키오스크' : '🛋️ 인테리어 가게'} <span class="shop-count-pill">수집 ${owned.length}/${ordered.length} · 🪙 ${G.state.money}원</span></div>
             <div class="ui-tabs">
-              ${SHOP_INT_TABS.map((tb, i) => `
-                <button class="ui-tab ${tb.id === 'legend' ? 'legend-tab' : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
+              ${tabs.map((tb, i) => `
+                <button class="ui-tab ${tb.id === 'legend' ? `legend-tab${hasLegend ? ' legend-vip-front' : ''}` : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
               `).join('')}
             </div>
             <button class="ui-close-btn" id="int-close" type="button">○ 나가기</button>
@@ -2067,8 +2059,13 @@ window.DalsuGame = window.DalsuGame || {};
           }
         };
       });
-      const activeIntTab = document.querySelector('.ui-tab.active');
-      if (activeIntTab && activeIntTab.scrollIntoView) activeIntTab.scrollIntoView({ inline: 'center', block: 'nearest' });
+      const intTabsEl = document.querySelector('.ui-tabs');
+      if (intTabsEl && this.tabIdx <= 1) {
+        intTabsEl.scrollLeft = 0;
+      } else {
+        const activeIntTab = document.querySelector('.ui-tab.active');
+        if (activeIntTab && activeIntTab.scrollIntoView) activeIntTab.scrollIntoView({ inline: 'center', block: 'nearest' });
+      }
       const actTile = document.querySelector('.shelf-tile.selected');
       if (actTile) actTile.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     },
@@ -2111,7 +2108,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.designerMoodTimer -= dt;
         if (this.designerMoodTimer <= 0) this.designerMood = 'welcome';
       }
-      const curTab = SHOP_INT_TABS[this.tabIdx];
+      const curTab = getInteriorShopTabs()[this.tabIdx];
       if (G.Input.justPressed.prevTab) {
         this.switchTab(this.tabIdx - 1);
       } else if (G.Input.justPressed.nextTab) {
@@ -2151,7 +2148,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
 
-      const tab = SHOP_INT_TABS[this.tabIdx];
+      const tab = getInteriorShopTabs()[this.tabIdx];
       if (this.roomPreviewCtx) {
         let previewRoomId = this.targetRoomId;
         let previewHouse;
