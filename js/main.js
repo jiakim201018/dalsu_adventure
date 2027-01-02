@@ -1213,6 +1213,7 @@ window.DalsuGame = window.DalsuGame || {};
     if (G.Input && G.Input.set360Mode) G.Input.set360Mode(false);
     // Safety-first: ALWAYS clear any temporary dynamic Focus Mode before entering the next scene!
     dynamicFocusMode = false;
+    document.getElementById('app').classList.remove('chapter-finale');
     document.getElementById('app').dataset.scene = name;
     if (toastTimer && currentSceneName) {
       clearTimeout(toastTimer);

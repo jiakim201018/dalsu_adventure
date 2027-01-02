@@ -169,6 +169,7 @@ window.DalsuGame = window.DalsuGame || {};
     enter(opts = {}) {
       this.time = 0;
       this.albumWorld = 0;
+      this.reading = null;
       const unlocked = (G.state.house && Array.isArray(G.state.house.unlockedRooms))
         ? G.state.house.unlockedRooms : ['living'];
       if (opts.roomId && unlocked.includes(opts.roomId)) {
@@ -1148,7 +1149,8 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     renderOverlay() {
-      if (this.albumWorld) G.Trips.album(this,this.albumWorld);
+      if (this.reading!=null) G.Trips.readAlong(this,this.reading);
+      else if (this.albumWorld) G.Trips.album(this,this.albumWorld);
       else if (this.drawRecommendation) this.showRecommendation(this.mimiVisit.mode, this.mimiVisit.itemIdx);
       else if (this.decorOpen) this.renderDecorator();
       else if (this.rankModalOpen) this.openRankModal();
@@ -1250,6 +1252,12 @@ window.DalsuGame = window.DalsuGame || {};
       this.time += dt;
       if(this.albumWorld) {
         const input=G.Input;
+        if(this.reading!=null){
+          const button=input.justPressed.cancel?'album-close':input.menuDir.left?'book-prev':
+            input.menuDir.right||input.justPressed.confirm||input.justPressed.action?'book-next':null;
+          if(button) document.getElementById(button)?.click();
+          return;
+        }
         if(input.justPressed.cancel) document.getElementById('album-close')?.click();
         else if(input.justPressed.confirm) (document.getElementById('album-pin') || document.getElementById('album-go'))?.click();
         else if(input.justPressed.action) document.getElementById('album-go')?.click();

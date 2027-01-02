@@ -2,6 +2,7 @@
 const {root}=require('./runtime.cjs'),{pack}=require('./package-web.cjs');
 const {chromium}=require('playwright-core'),{screenshots,output}=require('./screens.cjs');
 const assert=require('node:assert/strict');
+const {testBook}=require('./book-test.cjs');
 const sizes=[[360,800],[800,360],[844,390],[720,720],[1024,768],[1280,720]];
 (async()=>{
   pack();
@@ -16,6 +17,7 @@ const sizes=[[360,800],[800,360],[844,390],[720,720],[1024,768],[1280,720]];
       await page.goto('file://'+root+'/www/index.html');
       const rows=await screenshots(page,output+"/web-"+width+'x'+height,()=>page.screenshot({animations:'disabled',timeout:5000}));
       console.log(width,height,rows.length,rows.filter(x=>x.overflow.length).map(x=>[x.name,x.overflow]));
+      await testBook(page);
       assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
       await page.close();
     }

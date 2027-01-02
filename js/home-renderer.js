@@ -289,6 +289,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.beginPath(); ctx.ellipse(cx, cy, w * 0.28 * sc, floorH * 0.32 * sc, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       });
     } else if (id === 'wood' || id === 'pastel_tile') {
+      if(G.Pages.stamp(ctx,'mat',cx-w*.245,cy-floorH*.3,w*.49,floorH*.6)){ctx.restore(); return;}
       // Even default wood/tile gets a warm cozy cream oval mat in center so the room NEVER feels bare!
       ctx.fillStyle = 'rgba(255, 251, 235, 0.82)';
       ctx.strokeStyle = '#f59e0b';
@@ -309,6 +310,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 3.5;
 
+    if (id==='basic_win' && G.Pages.stamp(ctx,'window',-88,-73,176,151)) {ctx.restore(); return;}
     if (id === 'heart_win') {
       ctx.fillStyle = '#bae6fd';
       ctx.beginPath();
@@ -1656,6 +1658,11 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
     } else {
+      if(id==='fairy_basic' && G.Pages.ready('room')) {
+        for(let k=0;k<swags;k++) G.Pages.stamp(ctx,'stars',x0+segW*k,y0-3,segW,48);
+        ctx.restore();
+        return;
+      }
       // fairy_basic warm bulbs
       ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2.2;
       const cols = ['#fde047', '#fda4af', '#7dd3fc', '#c4b5fd', '#86efac'];
@@ -1806,6 +1813,8 @@ window.DalsuGame = window.DalsuGame || {};
     bgG.addColorStop(1, '#fed7aa');
     ctx.fillStyle = bgG;
     ctx.fillRect(0, 0, W, H);
+
+    G.Pages.page(ctx,'cloth');
 
     // Rounded thick wooden dollhouse outer shell
     ctx.fillStyle = '#92400e';
@@ -2062,6 +2071,13 @@ window.DalsuGame = window.DalsuGame || {};
       drawFloor(ctx,item.id,0,0,760,420,time);
       ctx.restore();
       ctx.strokeStyle = OUTLINE; ctx.lineWidth = 3; ctx.strokeRect(2, 2, w - 4, h - 4);
+    } else if (item.id==='basic_win' || item.id==='fairy_basic') {
+      // These painted sprites already have exact bounds. Reading pixels
+      // from a file:// image taints the sampler on local offline launches.
+      const key=item.id==='basic_win'?'window':'stars';
+      const a=key==='window'?1.03:1.85, dw=Math.min(w*.92,h*.92*a);
+      if(!G.Pages.stamp(ctx,key,(w-dw)/2,(h-dw/a)/2,dw,dw/a))
+        G.Art.drawStar(ctx,w/2,h/2,5,h*.32,h*.15,'#ffcc51');
     } else if (['bed','furniture','window','decor','light','wallart'].includes(catId)) {
       ctx.drawImage(sampleProp(catId,item.id),0,0,w,h);
     } else if (catId === 'rooms') {

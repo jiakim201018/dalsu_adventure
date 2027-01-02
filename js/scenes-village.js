@@ -94,19 +94,19 @@ window.DalsuGame = window.DalsuGame || {};
       const buttons = ['쉬움','보통','도전'].map((label, i) => {
         const id = ['easy','normal','hard'][i];
         const selected = id === G.state.difficulty;
-        return { x: 47 + i * 189, y: 429, w: 175, h: 70, label: selected ? '✓ ' + label : label,
+        return { x: 36 + i * 151, y: 430, w: 139, h: 68, label: selected ? '✓ ' + label : label,
           tone: selected ? 'sea' : 'light', run: () => this.selectDifficulty(id) };
       });
       if (saved) {
-        buttons.push({ x: 47, y: 523, w: 295, h: 92, label: '▶ 이어하기', tone: 'sun', run: () => this.startContinue() },
-          { x: 359, y: 523, w: 241, h: 92, label: '새로 하기', tone: 'light', run: () => this.startNewGame() });
+        buttons.push({ x: 36, y: 519, w: 237, h: 92, label: '▶ 이어하기', tone: 'sun', run: () => this.startContinue() },
+          { x: 288, y: 519, w: 189, h: 92, label: '새로 하기', tone: 'light', run: () => this.startNewGame() });
       } else {
-        buttons.push({ x: 47, y: 523, w: 553, h: 92, label: '▶ 모험 시작', tone: 'sun', run: () => this.startNewGame() });
+        buttons.push({ x: 36, y: 519, w: 441, h: 92, label: '▶ 모험 시작', tone: 'sun', run: () => this.startNewGame() });
       }
-      if (saved) buttons.push({ x:47,y:642,w:248,h:58,tone:'light',label:'📖 지아의 꿈',
+      if (saved) buttons.push({ x:36,y:635,w:195,h:62,tone:'light',label:'📖 지아의 꿈',
         run:()=>G.switchScene('village',{opening:true,spawnAt:'home'}) });
       if (G.shouldShowFullscreenButton()) {
-        buttons.push({ x: saved ? 315 : 179, y: 642, w: 285, h: 58, tone: 'light',
+        buttons.push({ x: saved ? 245 : 139, y: 635, w: 232, h: 62, tone: 'light',
           label: G.isDomFullscreen() ? '↙️ 전체화면 끄기' : '⛶ 전체화면', run: () => G.toggleFullscreen() });
       }
       return buttons;
@@ -120,51 +120,33 @@ window.DalsuGame = window.DalsuGame || {};
     draw(ctx) {
       const t = this.time;
       ctx.save();
-      G.Trips.cover(ctx,t);
-      for (let i = 0; i < 19; i++) {
-        const glow = (1 + Math.cos(i * 2.8 + t * 2.4)) / 2;
-        const x = 595 + i * 251 % 645;
-        const y = 660 - (i * 119 + t * 13) % 615;
-        if (x > 836 && y < 292) continue;
-        ctx.globalAlpha = glow;
-        G.Art.drawStar(ctx, x, y, 4, 4 + 10 * glow, 3, '#fffef2');
+      const painted=G.Trips.cover(ctx,t);
+      ctx.textAlign='center';
+      ctx.textBaseline='middle';
+      if(!painted) {
+        ctx.save(); ctx.scale(.82,.88); G.ArtStyle.title(ctx,36,35); ctx.restore();
       }
-      ctx.globalAlpha = 1;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      G.ArtStyle.title(ctx,48,window.matchMedia('(orientation: portrait)').matches ? 158 : 23);
       if (window.matchMedia('(orientation: portrait)').matches) {
         this.syncPortraitTitle();
         ctx.restore();
         return;
       }
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = '#fffff6';
-      ctx.fillStyle = '#17375c';
-      ctx.font = '900 29px "Malgun Gothic", sans-serif';
-      const wish = '하루가 더 길면 좋겠어! 더 놀고 싶거든!';
-      ctx.strokeText(wish, 323, 388);
-      ctx.fillText(wish, 323, 388);
-      for (const { x, y, w, h, label, tone } of this.buttons()) {
-        const [top, base, edge, ink] = tone === 'sun' ? ['#fff285','#ffaf33','#a13e20','#68250d']
-          : tone === 'sea' ? ['#098a9a','#045574','#17375c','#ffffff']
-          : ['#ffffff','#fff2d4','#234769','#17375c'];
-        const paint = ctx.createLinearGradient(0, y, 0, y + h);
-        paint.addColorStop(0, top); paint.addColorStop(1, base);
-        ctx.fillStyle = edge;
-        G.Art.drawRoundedRect(ctx, x-3, y-3, w+6, h+12, h/2);
-        ctx.fill();
-        ctx.fillStyle = paint;
-        G.Art.drawRoundedRect(ctx, x, y, w, h, h/2);
-        ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#ffffffa8';
-        G.Art.drawRoundedRect(ctx, x+3, y+3, w-6, h-6, h/2-3);
-        ctx.stroke();
-        ctx.fillStyle = ink;
-        ctx.font = `900 ${tone === 'sun' ? 44 : h === 58 ? 27 : 34}px "Malgun Gothic", sans-serif`;
-        ctx.fillText(label, x+w/2, y+h/2+2);
+      ctx.fillStyle='#422644';
+      ctx.font='900 27px "Apple SD Gothic Neo",sans-serif';
+      ctx.fillText('하루가 더 길면 좋겠어! 더 놀고 싶거든!',256,392,454);
+      for(const {x,y,w,h,label,tone} of this.buttons()) {
+        const [fill,edge,stitch,text]=tone==='sea'?['#126476','#212945','#8ce5da','#fffced']:
+          tone==='sun'?['#ffbc40','#813827','#fff6b0','#512537']:['#fff9e9','#53384c','#d29967','#2e3251'];
+        const {box}=G.Book.pen(ctx);
+        box(x,y+5,w,h,h*.39,edge,edge,5);
+        box(x,y,w,h,h*.39,fill,edge,5);
+        ctx.setLineDash([6,7]);
+        box(x+7,y+7,w-14,h-14,h*.39-6,null,stitch,2.5);
+        ctx.setLineDash([]);
+        ctx.fillStyle=text;
+        const size=tone==='sun'?(w>300?46:36):h===62?27:32;
+        ctx.font='900 '+size+'px "Apple SD Gothic Neo",sans-serif';
+        ctx.fillText(label,x+w/2,y+h/2+2,w-25);
       }
       ctx.restore();
     }
@@ -259,9 +241,9 @@ window.DalsuGame = window.DalsuGame || {};
       const page = this.opening.page;
       const pages = [
         ['지아','엄마, 아직 자기 싫어!'],
-        ['지아','하루가 더 길면 좋겠어.'],
-        ['엄마','하롱이 책, 한 장 더 읽어 줄게.'],
-        ['엄마','책을 펼치니 하롱이 집이 나왔어!'],
+        ['지아','하루가 이만큼 길면 좋겠어!'],
+        ['엄마','그럼 하롱이 책, 한 장 더 읽자.'],
+        ['엄마','빨간 책갈피가 길이 됐네.'],
         ['지아','내가 왜 하롱이가 됐지?'],
         ['하롱이','모험 동굴로 가서 보물을 찾자!']
       ];
@@ -747,36 +729,16 @@ window.DalsuGame = window.DalsuGame || {};
     draw(ctx) {
       const t = this.time;
       if(this.opening) return G.Book.dream(ctx,this.opening.page,this.opening.age,t);
-      G.Book.valley(ctx, Math.max(0,Math.min(this.camX,VILLAGE_W-W)));
+      const painted=G.Book.valley(ctx, Math.max(0,Math.min(this.camX,VILLAGE_W-W)));
       G.Book.weather(ctx, this.weather, t, this.camX);
 
       // ---- SCROLLING VILLAGE WORLD ----
       ctx.save();
       ctx.translate(-this.camX, 0);
 
-      const lawn = ctx.createLinearGradient(0, 512, 0, 720);
-      lawn.addColorStop(0, '#bbdf56');
-      lawn.addColorStop(.6, '#80cc55');
-      lawn.addColorStop(1, '#258875');
-      ctx.fillStyle = lawn;
-      ctx.fillRect(-460,520,VILLAGE_W+920,200);
-      ctx.fillStyle = '#cc863f';
-      ctx.fillRect(-460,557,VILLAGE_W+920,104);
-      for (let row = 0; row < 3; row++) {
-        for (let i = -7; i < 34; i++) {
-          ctx.fillStyle = ['#ffe2a0','#ffe9ae','#ffda94','#ffd491'][(i * 7 + row + 52) % 4];
-          G.Art.drawRoundedRect(ctx, i * 78 + row % 2 * 39, 559 + row * 33, 77, 32, 9);
-          ctx.fill();
-        }
-      }
-      for (let i = 0; i < 105; i++) {
-        const x = i * 29 % VILLAGE_W;
-        const y = i % 3 ? 672 + i * 23 % 52 : 528 + i * 17 % 27;
-        ctx.fillStyle = '#21845888';
-        ctx.beginPath(); ctx.ellipse(x, y+4, 15, 6, -.2, 0, Math.PI*2); ctx.fill();
-        G.Art.drawStar(ctx, x, y, 6, 9, 5, ['#fff9dc','#ffc439','#ff9792'][i%3]);
-        ctx.fillStyle = '#f9a025';
-        ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+      if(!painted) {
+        ctx.fillStyle='#66ae67'; ctx.fillRect(-460,520,VILLAGE_W+920,200);
+        ctx.fillStyle='#ffe2a0'; ctx.fillRect(-460,557,VILLAGE_W+920,104);
       }
 
       const near = this.getNearbyLandmark();

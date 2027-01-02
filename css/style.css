@@ -3148,7 +3148,7 @@ html, body {
     top:-45px;
   }
   #app:is([data-scene="home"],[data-scene="village"]) {
-    background:radial-gradient(circle at 50% 10%, #70e0e9, #296984 44%, #162c50 90%);
+    background:#112847 url('../art/cloth.webp') center / cover no-repeat;
   }
 }
 @media (max-width:360px) {
@@ -3686,3 +3686,71 @@ body[data-pad-size=large] #app #touch-controls :is(.pad-cluster,.joystick-base) 
 }
 body[data-pad-size=large] #touch-controls .tbtn {width:36%;height:36%;}
 body[data-pad-size=large] #touch-controls :is(.touch-left,.touch-right) {padding:5px;}
+
+/* The quilt continues beyond the page on tall phones and wide displays. */
+#app, #app[data-scene="title"], #app[data-scene="ending"], #app:has(.bedtime),
+#ui-overlay:has(.dream-map) {
+  background:#112847 url('../art/cloth.webp') center / cover no-repeat;
+}
+#app.chapter-finale :is(#hud-top-left,#hud-top-right,#toast-box,#touch-controls,#control-hints) {
+  display:none;
+}
+.dream-map header b, #portrait-title p {
+  color:#fff4d6;
+  text-shadow:0 2px 2px #132039;
+}
+.map-worlds article { border-color:#733a38; box-shadow:0 4px #a05639; }
+.map-worlds article.here { background:#ffd369; box-shadow:0 0 0 3px #fff1aa,0 6px #ad4936; }
+.story-btn, #portrait-title button.title-sun {
+  color:#4e2a31; border-color:#6f3729; background:#ffbe46; box-shadow:0 4px #97411e;
+  outline:2px dashed #ffedab; outline-offset:-6px;
+}
+#portrait-title button.title-sea { background:#117078; border-color:#ffecba; }
+#portrait-title button { box-shadow:0 4px #54314a; }
+.ending-caption,.ending-controls b,#dream-skip { background:#1b2646eb; }
+.bedtime p,.dream-map footer,.star-album { background-color:#fff5de; }
+.bedtime p b { background:#aa304f; }
+#app:has(.bedtime) #stage-wrap, #app[data-scene="ending"] #stage-wrap,
+#app[data-scene="title"] #stage-wrap { box-shadow:0 0 0 3px #ebad50,0 15px 45px #0e101d80; }
+#app .ui-card:not(.compact-bottom) {
+  background-color:#fff8e9;
+  border-color:#fff5de;
+  box-shadow:0 0 0 3px #663743,0 6px #973c30,0 15px 46px #081e3944;
+}
+.ui-header { background:#ffedca; border-bottom:2px dashed #b66d44; }
+@media (orientation:portrait) {
+  #app[data-scene="title"] #portrait-title p { color:#fff6d6; }
+  #app:has(.bedtime), #app[data-scene="ending"], #app[data-scene="title"] { background-size:auto 100%; }
+}
+
+@media (max-aspect-ratio:3/4) and (min-height:630px) {
+  #app[data-scene="title"] #stage-wrap.square-cover {
+    aspect-ratio:1; width:min(94vw,48dvh); height:auto; border-radius:4%;
+  }
+  #app[data-scene="title"] #stage-wrap.square-cover #game-canvas { object-fit:fill; }
+  #app[data-scene="title"] #portrait-title { gap:clamp(6px,1.1dvh,12px); }
+  #app[data-scene="title"] #portrait-title p { margin:.4dvh 0; line-height:1.2; }
+}
+#album-read { color:#fff; background:#147278; }
+#ui-overlay:has(.read-along) { background:#112847 url('../art/cloth.webp') center / cover; }
+#app:has(.read-along) :is(#hud-top-left,#hud-top-right) { display:none; }
+.read-along {
+  display:flex; height:100%; width:100%; align-items:center; justify-content:center; flex-direction:column;
+  font:900 clamp(18px,min(4.6vw,5.6dvh),36px)/1.32 var(--font-main); text-align:center;
+  color:#fff9d8; gap:2dvh;
+}
+.read-along #album-close { position:absolute; top:max(8px,var(--safe-area-inset-top,0px)); right:max(10px,var(--safe-area-inset-right,0px)); z-index:1; }
+.read-along div { width: min(95vw,130dvh,1280px); }
+.read-along img { display:block; width:100%; aspect-ratio:16/9; border-radius:12px; box-shadow:0 0 0 3px #ffe49d; }
+.read-along p { margin:1.5dvh auto 0; word-break:keep-all; text-shadow:0 2px #162945; }
+.read-along footer { display:flex; gap:1.5em; align-items:center; }
+.read-along button { min-width:4em; }
+@media(orientation:landscape) {
+  .read-along div { width:min(94vw,113dvh,1280px); }
+  .read-along button { padding:.2em .6em; min-height:40px; font-size:1em; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .read-along img { animation:turn-leaf .24s ease-out; }
+  .act-3 footer { animation-delay:2.25s; }
+}
+@keyframes turn-leaf { from { opacity:.35; transform:translateX(12px); } }

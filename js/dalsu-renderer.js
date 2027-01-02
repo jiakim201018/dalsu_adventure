@@ -1755,6 +1755,15 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fill();
     ctx.stroke();
 
+    // Jia's original cave silhouette, cut from the same quilt as the book.
+    ctx.save(); ctx.clip(); ctx.translate(-134,-126);
+    G.Pages.page(ctx,'cloth',270,184);
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle='#ffc55e'; ctx.lineWidth=2; ctx.setLineDash([5,5]);
+    ctx.beginPath();ctx.arc(0,-10,69,Math.PI*.94,Math.PI*2.08);ctx.stroke();
+    ctx.restore();
+
     // Outer tunnel ring
     ctx.fillStyle = '#334155';
     ctx.beginPath();

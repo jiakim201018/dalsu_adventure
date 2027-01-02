@@ -406,6 +406,23 @@ window.DalsuGame = window.DalsuGame || {};
     /* ---- DRAWING HELPERS ---- */
     drawBackground(ctx, t) {
       const th = this.theme;
+      const morning=this.phase==='morning',dusk=this.phase==='prompt';
+      const painted=morning ? G.Pages.page(ctx,'valley') : th.world===4 ? G.Pages.page(ctx,'sunset') :
+        G.Art.drawScenery(ctx,['cave','mountain','ice'][th.world-1]);
+      if(painted){
+        if(!morning) {
+          const shade=ctx.createLinearGradient(0,0,0,H);
+          shade.addColorStop(0,dusk?'#43265e95':'#0d153ed9');
+          shade.addColorStop(.65,dusk?'#963a5038':'#23225265');
+          shade.addColorStop(1,'#26163751');
+          ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
+          for(let j=0;j<10;j++)
+            G.Pages.gleam(ctx,52+123*j,218+(j*91)%238,19,.54+.38*Math.sin(t*2+j));
+        }
+        G.Pages.stamp(ctx,'mat',215,472,890,203);
+        this.drawShelter(ctx,t);
+        return;
+      }
       const cols = this.phase === 'morning'
         ? th.skyMorning
         : this.phase === 'prompt'
@@ -578,36 +595,9 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.beginPath(); ctx.arc(-44, 0, 44, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.restore();
       } else {
-        // Cute Pastel A-Frame / Teepee Camp Tent on Right!
-        const tentCol = th.world === 1 ? '#a855f7' : th.world === 2 ? '#fb7185' : '#38bdf8';
-        const stripeCol = th.world === 1 ? '#f5d0fe' : th.world === 2 ? '#fef08a' : '#fef9c3';
-        ctx.save();
-        ctx.translate(935, 546);
-        // Cute festive camp fairy lights garland!
-        ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(-180, -145); ctx.quadraticCurveTo(0, -110, 180, -145); ctx.stroke();
-        for (let i = -3; i <= 3; i++) {
-          const lx = i * 48;
-          const ly = -126 - Math.abs(i) * 4;
-          const glow = 0.7 + Math.sin(t * 5 + i) * 0.3;
-          ctx.fillStyle = i % 2 === 0 ? `rgba(254, 240, 138, ${glow})` : `rgba(251, 113, 133, ${glow})`;
-          ctx.beginPath(); ctx.arc(lx, ly, 7, 0, Math.PI * 2); ctx.fill();
+        if(!G.Pages.stamp(ctx,'tent',767,292,312,282)){
+          G.Book.pen(ctx).path('M801 555 L932 350 L1064 555Z','#e18087');
         }
-        // Tent body
-        ctx.fillStyle = tentCol; ctx.strokeStyle = '#334155'; ctx.lineWidth = 4.5;
-        ctx.beginPath(); ctx.moveTo(-132, 0); ctx.lineTo(0, -172); ctx.lineTo(132, 0); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        // Decorative stripe band
-        ctx.fillStyle = stripeCol;
-        ctx.beginPath(); ctx.moveTo(-98, -42); ctx.lineTo(98, -42); ctx.lineTo(78, -68); ctx.lineTo(-78, -68); ctx.closePath();
-        ctx.fill();
-        // Cozy warm-lit tent opening
-        ctx.fillStyle = '#fef3c7'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.moveTo(-42, 0); ctx.lineTo(0, -96); ctx.lineTo(42, 0); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        ctx.restore();
-
-        // Parked Harong Car (World 2) or Moored Boat (World 4) on Left!
         if (th.world === 2 && G.WorldArt && G.WorldArt.drawDalsuCar) {
           ctx.save();
           ctx.translate(215, 558);

@@ -493,7 +493,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       if (this.finished) {
         this.finishTimer += dt;
-        if (this.finishTimer >= 1.55) {
+        if (this.finishTimer >= 2.35) {
           const st = this.stage;
           if (G.Data.GATEKEEPERS && G.Data.GATEKEEPERS[st.id]) {
             G.switchScene('gatekeeper', { stage: st, coinsEarned: this.coinsEarned, moment:this.moment });
@@ -2337,7 +2337,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       if (this.finished) {
         this.finishTimer += dt;
-        if (this.finishTimer >= 1.65) {
+        if (this.finishTimer >= 2.35) {
           const st = this.stage;
           if (G.Data.GATEKEEPERS && G.Data.GATEKEEPERS[st.id]) {
             G.switchScene('gatekeeper', { stage: st, coinsEarned: this.coinsEarned, moment:this.moment });
@@ -2650,6 +2650,8 @@ window.DalsuGame = window.DalsuGame || {};
       bg.addColorStop(0.5, isSunset ? '#0284c7' : '#38bdf8');
       bg.addColorStop(1, isSunset ? '#312e81' : '#0369a1');
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+      G.Art.drawScenery(ctx, 'ocean', -this.camX*.06, -this.camY*.05, W+80, H+53, isSunset ? .72 : 1);
 
       // ---- WORLD CAMERA SPACE ----
       ctx.save();

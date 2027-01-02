@@ -255,6 +255,7 @@
     const {oval,box,path,stroke} = pen(c, ink, 4.5);
     const home = id === 'home', clinic = id === 'hospital', store = id === 'shop';
     oval(0,2,167,20,'#32513b50',null);
+    if (G.Pages.facade(c,id,t,open,snow,count)) { c.restore(); return; }
     box(-140,-208,280,210,24,wall);
     box(-146,-27,292,32,14,trim);
     box(-152,-13,304,20,10,'#fff3cc');
@@ -289,8 +290,13 @@
     path('M-32 -11 L-17 -90 L19 -90 L33 -11Z','#fff5a5',null);
     c.save(); c.translate(-43,0); c.scale(1-.84*open,1);
     box(0,-134,86,134,25,home?'#6cded8':roof);
-    box(14,-118,58,50,16,'#e0faff',trim,3);
-    stroke('M23 -87 L39 -105 M36 -84 L52 -100','white',6);
+    if(home) {
+      for (const x of [16,32,48,64]) stroke('M'+x+' -112 v95','#328e93',2);
+      G.Art.drawHeart(c,43,-79,35,'#ee4a51');
+    } else {
+      box(14,-118,58,50,16,'#e0faff',trim,3);
+      stroke('M23 -87 L39 -105 M36 -84 L52 -100','white',6);
+    }
     oval(67,-42,8,8,'#ffdf66'); c.restore();
     box(-54,-5,108,14,7,'#ffe5b6');
     for(const side of [-1,1]){
@@ -326,6 +332,12 @@
 
   // The valley stays identical in every season. Only the sky objects move with the weather.
   function valley(c, camera) {
+    if (G.Pages.ready('valley')) {
+      c.save(); c.translate(-camera*.09,-34);
+      G.Pages.page(c,'valley',1360,765);
+      c.restore();
+      return true;
+    }
     c.save();
     const {oval, path, stroke} = pen(c);
     const sky = c.createLinearGradient(0, 0, 0, 370);
@@ -455,32 +467,14 @@
       for(let x=-120+j%2*120;x<1280;x+=240)box(x,y,240,50,5,'#ffdfaa','#eab477',2);
     }
     // Sunlit window, tied curtains, bedside lamp and wall clock.
-    box(25,105,179,185,22,'#fff9de');
-    box(36,118,157,155,14,'#90dfff');
-    oval(107,182,38,16,'#fff',null);
-    oval(100,171,19,13,'#fff',null);
-    path('M38 256 Q94 188 192 246 V271 H38Z','#7fca8a',null);
-    stroke('M116 122 V270 M37 208 H192','#fff7dc',9);
-    for (let k=0;k<2;k++) {
-      c.save(); c.translate(k?205:23,104); c.scale(k?-1:1,1);
-      path('M0 0 H55 Q60 60 21 104 L43 176 Q17 191 -4 177Z','#ff9595');
-      box(-3,99,30,15,6,'#ffda55'); c.restore();
-    }
-    box(10,90,209,18,8,'#bd7653');
+    if(!G.Pages.stamp(c,'window',12,85,213,206)) box(20,102,189,163,19,'#8ed6ee');
+    G.Pages.stamp(c,'stars',223,70,257,90);
     oval(553,163,48,48,'#f79186');
     oval(553,163,38,38,'#fffbea',null);
     stroke('M553 134 V163 L574 171');
     oval(553,163,6,6,'#fac555');
     // Shelves and tub of utensils.
-    box(679,106,223,149,18,'#c27e56');
-    box(690,116,201,125,14,'#ffe7bd');
-    for(let i=0;i<8;i++){
-      const x=704+i%4*47,y=i<4?135:196;
-      box(x,y,30,38,9,['#81dcdb','#f58b94','#a9a9fa'][i%3],ink,3);
-      box(x-2,y-4,34,11,4,'#fff',ink,3);
-      G.Art.drawHeart(c,x+15,y+23,7,'white');
-    }
-    box(680,173,222,13,4,'#f8b570');
+    if(!G.Pages.stamp(c,'medicine',680,81,219,189)) box(686,103,206,152,18,'#bf8051');
     box(952,111,297,74,15,'#64cabc');
     for(let k=0;k<3;k++) {
       box(960+k*96,117,91,62,10,'#fffbe6',ink,3);
@@ -513,10 +507,10 @@
     box(145,281,46,151,22,'#ffb479');
     box(171,342,381,70,28,'#fff6eb');
     path('M176 337 Q161 279 214 289 Q291 291 297 341 Q247 358 176 337Z','white');
-    box(266,353,285,66,19,'#ff91a1');
+    box(266,353,285,66,19,'#28375e');
     for(let i=0;i<5;i++) {
-      box(279+52*i,359,48,50,9,i%2?'#ffd2d1':'#ffb2b3',null);
-      G.Art.drawStar(c,303+52*i,383,5,14,7,'#fff2ad','#c65869');
+      box(279+52*i,359,48,50,9,i%2?'#455487':'#32436e',null);
+      G.Art.drawStar(c,303+52*i,383,5,15,8,'#ffdf6b','#ffae31');
     }
     box(144,412,434,27,10,'#fff6d7');
     box(537,323,42,110,20,'#ffb479');
@@ -783,6 +777,7 @@
   }
 
   function dream(c,page,age,time){
+    if (G.Pages.dream(c,page,age,time)) return;
     if (page<4||page===6) return bedroom(c,page,age,time);
     c.save();
     c.fillStyle='#ffde8e'; c.fillRect(0,0,1280,720);

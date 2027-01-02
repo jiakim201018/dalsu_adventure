@@ -392,6 +392,15 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.restore();
     }
 
+    if(G.Pages.ready('keepsakes')){
+      const opened=openP>.42;
+      const h=opened?178:148;
+      G.Pages.stamp(ctx,opened?'opened':'chest',-88,40-h,176,h);
+      if(opened) G.Pages.gleam(ctx,25,-68,39,.67+.3*Math.sin(time*3));
+      ctx.restore();
+      return;
+    }
+
     // Back open lid!
     const lidH = 54 * (1 - openP * 0.45);
     ctx.fillStyle = '#92400e';

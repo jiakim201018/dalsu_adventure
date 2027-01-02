@@ -3,7 +3,7 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '4.9';
+  const APP_VERSION = '5.0';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
   const DEFAULT_SLOT_NAMES = ['하롱이 1', '하롱이 2', '하롱이 3'];
@@ -313,7 +313,7 @@ window.DalsuGame = window.DalsuGame || {};
       { id: 'golden_tree', name: '황금 별빛 소원나무', emoji: '🌟', price: 620, desc: '황금 잎사귀와 소원 별이 주렁주렁 열리는 전설의 나무!' }
     ],
     light: [
-      { id: 'fairy_basic', name: '따뜻한 기본 알전구', emoji: '💡', price: 0, desc: '천장에 아늑하게 걸려있는 반짝 알전구 조명이에요!' },
+      { id: 'fairy_basic', name: '포근한 별 전구', emoji: '💡', price: 0, desc: '이불 속 별빛을 걸어 봐!' },
       { id: 'heart_garland', name: '핑크 하트 가랜드 조명', emoji: '🩷', price: 95, desc: '사랑스러운 핑크 하트 전구가 반짝반짝 빛나는 가랜드!' },
       { id: 'rainbow_flags', name: '무지개 파티 깃발', emoji: '🎏', price: 130, desc: '매일매일이 생일 파티처럼 신나는 무지개 천장 깃발!' },
       { id: 'star_pendant', name: '반짝 별빛 드롭 조명', emoji: '⭐', price: 145, desc: '금빛 별 모양 조명이 방 안을 환하게 밝혀줘요!' },

@@ -158,6 +158,8 @@ window.DalsuGame = window.DalsuGame || {};
       const cv=c.canvas;
       const height=Math.max(300,Math.round(380*cv.clientHeight/Math.max(1,cv.clientWidth)));
       if (cv.height!==height) cv.height=height;
+      const page=G.Pages.memory(i+1,{});
+      if(G.Pages.page(c,page,380,height,[.41,.56,.5,.44][i])) return;
       c.save();
       const {path,oval,stroke} = G.Book.pen(c,'#313553',5);
       c.fillStyle=['#403e89','#9cdefe','#6e8ed6','#8becff'][i];
@@ -255,8 +257,7 @@ window.DalsuGame = window.DalsuGame || {};
    *   Act 4: Full-Screen "앗!!" Rainbow Card Discovery + Visual 3-Slot Hint Board!
    *   Act 5: (3rd Completion / Legend Replay) Radiant Personalized Legend Card Descending from the Sky!
    * ===================================================================== */
-  const sunset = new Image();
-  sunset.src = 'art/sunset.webp';
+
 
   const EndingScene = {
     time: 0,
@@ -309,7 +310,7 @@ window.DalsuGame = window.DalsuGame || {};
       if (this.act === 2) {
         const letters = [
           [
-            ['하루가 더 길면 좋겠다고 했지?', '네 모험책을 한 장 더 읽고 싶구나.'],
+            ['하루가 더 길면 좋겠다고 했지?', '너랑 놀 때면 우리도 그래.'],
             ['엄마 아빠의 보물은 바로 너야.', '눈을 떠도 꼭 안아 줄게.']
           ],
           [
@@ -419,7 +420,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.Audio.sfx.endingFanfare();
         G.Input.vibrate(260, 0.4, 0.5);
         this.confetti = [];
-      } else if (this.act === 3 && this.actTimer > 1.6) {
+      } else if (this.act === 3 && this.actTimer > (G.ArtStyle.still()?1.6:2.65)) {
         // Trigger Full-Screen "앗!!" Rainbow Card Discovery Cutscene!
         this.act = 4;
         this.actTimer = 0;
@@ -492,25 +493,9 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     drawAct4RainbowCard(ctx, t) {
-      // Dramatic Cosmic-Sunset "앗!!" Full-Screen Rainbow Card Discovery Scene!
-      const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#1e1b4b');
-      bg.addColorStop(0.45, '#4c1d95');
-      bg.addColorStop(1, '#be185d');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-
-      // Spinning Rainbow Spotlight Rays!
-      ctx.save();
-      ctx.translate(W / 2, 340);
-      ctx.rotate(t * 0.45);
-      const rayCols = ['rgba(254,240,138,0.12)', 'rgba(244,114,182,0.12)', 'rgba(56,189,248,0.12)'];
-      for (let i = 0; i < 15; i++) {
-        ctx.rotate((Math.PI * 2) / 15);
-        ctx.fillStyle = rayCols[i % rayCols.length];
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-42, -850); ctx.lineTo(42, -850); ctx.closePath(); ctx.fill();
-      }
-      ctx.restore();
+      ctx.fillStyle='#231f47'; ctx.fillRect(0,0,W,H);
+      G.Pages.page(ctx,'cloth');
+      G.Pages.stamp(ctx,'stars',377,30,526,139);
 
       // Open glowing chest & shocked-excited Harong on bottom-left!
       G.WorldArt.drawTreasureChest(ctx, 180, 560, 1, t, 0.78);
@@ -572,6 +557,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
 
+      G.Pages.page(ctx,'cloth');
       // Twinkling heavenly starfield
       for (let i = 0; i < 36; i++) {
         const sx = (i * 179 + 45) % W;
@@ -618,8 +604,7 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     drawIsland(ctx, t) {
-      if (sunset.naturalWidth) ctx.drawImage(sunset, 0, 0, W, H);
-      else G.Art.drawScenery(ctx, 'ocean');
+      if (!G.Pages.page(ctx,'sunset')) G.Art.drawScenery(ctx,'ocean');
       if (this.act < 2) {
         const p = this.act === 0 ? 0 : Math.min(1, this.actTimer / .7);
         G.WorldArt.drawTreasureChest(ctx, 738, 494, p, t, 1.56);
@@ -639,7 +624,14 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
       if (this.act === 3) {
-        G.WorldArt.drawHug(ctx,640,582,this.actTimer,3.15);
+        const fade=G.ArtStyle.still()?1:Math.min(1,Math.max(0,(this.actTimer-1.85)/.62));
+        if(fade<1 || !G.Pages.ready('embrace')) G.WorldArt.drawHug(ctx,640,582,this.actTimer,3.15);
+        if(fade>0) {
+          ctx.save(); ctx.globalAlpha=fade;
+          G.Pages.page(ctx,'embrace');
+          G.Pages.gleam(ctx,640,584,33,.56+.3*Math.sin(G.ArtStyle.still()?0:t*2));
+          ctx.restore();
+        }
       }
       // Light motes drift around the illustration without obscuring the faces.
       for (let i = 0; i < 32; i++) {
@@ -655,7 +647,16 @@ window.DalsuGame = window.DalsuGame || {};
 
     draw(ctx) {
       const t = this.time;
-      if (this.act === 6) G.Book.dream(ctx,6,this.actTimer,t);
+      if (this.act === 6) {
+        // Resolve the last hug on the island into the matching embrace at dawn.
+        G.Book.dream(ctx,6,this.actTimer,t);
+        if(!G.ArtStyle.still() && this.actTimer<1.1) {
+          ctx.save();
+          ctx.globalAlpha=Math.min(1,(1.1-this.actTimer)/.52);
+          G.Pages.page(ctx,'embrace');
+          ctx.restore();
+        }
+      }
       else if (this.act === 4) this.drawAct4RainbowCard(ctx, t);
       else if (this.act === 5) this.drawAct5LegendCardDescent(ctx, t);
       else this.drawIsland(ctx, t);

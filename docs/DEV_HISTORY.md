@@ -1,6 +1,6 @@
-# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.9`)
+# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v5.0`)
 
-> Complete milestone log (`1563be8` → `v4.9`).
+> Complete milestone log (`1563be8` → `v5.0`).
 > Includes **design rationale** and **root causes of solved bugs** so future AI sessions never undo hard-won fixes.
 
 ---
@@ -146,3 +146,11 @@
 - Limited server paths and isolated optional development features. Offline updates wait for complete assets and existing tabs.
 - Android uses Web Audio directly. A duckable audio focus request leaves active input intact. Home, pause and an actual loss of focus still clear pressed actions.
 - Added the Capacitor Android shell, app state and back handling, document export, package checks and test-only device automation. See [Android development](ANDROID.md).
+
+## Phase 13 — Jia’s red ribbon (v5.0, 2027-01-02)
+
+- Connected the wish for a longer day, the transformation, the four worlds and the family’s letter with the sun, moon, stitched quilt and red scarf. Composed a separate square cover for tall screens. Render earned ribbons from save data so the cover cannot promise unearned progress.
+- Reworked the valley, four fields, facades, interiors and keepsakes around the same story. Retained Harong’s playable silhouette and equipment, the cave entrance, weather, interactions and collision geometry.
+- Let each chapter end on its own illustration with the HUD hidden. Separate ordinary crossings from optional stunt, snow blossom and whale reunion memories. The family embrace and morning scene echo the opening bedroom.
+- Added a read-along in the existing album. It selects unlocked pages directly from the current slot so rereading cannot grant rewards. Save schema 2 is unchanged.
+- Replaced pixel inspection in the interior preview after it failed in the offline file build. Added offline tests for image decoding, page order, button bounds, progress and controls across six sizes.

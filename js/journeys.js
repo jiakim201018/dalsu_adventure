@@ -128,6 +128,9 @@
     ground.addColorStop(0,sky?'#6160ac':'#546589');
     ground.addColorStop(1,sky?'#8b64ac':'#3c4869');
     c.fillStyle=ground; c.fillRect(0,242,1280,408);
+    c.save(); c.translate(0,231); c.globalAlpha=.53;
+    G.Pages.page(c,'cloth',1280,432);
+    c.restore();
     for(const y of [220,663]) {
       c.fillStyle='#387667'; c.fillRect(0,y,1280,23);
       for(let x=-(s.distance%174);x<1280;x+=174){
@@ -230,7 +233,7 @@
     c.restore();
   }
 
-  const colors=['#c4a0ff','#ff9d82','#80f5e5','#6dcaff'];
+  const colors=['#ff7768','#ffbd46','#65d8bd','#bd99fa'];
   const lit=i=>G.Data.isWorldCleared(G.state,i);
   const discovered=i=>lit(i)||G.state.adventure.clearedStages.includes(i+'-1');
   // The book Mom opens at bedtime. A ribbon marks each finished chapter.
@@ -257,20 +260,32 @@
     path('M87 -254 Q66 -218 104 -218 C79 -185 39 -227 71 -250 Q78 -254 87 -254Z','#8791ff','#504086',4);
     oval(106,-242,5,5,'#e99a3a',null);
     G.Art.drawHeart(c,0,-171,18+Math.cos(t*3)*1.6,'#fa456d');
+    ribbons(c,t,count,0,-190);
+  }
+
+  function ribbons(c,t,count,x,y,scale=1) {
     for(let i=0;i<4;i++) {
       if(count == null ? !lit(i+1) : i>=count) continue;
-      c.save(); c.translate([-112,-58,58,112][i],-190);
+      c.save(); c.translate(x+[-112,-58,58,112][i]*scale,y);
       c.rotate(.06*Math.sin(t*2+i));
-      path('M-13 0 H13 V48 L0 38 L-13 48Z',colors[i],ink,3.5);
-      stroke('M-9 4 H9','#ffffffa0',2);
-      const marks=['M0 9 L8 19 0 29 -8 19Z M-7 19 H7','M-6 25 Q-12 19 -6 17 Q-4 7 4 16 Q12 15 8 25Z','M0 10 V28 M-8 14 L8 24 M-8 24 L8 14','M-9 16 Q-5 11 0 16 T9 16 M-9 24 Q-5 19 0 24 T9 24'];
-      stroke(marks[i],ink,2.5);
+      bookmark(c,i,scale);
       c.restore();
     }
   }
 
+  function bookmark(c,i,scale=1) {
+    c.save(); c.scale(scale,scale);
+    const {path,stroke}=G.Book.pen(c);
+    path('M-13 0 H13 V48 L0 38 L-13 48Z',colors[i],ink,3.5);
+    stroke('M-9 4 H9','#ffffffa0',2);
+    const marks=['M0 9 L8 19 0 29 -8 19Z M-7 19 H7','M-6 25 Q-12 19 -6 17 Q-4 7 4 16 Q12 15 8 25Z','M0 10 V28 M-8 14 L8 24 M-8 24 L8 14','M-9 16 Q-5 11 0 16 T9 16 M-9 24 Q-5 19 0 24 T9 24'];
+    stroke(marks[i],ink,2.5);
+    c.restore();
+  }
+
   // A moving book cover set in the same street where the first page opens.
   function cover(c,t) {
+    if (G.Pages.cover(c,t)) return true;
     const {path,stroke,oval,box}=G.Book.pen(c);
     G.Book.valley(c,60);
     c.save(); c.globalAlpha=.68;
@@ -523,12 +538,13 @@
 
   const chapters=['동굴','산길','얼음','바다'];
   function caption(i,m) {
-    return ['어두워도 한 발 더!',
-      m.stunt?'토리와 무지개 묘기!':'토리와 달렸어!',
-      m.aurora?'하늘에 눈꽃이 활짝!':'눈꽃 위를 날았어!',
-      m.reunion?'아기 고래가 엄마 품에!':'큰 파도를 넘었어!'][i-1];
+    return ['깜깜한 곳에 별 하나!',
+      m.stunt?'토리야, 우린 하늘을 달려!':'토리야, 같이 가자!',
+      m.aurora?'하늘에 눈꽃이 활짝!':'달님보다 높이, 슝!',
+      m.reunion?'아기 고래도 엄마 품에 쏙!':'종이배야, 집이 어디니?'][i-1];
   }
   function photo(c,i,m) {
+    if (G.Pages.page(c,G.Pages.memory(i,m),640,300)) return;
     const t=1.25;
     c.save();
     c.beginPath(); c.rect(0,0,640,300); c.clip();
@@ -561,19 +577,27 @@
   }
   // Stage completion saves the memories with the regular reward transaction.
   function finish(s) {
+    document.getElementById('app').classList.add('chapter-finale');
+    G.UI.setFocusMode(true);
     s.moment={stunt:!!s.road?.tricks,aurora:!!s.skies?.some(a=>a.count>=3),reunion:s.whales?.phase===2};
   }
   function snapshot(c,s) {
-    const i=s.stage.world;
+    const i=s.stage.world, m=s.moment || {};
+    const age=s.portalTransition || s.finishTimer;
+    const p=G.ArtStyle.still()?1:clamp(age*4,0,1);
     c.save();
-    c.fillStyle='rgba(30,22,58,.4)'; c.fillRect(0,0,1280,720);
-    c.translate(640,362);
-    const p=clamp(s.finishTimer*4,0,1);
-    c.rotate(-.045); c.scale(.78+.22*p,.78+.22*p);
-    G.Book.pen(c).box(-343,-211,686,422,24,'#fff9de',ink,6);
-    c.save(); c.translate(-320,-189); photo(c,i,s.moment); c.restore();
-    c.textAlign='center'; c.textBaseline='middle'; c.fillStyle=ink;
-    c.font='900 44px sans-serif'; c.fillText(caption(i,s.moment),0,160);
+    c.globalAlpha=p;
+    if(!G.Pages.page(c,G.Pages.memory(i,m))) {
+      c.scale(2,2); photo(c,i,m); c.scale(.5,.5);
+    }
+    const line=caption(i,m);
+    c.font='900 43px sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+    const r=c.measureText(line).width/2+52;
+    const {box}=G.Book.pen(c);
+    box(640-r,607,r*2,86,36,'#fff6de',ink,5);
+    c.setLineDash([6,8]);
+    box(649-r,616,r*2-18,68,29,null,'#c67341',2);
+    c.fillStyle=ink; c.fillText(line,640,653);
     c.restore();
   }
   const currentPhoto=()=>G.state.memories.pinned||[4,3,2,1].find(discovered);
@@ -596,7 +620,47 @@
     c.restore();
   }
 
+  // Re-read only this slot's unlocked pages. Deliberately bypass scene
+  // enter/exit and reward logic, including the end-of-loop payout.
+  function readAlong(home,index=0) {
+    const memories=G.state.memories;
+    const pages=[
+      ['bed','엄마, 아직 자기 싫어!'],
+      ['wish','하루를 이만큼 늘리고 싶어!'],
+      ['sleep','엄마가 책을 한 장 더 넘겼어.'],
+      ['portal','빨간 책갈피가 길이 됐어!'],
+      ['hello','어? 내가 하롱이가 됐잖아!']
+    ];
+    const lines=[
+      '깜깜한 동굴에서 별 하나를 찾았어.',
+      memories.stunt?'토리랑 무지개를 훌쩍 넘었지.':'토리랑 이불 언덕을 달렸어.',
+      memories.aurora?'별빛을 따라가니 눈꽃이 활짝!':'썰매를 타고 달님에게 손을 흔들었어.',
+      memories.reunion?'아기 고래가 엄마 품에 쏙!':'종이배를 따라 파도를 넘었어.'
+    ];
+    for(let i=1;i<=4;i++) if(discovered(i)) pages.push([G.Pages.memory(i,memories),lines[i-1]]);
+    if(G.state.adventure.endingSeen) pages.push(
+      ['sunset','보물 상자에 편지가 있었어.'],
+      ['embrace','“우리 보물은 바로 너야.”'],
+      ['dawn','엄마, 오늘 밤에도 한 장 더!']
+    );
+    home.reading=index;
+    const [key,line]=pages[index],last=index===pages.length-1;
+    G.UI.showOverlay(`<section class="read-along" aria-label="지아의 모험책">
+      <button id="album-close" class="story-btn">닫기</button>
+      <div><img src="${G.Pages.source(key)}" alt="${line}"><p aria-live="polite">${line}</p></div>
+      <footer><button class="story-btn" id="book-prev" ${index?'':'disabled'}>이전</button>
+        <span>${index+1} / ${pages.length}</span>
+        <button class="story-btn" id="book-next">${last?'책 덮기':'다음 ▶'}</button></footer>
+    </section>`);
+    const turn=n=>{ G.Audio.sfx.uiMove(); readAlong(home,n); };
+    const close=()=>album(home,home.albumWorld);
+    document.getElementById('album-close').onclick=close;
+    document.getElementById('book-next').onclick=last?close:()=>turn(index+1);
+    document.getElementById('book-prev').onclick=()=>turn(index-1);
+  }
+
   function album(home,i=currentPhoto()||1) {
+    home.reading=null;
     home.albumWorld=i;
     home.walkTarget=home.targetAction=null;
     G.UI.setFocusMode(true);
@@ -604,16 +668,17 @@
     const ready=discovered(i), m=G.state.memories;
     const count=chapters.filter((_,j)=>lit(j+1)).length;
     const next=G.state.adventure.highestUnlocked;
-    const intro=count===4?'지아야, 내일도 함께 놀자!':'하롱이의 모험책  '+count+' / 4';
+    const intro='모험책 '+count+' / 4';
     const goal=i*2-2>next?'먼저 '+chapters[Math.floor(next/2)]+'으로 가자!':'수문장이 책갈피를 준대!';
     G.UI.showOverlay(`<section class="star-album">
-      <header><strong>${intro}</strong><button id="album-close">닫기</button></header>
+      <header><strong>${intro}</strong><button id="album-read">📖 쭉 읽기</button><button id="album-close">닫기</button></header>
       <canvas width="640" height="300" id="album-photo" aria-label="${chapters[i-1]} 사진"></canvas>
       <div class="album-choices">${chapters.map((chapter,j)=>`<button data-page="${j+1}" aria-pressed="${j+1===i}">${lit(j+1)?'<i class="chapter-mark" style="background:'+colors[j]+'"></i>':''}${chapter}</button>`).join('')}</div>
       <div class="album-caption">${ready?caption(i,m):goal}</div>
       <div class="album-actions">${ready?'<button id="album-pin">집에 걸기</button>':''}
         <button id="album-go">${ready&&!lit(i)?'책갈피 받기':'모험 가기'}</button></div>
     </section>`);
+    document.getElementById('album-read').onclick=()=>readAlong(home);
     const c=document.getElementById('album-photo').getContext('2d');
     if(ready) photo(c,i,m);
     else {
@@ -633,5 +698,5 @@
     document.getElementById('album-go').onclick=()=>G.switchScene('worldmap',{focusIndex:Math.min(next,i*2-(ready?1:2))});
   }
 
-  G.Trips={ whale,snowBloom,frame,album,finish,snapshot,snowSky,glide,drawFlight,wing,rescue,sail,drawSea,storyRoof,cover,prepareRoad,launch,updateRoad,drawRoad,drive };
+  G.Trips={ whale,snowBloom,frame,album,readAlong,finish,snapshot,snowSky,glide,drawFlight,wing,rescue,sail,drawSea,bookmark,storyRoof,ribbons,cover,prepareRoad,launch,updateRoad,drawRoad,drive };
 })(window.DalsuGame);
