@@ -509,31 +509,6 @@ html, body {
   border-color: #b45309;
 }
 
-.fs-exit-hud-btn {
-  height: 38px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 2.5px solid #047857;
-  background: linear-gradient(180deg, #d1fae5 0%, #6ee7b7 100%);
-  color: #064e3b;
-  font-family: var(--font-main);
-  font-size: 13.5px;
-  font-weight: 900;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  box-shadow: 0 3px 0 rgba(4, 120, 87, 0.28);
-  transition: transform 0.1s ease;
-  touch-action: manipulation;
-  white-space: nowrap;
-  forced-color-adjust: none;
-}
-
-.fs-exit-hud-btn:active {
-  transform: translateY(2px);
-}
-
 .map-hud-btn {
   height: 38px;
   padding: 0 13px;

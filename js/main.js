@@ -476,11 +476,6 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   function syncFullscreenUI() {
-    const exitBtn = document.getElementById('btn-fs-exit');
-    if (exitBtn) {
-      // Only show the quick corner Exit button when DOM fullscreen is actively on!
-      exitBtn.classList.toggle('hidden', !isDomFullscreen());
-    }
     if (settingsModalOpen) {
       openSettingsModal();
     }
@@ -824,7 +819,7 @@ window.DalsuGame = window.DalsuGame || {};
 
     const finishEnter = () => {
       syncFullscreenUI();
-      toast('⛶ 화면 최대화 완료! 위쪽 [↙️] 또는 설정에서 언제든 원래대로 돌아갈 수 있어요! ✨', 3400);
+      toast('⛶ 화면 최대화 완료! 시원하게 즐겨보세요! (⚙️ 설정에서 언제든 원래 화면으로!) ✨', 3200);
     };
     try {
       if (el.requestFullscreen) {
@@ -1407,7 +1402,6 @@ window.DalsuGame = window.DalsuGame || {};
     const soundBtn = document.getElementById('btn-sound');
     const padBtn = document.getElementById('btn-pad-test');
     const touchBtn = document.getElementById('btn-touch-toggle');
-    const fsExitBtn = document.getElementById('btn-fs-exit');
     const touchEl = document.getElementById('touch-controls');
 
     bindHudTap(mapBtn, () => {
@@ -1468,15 +1462,6 @@ window.DalsuGame = window.DalsuGame || {};
         syncHudVisibility(currentSceneName);
         toast(touchControlsPref ? '📱 화면 버튼 켜짐!' : '📱 화면 버튼 숨김!');
       };
-    }
-
-    if (fsExitBtn) {
-      fsExitBtn.onclick = () => {
-        G.Audio.unlock();
-        G.Audio.sfx.uiBack();
-        toggleFullscreen();
-      };
-      syncFullscreenUI();
     }
   }
 
