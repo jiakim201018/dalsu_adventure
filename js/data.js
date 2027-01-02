@@ -3,16 +3,16 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '4.1';
+  const APP_VERSION = '4.2';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
-  const DEFAULT_SLOT_NAMES = ['달수 1', '달수 2', '달수 3'];
+  const DEFAULT_SLOT_NAMES = ['하롱이 1', '하롱이 2', '하롱이 3'];
   let onSaveListener = null;
   let lanSyncAvailable = null;
   let migratedPreV1Notice = false;
 
   const OUTFITS = [
-    { id: 'none', name: '기본 달수 (옷 없음)', emoji: '👼', price: 0, desc: '처음 모습 그대로의 귀여운 날개 달수!' },
+    { id: 'none', name: '기본 하롱이 (옷 없음)', emoji: '👼', price: 0, desc: '처음 모습 그대로의 귀여운 날개 하롱이!' },
     { id: 'berry_overalls', name: '딸기 멜빵바지', emoji: '🍓', price: 60, desc: '빨간 딸기 주머니가 달린 발랄한 멜빵바지!' },
     { id: 'rainbow_hoodie', name: '무지개 구름 후드', emoji: '🌈', price: 90, desc: '포근한 파스텔 무지개 후드티!' },
     { id: 'bunny_hoodie', name: '핑크 토끼 후드티', emoji: '🐰', price: 110, desc: '쫑긋 귀여운 토끼 귀와 방울이 달린 폭신 후드티!' },
@@ -37,7 +37,7 @@ window.DalsuGame = window.DalsuGame || {};
   ];
 
   const WINGS = [
-    { id: 'angel', name: '기본 천사 날개', emoji: '🪽', price: 0, desc: '폭신폭신 하얀 달수의 천사 날개!' },
+    { id: 'angel', name: '기본 천사 날개', emoji: '🪽', price: 0, desc: '폭신폭신 하얀 하롱이의 천사 날개!' },
     { id: 'pink_heart', name: '핑크 하트 날개', emoji: '🩷', price: 85, desc: '사랑스러운 핑크빛 하트 모양 날개!' },
     { id: 'cloud_wings', name: '몽실 구름 날개', emoji: '☁️', price: 115, desc: '하늘 솜사탕처럼 포근하고 폭신한 구름 날개!' },
     { id: 'butterfly', name: '무지개 나비 날개', emoji: '🦋', price: 145, desc: '알록달록 반짝이는 예쁜 나비 날개!' },
@@ -61,7 +61,7 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'ribbon', name: '왕리본 머리띠', emoji: '🎀', price: 55, desc: '귀여운 핑크 왕리본이 톡!' },
     { id: 'flower_crown', name: '봄꽃 화관', emoji: '💐', price: 80, desc: '알록달록 데이지와 장미가 피어난 화사한 꽃 화관!' },
     { id: 'cat_ears', name: '야옹 고양이 귀', emoji: '🐾', price: 95, desc: '쫑긋! 귀여운 핑크 고양이 귀 머리띠!' },
-    { id: 'phone', name: '반짝 스마트폰', emoji: '📱', price: 110, desc: '달수가 손에 들고 찰칵! 하트를 띄워요!' },
+    { id: 'phone', name: '반짝 스마트폰', emoji: '📱', price: 110, desc: '하롱이가 손에 들고 찰칵! 하트를 띄워요!' },
     { id: 'star_sunglasses', name: '별모양 선글라스', emoji: '🕶️', price: 125, desc: '반짝 노란 별 모양으로 멋쟁이가 되는 선글라스!' },
     { id: 'heart_bag', name: '하트 크로스백', emoji: '👜', price: 135, desc: '외출할 때 딱 좋은 사랑스러운 하트 가방!' },
     { id: 'plush_backpack', name: '곰돌이 미니 백팩', emoji: '🎒', price: 160, desc: '귀여운 아기 곰돌이가 얼굴을 쏙 내미는 미니 가방!' },
@@ -140,14 +140,14 @@ window.DalsuGame = window.DalsuGame || {};
       level: 5,
       requiredWorld: 4,
       requiredLabel: '바다(4-2) 클리어 필요',
-      name: '달수 박사의 대백과 (MAX Lv.5)',
+      name: '하롱이 박사의 대백과 (MAX Lv.5)',
       emoji: '📚',
       price: 400,
       energyBonus: 7,
-      superTitle: '👑 하이퍼 달수 박사 MAX',
+      superTitle: '👑 하이퍼 하롱이 박사 MAX',
       smartReward: '👑 무지개 번개 폭풍 & 슈퍼 레이저!',
       desc: '최대 에너지 +7 (총 40)! [바다 테마 클리어 해금] 무지개 번개 폭풍 & 슈퍼 레이저!',
-      ahaLine: '최종 진화 MAX!! 무적의 하이퍼 달수 박사 완성!! 👑⚡'
+      ahaLine: '최종 진화 MAX!! 무적의 하이퍼 하롱이 박사 완성!! 👑⚡'
     }
   ];
 
@@ -183,7 +183,7 @@ window.DalsuGame = window.DalsuGame || {};
   const TREATMENTS = [
     {
       id: 'disinfect',
-      name: '소독 & 거즈 처치제',
+      name: '소독하기',
       emoji: '🩹',
       price: 15,
       heal: 5,
@@ -193,7 +193,7 @@ window.DalsuGame = window.DalsuGame || {};
     },
     {
       id: 'snack',
-      name: '스낵 & 주스·물',
+      name: '과자와 주스',
       emoji: '🧃',
       price: 20,
       heal: 6,
@@ -203,7 +203,7 @@ window.DalsuGame = window.DalsuGame || {};
     },
     {
       id: 'meal',
-      name: '간호방 냄비·후라이팬 요리',
+      name: '따뜻한 요리',
       emoji: '🍳',
       price: 35,
       heal: 10,
@@ -213,7 +213,7 @@ window.DalsuGame = window.DalsuGame || {};
     },
     {
       id: 'iv',
-      name: '주사 & 수액 치료',
+      name: '주사 맞기',
       emoji: '💉',
       price: 45,
       heal: 14,
@@ -223,7 +223,7 @@ window.DalsuGame = window.DalsuGame || {};
     },
     {
       id: 'laser',
-      name: '슈퍼 레이저 치료',
+      name: '레이저 치료',
       emoji: '⚡',
       price: 65,
       heal: 999,
@@ -264,7 +264,7 @@ window.DalsuGame = window.DalsuGame || {};
       { id: 'flower_lawn', name: '반짝 꽃잔디 테라스 바닥', emoji: '🌼', price: 320, desc: '예쁜 데이지 꽃이 핀 보송보송 정원 잔디 바닥!' }
     ],
     bed: [
-      { id: 'simple_bed', name: '포근 기본 침대', emoji: '🛏️', price: 0, desc: '깔끔하고 아늑한 달수의 첫 침대예요!' },
+      { id: 'simple_bed', name: '포근 기본 침대', emoji: '🛏️', price: 0, desc: '깔끔하고 아늑한 하롱이의 첫 침대예요!' },
       { id: 'berry_bed', name: '딸기 케이크 침대', emoji: '🍓', price: 120, desc: '달콤한 생크림과 빨간 딸기가 장식된 귀여운 침대!' },
       { id: 'cloud_bed', name: '하늘 구름 침대', emoji: '☁️', price: 165, desc: '폭신한 구름 쿠션에 쏙 파묻히는 꿈의 침대!' },
       { id: 'cat_sofa_bed', name: '아기 고양이 침대', emoji: '🐱', price: 220, desc: '귀여운 고양이 귀 머리판이 달린 노랑 포근 침대!' },
@@ -286,7 +286,7 @@ window.DalsuGame = window.DalsuGame || {};
       { id: 'none', name: '가구 비워두기', emoji: '✨', price: 0, desc: '넓고 깔끔하게 비워둔 공간!' },
       { id: 'berry_table', name: '딸기 티타임 테이블', emoji: '🍰', price: 100, desc: '달콤한 케이크와 주스가 놓인 아기자기한 테이블!' },
       { id: 'pink_vanity', name: '반짝 핑크 화장대', emoji: '🪞', price: 150, desc: '하트 거울과 리본이 달린 공주님 화장대!' },
-      { id: 'mini_bookshelf', name: '달수의 미니 책장', emoji: '📚', price: 175, desc: '알록달록 동화책과 박사책이 가득 꽂힌 책장!' },
+      { id: 'mini_bookshelf', name: '하롱이의 미니 책장', emoji: '📚', price: 175, desc: '알록달록 동화책과 박사책이 가득 꽂힌 책장!' },
       { id: 'cozy_beanbag', name: '푹신 곰돌이 소파', emoji: '🐻', price: 190, desc: '폭신폭신 몸이 쏙 안기는 커다란 곰돌이 쿠션 소파!' },
       { id: 'aroma_table', name: '향기 캔들 티테이블', emoji: '🕯️', price: 240, desc: '은은한 꽃 향기 캔들과 다과가 놓인 포근한 테이블!' },
       { id: 'game_tv', name: '반짝 게임기 TV', emoji: '🎮', price: 260, desc: '집에서도 신나게 게임을 즐길 수 있는 레트로 TV 세트!' },
@@ -321,7 +321,7 @@ window.DalsuGame = window.DalsuGame || {};
     ],
     wallart: [
       { id: 'heart_clock', name: '기본 하트 액자 & 시계', emoji: '🖼️', price: 0, desc: '귀여운 하트 액자와 둥근 파스텔 벽시계 세트!' },
-      { id: 'family_frame', name: '달수 가족 행복 액자', emoji: '👨‍👩‍👧', price: 90, desc: '엄마 아빠와 달수가 환하게 웃는 따뜻한 가족 액자!' },
+      { id: 'family_frame', name: '하롱이 가족 행복 액자', emoji: '👨‍👩‍👧', price: 90, desc: '엄마 아빠와 하롱이가 환하게 웃는 따뜻한 가족 액자!' },
       { id: 'cat_clock', name: '야옹 고양이 벽시계', emoji: '🐱', price: 135, desc: '꼬리가 흔들흔들 움직이는 귀여운 고양이 벽시계!' },
       { id: 'plush_shelf', name: '무지개 인형 벽선반', emoji: '🧸', price: 175, desc: '귀여운 미니 인형과 화분이 줄지어 놓인 예쁜 벽선반!' },
       { id: 'star_map', name: '반짝 야광 별자리 지도', emoji: '🌌', price: 220, desc: '밤하늘 반짝이는 별자리가 그려진 신비한 벽 지도!' },
@@ -337,7 +337,7 @@ window.DalsuGame = window.DalsuGame || {};
       emoji: '🛏️',
       price: 0,
       color: '#ec4899',
-      desc: '폭신한 침대·포근한 라운지·내 옷장이 있는 달수의 아늑한 기본 방!',
+      desc: '폭신한 침대·포근한 라운지·내 옷장이 있는 하롱이의 아늑한 기본 방!',
       defaults: { wallpaper: 'cream', floor: 'wood', bed: 'simple_bed', window: 'basic_win', furniture: 'none', decor: 'none', light: 'fairy_basic', wallart: 'heart_clock' }
     },
     {
@@ -372,16 +372,16 @@ window.DalsuGame = window.DalsuGame || {};
   const PETS = [
     { id: 'none', name: '반려 펫 쉬기', emoji: '🐾', price: 0, color: '#94a3b8', desc: '혼자 가볍게 산책할래요!', sound: '따뜻한 하루~' },
     { id: 'cotton_hamster', name: '솜사탕 햄스터 몽글이', emoji: '🐹', price: 210, color: '#f59e0b', desc: '볼이 빵빵! 해바라기씨를 꼭 안고 종종 따라오는 귀여운 아기 햄스터!', sound: '찍찍! 해바라기씨 같이 먹자! 🐹💛' },
-    { id: 'cloud_pup', name: '구름 강아지 몽이', emoji: '☁️', price: 260, color: '#38bdf8', desc: '폭신한 솜사탕 털! 달수 뒤를 쪼르르 따라다니는 애교쟁이 강아지!', sound: '멍멍! 달수 최고! 🐾' },
+    { id: 'cloud_pup', name: '구름 강아지 몽이', emoji: '☁️', price: 260, color: '#38bdf8', desc: '폭신한 솜사탕 털! 하롱이 뒤를 쪼르르 따라다니는 애교쟁이 강아지!', sound: '멍멍! 하롱이 최고! 🐾' },
     { id: 'mint_penguin', name: '눈꽃 아기펭귄 포롱이', emoji: '🐧', price: 310, color: '#0ea5e9', desc: '뒤뚱뒤뚱 날개를 흔들며 산책하는 동글동글 귀여운 아기 펭귄!', sound: '뒤뚱뒤뚱! 같이 걸어서 신나! 🐧❄️' },
     { id: 'cheese_cat', name: '치즈 고양이 치즈', emoji: '🐱', price: 350, color: '#f59e0b', desc: '골골송을 부르며 집안과 마을을 함께 산책하는 노랑 아기 고양이!', sound: '야옹~ 골골골 ♡' },
     { id: 'peach_fox', name: '복숭아 아기여우 콩콩이', emoji: '🦊', price: 400, color: '#fb923c', desc: '커다란 쫑긋 귀와 폭신한 꼬리가 사랑스러운 복숭아빛 아기 여우!', sound: '콩콩! 복숭아처럼 상큼한 하루~ 🦊🍑' },
     { id: 'berry_bunny', name: '딸기 토끼 뽀삐', emoji: '🐰', price: 440, color: '#fb7185', desc: '깡총깡총 리본을 흔들며 따라오는 사랑스러운 핑크 토끼 친구!', sound: '깡총! 같이 놀자! 🍓' },
-    { id: 'bamboo_panda', name: '대나무 아기판다 판판이', emoji: '🐼', price: 490, color: '#22c55e', desc: '대나무 잎을 들고 데굴데굴 귀엽게 따라오는 동그란 아기 판다!', sound: '데굴데굴~ 달수 옆이 제일 좋아! 🐼🎋' },
+    { id: 'bamboo_panda', name: '대나무 아기판다 판판이', emoji: '🐼', price: 490, color: '#22c55e', desc: '대나무 잎을 들고 데굴데굴 귀엽게 따라오는 동그란 아기 판다!', sound: '데굴데굴~ 하롱이 옆이 제일 좋아! 🐼🎋' },
     { id: 'crown_duck', name: '왕관 아기오리 삐약이', emoji: '🐥', price: 560, color: '#eab308', desc: '반짝 미니 왕관을 쓰고 뒤뚱뒤뚱 따라오는 귀여운 황금 오리!', sound: '삐약삐약! 반짝반짝! 👑' },
     { id: 'star_alpaca', name: '별빛 알파카 보슬이', emoji: '🦙', price: 640, color: '#a855f7', desc: '보슬보슬 파스텔 구름 털이 반짝이는 포근한 아기 알파카!', sound: '보슬보슬~ 폭신한 구름 같지? 🦙✨' },
     { id: 'star_dragon', name: '별빛 유니콘용 아리', emoji: '🐉', price: 780, color: '#a855f7', desc: '무지개 별가루를 흩날리며 둥실 날아다니는 전설의 미니 펫 친구!', sound: '크앙♡ 별빛 마법! ✨' },
-    { id: 'legend_pegasus', legendOnly: true, name: '황금 페가수스 루미', emoji: '🦄', price: 380, color: '#f59e0b', desc: '[레전드 키오스크 전용] 황금 날개를 펄럭이며 무지개 가루를 뿌리는 전설의 페가수스!', sound: '히잉~ 레전드 달수님 최고! 🦄✨' }
+    { id: 'legend_pegasus', legendOnly: true, name: '황금 페가수스 루미', emoji: '🦄', price: 380, color: '#f59e0b', desc: '[레전드 키오스크 전용] 황금 날개를 펄럭이며 무지개 가루를 뿌리는 전설의 페가수스!', sound: '히잉~ 레전드 하롱이님 최고! 🦄✨' }
   ];
 
   // Ultra-simple 1-slot Pet Dress-Up Accessories (wearable on ANY adopted pet!)
@@ -393,7 +393,7 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'strawberry_hat', name: '딸기 베레모', emoji: '🍓', price: 75, desc: '폭신폭신 빨간 딸기 모양의 귀여운 아기 모자!' },
     { id: 'star_sunglasses', name: '별빛 선글라스', emoji: '🕶️', price: 85, desc: '노란 별 모양 선글라스로 단숨에 멋쟁이 펫!' },
     { id: 'mini_crown', name: '반짝 황금 왕관', emoji: '👑', price: 100, desc: '보석이 반짝이는 귀여운 미니 왕자·공주 왕관!' },
-    { id: 'angel_wings', name: '꼬마 천사 날개', emoji: '🪽', price: 120, desc: '달수처럼 파닥파닥! 펫 등 뒤에 달리는 하얀 천사 날개!' }
+    { id: 'angel_wings', name: '꼬마 천사 날개', emoji: '🪽', price: 120, desc: '하롱이처럼 파닥파닥! 펫 등 뒤에 달리는 하얀 천사 날개!' }
   ];
 
   const DESIGNER_TIPS = [
@@ -528,7 +528,7 @@ window.DalsuGame = window.DalsuGame || {};
     },
     {
       id: 'royal_feast',
-      name: '달수의 무지개 스페셜 케이크',
+      name: '하롱이의 무지개 스페셜 케이크',
       emoji: '🎂',
       needs: { peach_jam: 1, choco: 1, star_sugar: 1 },
       heal: 999,
@@ -572,7 +572,7 @@ window.DalsuGame = window.DalsuGame || {};
 
   const WORLDS = [
     { id: 1, key: 'cave', name: '신비의 동굴', emoji: '⛰️', vehicleName: '걸어서 탐험', vehicleEmoji: '🚶', color: '#818cf8' },
-    { id: 2, key: 'mountain', name: '푸른 산악 길', emoji: '🏔️', vehicleName: '달수 자동차', vehicleEmoji: '🚗', color: '#4ade80' },
+    { id: 2, key: 'mountain', name: '푸른 산악 길', emoji: '🏔️', vehicleName: '하롱이 자동차', vehicleEmoji: '🚗', color: '#4ade80' },
     { id: 3, key: 'ice', name: '얼음 왕국', emoji: '❄️', vehicleName: '눈꽃 썰매', vehicleEmoji: '🛷', color: '#38bdf8' },
     { id: 4, key: 'ocean', name: '반짝 바다', emoji: '🌊', vehicleName: '모험 배', vehicleEmoji: '⛵', color: '#0ea5e9' }
   ];
@@ -580,42 +580,42 @@ window.DalsuGame = window.DalsuGame || {};
   const STAGES = [
     {
       index: 0, id: '1-1', world: 1, theme: 'cave', mode: 'walk', subTheme: 'crystal',
-      name: '1-1 반짝 수정 동굴', desc: '보물찾기의 첫걸음! 움직이는 수정 발판과 버섯 점프대를 넘어 동굴을 탐험해요!',
+      name: '1-1 반짝 수정 동굴', desc: '점프해서 별을 모아 봐!',
       clearBonus: 25, length: 6200, speed: 0, difficulty: 1, swarmAt: -1, guaranteeBook: false, mapX: 135, mapY: 445
     },
     {
       index: 1, id: '1-2', world: 1, theme: 'cave', mode: 'walk', subTheme: 'deep',
-      name: '1-2 깊은 으앙 동굴', desc: '수정 박쥐와 떨어지는 종유석을 피해 괴물 군단을 돌파하고 두더지 수문장을 만나요!',
+      name: '1-2 깊은 으앙 동굴', desc: '박쥐와 떨어지는 돌을 피해 봐!',
       clearBonus: 35, length: 8400, speed: 0, difficulty: 2, swarmAt: 0.62, guaranteeBook: true, mapX: 255, mapY: 345
     },
     {
       index: 2, id: '2-1', world: 2, theme: 'mountain', mode: 'car', subTheme: 'sunny',
-      name: '2-1 햇살 산길 점프 레이싱', desc: '안전벨트 딸깍! 자동차 점프대로 360° 스턴트하고 터보로 산괴물 떼를 뚫어요!',
+      name: '2-1 햇살 산길 점프 레이싱', desc: '점프대에서 한 바퀴 돌아 봐!',
       clearBonus: 40, length: 12200, speed: 425, difficulty: 2, swarmAt: 0.62, guaranteeBook: true, mapX: 395, mapY: 430
     },
     {
       index: 3, id: '2-2', world: 2, theme: 'mountain', mode: 'car', subTheme: 'sunset',
-      name: '2-2 구름 고개 스턴트 대격돌', desc: '쏟아지는 산괴물 군단과 낙석! 자동차 점프와 슈퍼 박사모드로 시원하게 날려버려요!',
+      name: '2-2 구름 고개 스턴트 대격돌', desc: '자동차로 바위를 뛰어넘어 봐!',
       clearBonus: 50, length: 16200, speed: 475, difficulty: 3, swarmAt: 0.50, guaranteeBook: true, mapX: 525, mapY: 315
     },
     {
       index: 4, id: '3-1', world: 3, theme: 'ice', mode: 'ski', subTheme: 'day',
-      name: '3-1 눈꽃 하이 스피드 눈썰매', desc: '눈보라를 가르며 씽씽! 반짝 별사탕 길을 따라 점프하고 쏙 숙여 얼음 터널을 통과해요!',
+      name: '3-1 눈꽃 하이 스피드 눈썰매', desc: '몸을 숙여 터널을 지나가!',
       clearBonus: 55, length: 19200, speed: 505, difficulty: 3, swarmAt: 0.58, guaranteeBook: true, mapX: 670, mapY: 410
     },
     {
       index: 5, id: '3-2', world: 3, theme: 'ice', mode: 'ski', subTheme: 'aurora',
-      name: '3-2 오로라 눈썰매 폭풍 질주', desc: '눈보라 휘날리는 오로라 급강하 트랙! 썰매 점프·숙이기 콤보와 슈퍼 박사 피버로 돌파해요!',
+      name: '3-2 오로라 눈썰매 폭풍 질주', desc: '점프하고 숙여서 끝까지 달려 봐!',
       clearBonus: 65, length: 25600, speed: 555, difficulty: 4, swarmAt: 0.50, guaranteeBook: true, mapX: 795, mapY: 295
     },
     {
       index: 6, id: '4-1', world: 4, theme: 'ocean', mode: 'boat', subTheme: 'day',
-      name: '4-1 산호 바다 대항해 서바이벌', desc: '360° 바다에서 자동 무기들을 진화시키며 몰려오는 바다 괴물 군단을 쓸어버려요!',
+      name: '4-1 산호 바다 대항해 서바이벌', desc: '바다 괴물을 피해 무기를 키워 봐!',
       clearBonus: 70, length: 48, speed: 340, difficulty: 4, swarmAt: 0.55, guaranteeBook: true, mapX: 930, mapY: 420
     },
     {
       index: 7, id: '4-2', world: 4, theme: 'ocean', mode: 'boat', subTheme: 'sunset',
-      name: '4-2 전설의 보물섬 최종 대격돌', desc: '최종 대미! 레벨업 무기 진화 + 슈퍼 박사모드 풀파워로 끝없는 바다 대군단을 격파해요!',
+      name: '4-2 전설의 보물섬 최종 대격돌', desc: '거대한 크라켄을 물리쳐 봐!',
       clearBonus: 90, length: 62, speed: 360, difficulty: 5, swarmAt: 0.45, guaranteeBook: true, mapX: 1055, mapY: 325
     }
   ];
@@ -1053,7 +1053,7 @@ window.DalsuGame = window.DalsuGame || {};
           q: '눈 덮인 하얀 언덕에서 발에 길쭉한 판 두 개를 신고 슝~ 내려오는 신나는 겨울 스포츠는?',
           choices: ['스키 ⛷️', '수영 🏊', '줄넘기 🪢'],
           ans: 0,
-          hint: '힌트: 달수가 방금 얼음왕국에서 신나게 타고 온 바로 그것!'
+          hint: '힌트: 양손에 막대를 하나씩 잡고 타요!'
         },
         {
           q: '지붕 끝에서 녹던 눈물이 추운 바람에 꽁꽁 얼어서 뾰족하게 매달린 얼음 막대는?',
@@ -1292,7 +1292,7 @@ window.DalsuGame = window.DalsuGame || {};
       emoji: '⭐',
       color: '#2563eb',
       bg: '#dbeafe',
-      desc: '딱 신나는 기본 밸런스! 달수의 모험을 온전히 즐겨요!',
+      desc: '신나게 모험을 떠나요!',
       dmgScale: 1.0,
       speedScale: 1.0,
       enemySpdScale: 1.0,
@@ -1469,7 +1469,7 @@ window.DalsuGame = window.DalsuGame || {};
     ];
     const roll = Math.random();
 
-    // 1. Surprise Dress-Up Jackpot (auto-owned & immediately worn by Dalsu!)
+    // 1. Surprise Dress-Up Jackpot (auto-owned & immediately worn by Harong!)
     if (unownedDressups.length > 0 && roll < 0.24) {
       const pick = unownedDressups[Math.floor(Math.random() * unownedDressups.length)];
       if (pick.slot === 'outfits') { state.ownedOutfits.push(pick.item.id); state.outfit = pick.item.id; }
@@ -1481,7 +1481,7 @@ window.DalsuGame = window.DalsuGame || {};
         grade: '👑 초특급 대박!!',
         emoji: pick.item.emoji,
         title: pick.item.name,
-        desc: `짜잔! '${pick.item.name}'을 뽑아서 달수가 바로 착용했어요!`,
+        desc: `짜잔! '${pick.item.name}'을 뽑아서 하롱이가 바로 착용했어요!`,
         cards: [{
           emoji: pick.item.emoji,
           big: slotLabel,
@@ -1526,7 +1526,7 @@ window.DalsuGame = window.DalsuGame || {};
         grade: '🌟 대박 당첨!!',
         emoji: picked.emoji,
         title: picked.name,
-        desc: '달수 집 주방에서 바로 만들 수 있는 새 요리 레시피를 뽑았어요!',
+        desc: '하롱이 집 주방에서 바로 만들 수 있는 새 요리 레시피를 뽑았어요!',
         jumpScene: 'cooking',
         jumpLabel: '🍳 요리하러 가기',
         cards: [{
@@ -1634,7 +1634,7 @@ window.DalsuGame = window.DalsuGame || {};
     };
   }
 
-  function createDefaultState(slotName = '달수 1') {
+  function createDefaultState(slotName = '하롱이 1') {
     const now = Date.now();
     return {
       schemaVersion: SCHEMA_VERSION,
@@ -1716,6 +1716,10 @@ window.DalsuGame = window.DalsuGame || {};
     m.slotName = typeof m.slotName === 'string' && m.slotName.trim()
       ? m.slotName.trim().slice(0, 14)
       : fallbackName;
+    // Only rename the former built-in names. Keep player-chosen nicknames intact.
+    if (!isVerAtLeast(raw.gameVersion || '0', '4.2')) {
+      m.slotName = m.slotName.replace(/^달수(?= [123]$|$)/, '하롱이');
+    }
     m.createdAt = Number.isFinite(Number(m.createdAt)) ? Number(m.createdAt) : Date.now();
     m.updatedAt = Number.isFinite(Number(m.updatedAt)) ? Number(m.updatedAt) : Date.now();
     m.playTimeSec = Math.max(0, Math.floor(Number(m.playTimeSec) || 0));
@@ -1760,7 +1764,7 @@ window.DalsuGame = window.DalsuGame || {};
     };
     if (!m.extra || typeof m.extra !== 'object') m.extra = {};
 
-    // Migrate & validate customizable Dalsu's House state
+    // Migrate & validate customizable Harong's House state
     const hBase = createDefaultHouse();
     const hRaw = (m.house && typeof m.house === 'object') ? m.house : {};
     const h = Object.assign(hBase, hRaw);
@@ -2057,14 +2061,14 @@ window.DalsuGame = window.DalsuGame || {};
     const json = JSON.stringify(slot);
     const b64 = toBase64Utf8(json);
     const sum = simpleChecksum(b64);
-    return `DALSU2-${sum}-${b64}`;
+    return `HARONG2-${sum}-${b64}`;
   }
 
   function importSlotCode(rawCode, targetSlotIdx) {
     try {
       const cleaned = String(rawCode || '').trim().replace(/\s+/g, '');
-      const m = cleaned.match(/^DALSU2-([0-9A-Fa-f]{4})-(.+)$/);
-      if (!m) return { ok: false, error: '올바른 달수 백업 코드 형식이 아니에요! (DALSU2-...)' };
+      const m = cleaned.match(/^(?:HARONG2|DALSU2)-([0-9A-Fa-f]{4})-(.+)$/);
+      if (!m) return { ok: false, error: '올바른 하롱이 백업 코드 형식이 아니에요! (HARONG2-...)' };
       const [, sum, b64] = m;
       if (simpleChecksum(b64) !== sum.toUpperCase()) {
         return { ok: false, error: '백업 코드 일부가 빠졌거나 잘못되었어요! 전체를 복사해 주세요.' };
@@ -2080,13 +2084,13 @@ window.DalsuGame = window.DalsuGame || {};
     const store = getSaveStore();
     const slot = store.slots[slotIdx];
     if (!slot) return '';
-    return JSON.stringify({ game: 'dalsu-adventure', schemaVersion: SCHEMA_VERSION, exportedAt: Date.now(), slot }, null, 2);
+    return JSON.stringify({ game: 'harong-adventure', schemaVersion: SCHEMA_VERSION, exportedAt: Date.now(), slot }, null, 2);
   }
 
   function importSlotObject(obj, targetSlotIdx) {
     const candidate = obj && obj.slot ? obj.slot : obj;
     if (!candidate || typeof candidate !== 'object' || candidate.money === undefined) {
-      return { ok: false, error: '달수의 모험 세이브 파일이 아닌 것 같아요!' };
+      return { ok: false, error: '하롱이의 모험 세이브 파일이 아닌 것 같아요!' };
     }
     const idx = Math.max(0, Math.min(SLOT_COUNT - 1, Number(targetSlotIdx) || 0));
     const migrated = migrateState(candidate, candidate.slotName || DEFAULT_SLOT_NAMES[idx]);

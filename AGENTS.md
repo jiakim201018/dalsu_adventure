@@ -1,10 +1,10 @@
-# AGENTS.md — AI Handoff & Engineering Rules for **Dalsu's Adventure (달수의 모험)**
+# AGENTS.md — AI Handoff & Engineering Rules for **Harong's Adventure (하롱이의 모험)**
 
 > **Engine-Agnostic Onboarding Guide** — Whether you are running in Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Windsurf, or any other AI coding agent, read this file FIRST before editing code.
 
 ## 1. Project Identity & Current Status
-- **Title**: **달수의 모험 (Dalsu's Adventure)**
-- **Current Version**: **`v4.1` (Commercial Edition)** — `APP_VERSION = '4.1'` in `js/data.js`
+- **Title**: **하롱이의 모험 (Harong's Adventure)**
+- **Current Version**: **`v4.2` (Commercial Edition)** — `APP_VERSION = '4.2'` in `js/data.js`
 - **Primary Goal**: Polish, package, and ship as a **commercial family/kids game on Google Play** (while keeping the live Web/PWA build working seamlessly on desktop, phones, and foldables).
 - **Live URL**: `https://jiakim201018.github.io/dalsu_adventure/`
 - **Repository**: `https://github.com/jiakim201018/dalsu_adventure` (`main` branch, **PUBLIC** repo!)
@@ -12,7 +12,7 @@
 
 ## 2. Read These Deep Docs Before Big Changes
 1. **`docs/AI_HANDOFF.md`** — Full architecture, all 18 JS module APIs, all 17 scenes & 8 modals, data schemas, responsive/layout contracts, vector icon engine internals, automated verification blueprint, and the **Google Play Release Roadmap**.
-2. **`docs/DEV_HISTORY.md`** — Complete chronological development log (`v1.0` → `v4.0`, 49 commits) explaining **WHY** every tricky layout rule, save migration, audio fix, and gameplay mechanic exists so you never regress solved bugs.
+2. **`docs/DEV_HISTORY.md`** — Complete chronological development log (`v1.0` → `v4.2`) explaining **WHY** every tricky layout rule, save migration, audio fix, and gameplay mechanic exists so you never regress solved bugs.
 
 ## 3. Non-Negotiable Engineering & Commercial Invariants
 
@@ -20,7 +20,7 @@
 - This is a **PUBLIC commercial-prep repository**.
 - **NEVER commit** tokens, API keys, personal credentials, local `saves.json`, or private automation scripts into this repository.
 - **NEVER mention** third-party game franchises, hardware trademarks, console button shapes (`✕ ○ □ △`, `L1/R1`), or third-party browser/messenger brands in player-facing code, UI, manifest, or assets.
-- Use generic commercial terminology (`게임패드`, `표준 모드 (XInput)`, `호환 모드 (D-Input)`, `기본 웹 브라우저`) and Dalsu's original 4-color arcade pad (`★ 확인`, `↩ 뒤로`, `✦ 공격`, `♥ 회복`, `LB/RB`).
+- Use generic commercial terminology (`게임패드`, `표준 모드 (XInput)`, `호환 모드 (D-Input)`, `기본 웹 브라우저`) and Harong's original 4-color arcade pad (`★ 확인`, `↩ 뒤로`, `✦ 공격`, `♥ 회복`, `LB/RB`).
 
 ### B. 100% Original Vector Icon & Canvas Sprite Contract (`js/vector-icons.js`)
 - `js/vector-icons.js` MUST always load **FIRST** in `index.html` and be listed in `sw.js` `ASSETS`.
@@ -38,16 +38,19 @@
 ### D. Sacred Layout, Focus Mode & Fullscreen Rules
 1. **Top HUD Zero-Overlap**: Top-left HUD (`#hud-top-left`) and Top-right controls (`#hud-top-right`) must NEVER collide with scene banners/buttons. In Home, the 4 action pills live in DOM `#home-hud-bar` strictly BELOW the Energy Bar.
 2. **Focus Mode (`FOCUS_MODE_SCENES` in `js/main.js`)**: Uses an explicit **allowlist** of tap-only scenes (`title`, `ending`, `gatekeeper`, `gacha`, `camping`, `worldmap`, `hospital`, `cooking`, `shop`, `interior`, `wardrobe`) + temporary `G.UI.setFocusMode(true)` (auto-cleared on `switchScene`). Active movement scenes (`village`, `home`, `cave`, `ride`, `ski`, `boat`) MUST always keep touch controls visible unless an in-scene drawer like Home Decorator explicitly enables Focus Mode.
-3. **Hospital Locked Stage (`js/scenes-village.js`)**: `HospitalScene.getStageShiftY()` MUST stay permanently locked at `150` so the 2 rooms (Left Dalsu Bed + Right Nurse Room) NEVER jump vertically when opening/closing the menu. On landscape/desktop, `.hospital-top-dock` auto-sizes cleanly without clipping tiles or the CTA button; on portrait/foldable screens (`max-aspect-ratio: 4/3`), it docks cleanly at the bottom below the full 16:9 Hospital facade + rooms.
-4. **Shop / Interior / Consultation / Wardrobe Split Layout (`css/style.css`, `js/scenes-village.js`, `js/scenes-home.js`)**:
+3. **Hospital Locked Stage (`js/scenes-village.js`)**: `HospitalScene.getStageShiftY()` MUST stay permanently locked at `150` so the 2 rooms (Left Harong Bed + Right Nurse Room) NEVER jump vertically when opening/closing the menu. On landscape/desktop, `.hospital-top-dock` auto-sizes cleanly without clipping tiles or the CTA button; on portrait/foldable screens (`max-aspect-ratio: 4/3`), it docks cleanly at the bottom below the full 16:9 Hospital facade + rooms.
+4. **Shop / Interior Catalog / Wardrobe Split Layout (`css/style.css`, `js/scenes-village.js`, `js/scenes-home.js`)**:
    - The **Left Pane (`.preview-pane.shop-preview`)** MUST remain a **zero-scroll visual preview only** (canvas + compact `.preview-name-pill`).
-   - All Purchase / Equip / Craft / Bulk-Buy CTA buttons MUST live pinned at the bottom of the **Right Column (`.shelf-col > .shelf-action-dock`)** so users never have to scroll to buy and text never overflows button bounds.
+   - All Purchase / Equip / Craft CTA buttons MUST live pinned at the bottom of the **Right Column (`.shelf-col > .shelf-action-dock`)** so users never have to scroll to buy and text never overflows button bounds.
    - `.legend-locked-box` MUST remain scrollable (`flex: 1; min-height: 0; overflow-y: auto;` wrapping `.legend-locked-inner`) so bottom pips & hints never clip.
-5. **Home Interactive Mimi Visit (`js/scenes-home.js`)**: Home's 4th HUD button is `[🎀 미미 부르기]` (`#home-btn-mimi`) — NOT Photo — summoning Designer Mimi directly into the live 2D room to walk alongside Dalsu, give a 4-step interactive interior tutorial via `#home-mimi-bar`, follow across unlocked rooms, cheer live during Right-Side Decorator edits, and link straight to her recommended theme in the Consultation Studio (`InteriorShopScene.enter({ tipIdx })`).
+5. **Mimi recommendations (`js/scenes-home.js`)** — Share `roomPlan` and `showMimiPreview`. The studio only previews a theme and sends Mimi to the selected unlocked room. Keep `#home-btn-mimi`, the studio visit and decorator `더 사기` in the same home flow. Mimi follows between rooms. Show one clear goal and a large arrow. Confirm bundles or individual items at home, checking ownership, room and balance again before charging.
 6. **Fullscreen Escape Guarantee (`js/main.js`)**: Keep `isDomFullscreen()` strictly separate from `isStandaloneApp()`. NEVER check `(display-mode: fullscreen)` inside `isStandaloneApp()` (Android browsers match it while in DOM fullscreen and would falsely hide the Exit Fullscreen button!). `shouldShowFullscreenButton()` MUST remain `isDomFullscreen() || !isStandaloneApp()`.
 7. **Preserve Original Cave Entrance (`js/scenes-village.js`)**: Keep the iconic `으앙!` cave hill silhouette 100% unobstructed (never place arches/posts across the front of the cave mouth).
 8. **Dynamic Legend VIP Tab Order**: In both Shop (`js/scenes-village.js`) and Interior Shop (`js/scenes-home.js`), `[👑 레전드]` stays far-right BEFORE earning Legend Card and jumps to leftmost index `0` AFTER earning Legend Card.
 9. **Snow Sled Easy vs Normal/Hard (`js/scenes-worlds-extra.js`)**: Easy (`쉬움`) uses auto-launch snow ramps (hands-free kid-friendly); Normal/Hard uses yellow diamond jump signposts (no misleading auto-ramps).
+
+10. **Illustrations and legibility** — Cache all `art/` images in `sw.js`. Keep the portrait title controls and wrapping DOM quiz readable at phone sizes. Avoid covering resident names with the touch pad.
+11. **Identity and compatibility** — Use 하롱이의 모험 and 하롱이 in game text. Preserve the internal namespace, renderer APIs, storage keys and legacy backup imports.
 
 ### E. Version Bump, Cache Busting, Documentation Sync & Release Checklist
 Whenever you ship ANY change or new version (`vX.Y`):

@@ -7,6 +7,9 @@ window.DalsuGame = window.DalsuGame || {};
   /* =====================================================================
    * 1. TITLE SCREEN (inspired by Jia's Photo #1)
    * ===================================================================== */
+  const cover = new Image(), logo = new Image();
+  cover.src = 'art/harong.webp';
+  logo.src = 'art/logo.webp';
   const TitleScene = {
     time: 0,
     enter() {
@@ -46,7 +49,7 @@ window.DalsuGame = window.DalsuGame || {};
           return;
         }
         const curDiff = (G.state && G.state.difficulty) || 'normal';
-        G.state = G.Data.createDefaultState('달수');
+        G.state = G.Data.createDefaultState('하롱이');
         G.state.difficulty = curDiff;
         G.Data.saveState(G.state, { slotIdx: 0, manual: true });
         G.UI.updateHUD();
@@ -65,7 +68,8 @@ window.DalsuGame = window.DalsuGame || {};
         G.Audio.unlock();
         this.cycleDifficulty(1);
       } else if (G.Input.justPressed.confirm) {
-        this.startContinue();
+        if (G.Data.hasAnySave()) this.startContinue();
+        else this.startNewGame();
       } else if (G.Input.justPressed.action) {
         this.startNewGame();
       } else if (G.Input.justPressed.special) {
@@ -77,363 +81,114 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
     },
+    syncPortraitTitle() {
+      const el = document.getElementById('portrait-title');
+      const key = [G.state.difficulty, G.Data.hasAnySave(), G.shouldShowFullscreenButton(), G.isDomFullscreen()].join();
+      if (el.dataset.layout === key) return;
+      el.dataset.layout = key;
+      const buttons = this.buttons();
+      el.innerHTML = G.Icons.replaceHtml(`<p>하루가 더 길면 좋겠어!<br>더 놀고 싶거든!</p>` +
+        buttons.map(b => `<button class="title-${b.tone}">${b.label}</button>`).join(''));
+      el.querySelectorAll('button').forEach((btn, i) => { btn.onclick = buttons[i].run; });
+    },
+    buttons() {
+      const saved = G.Data.hasAnySave();
+      const buttons = ['쉬움','보통','도전'].map((label, i) => {
+        const id = ['easy','normal','hard'][i];
+        const selected = id === G.state.difficulty;
+        return { x: 47 + i * 189, y: 429, w: 175, h: 70, label: selected ? '✓ ' + label : label,
+          tone: selected ? 'sea' : 'light', run: () => this.selectDifficulty(id) };
+      });
+      if (saved) {
+        buttons.push({ x: 47, y: 523, w: 295, h: 92, label: '▶ 이어하기', tone: 'sun', run: () => this.startContinue() },
+          { x: 359, y: 523, w: 241, h: 92, label: '새로 하기', tone: 'light', run: () => this.startNewGame() });
+      } else {
+        buttons.push({ x: 47, y: 523, w: 553, h: 92, label: '▶ 모험 시작', tone: 'sun', run: () => this.startNewGame() });
+      }
+      if (G.shouldShowFullscreenButton()) {
+        buttons.push({ x: 179, y: 642, w: 285, h: 58, tone: 'light',
+          label: G.isDomFullscreen() ? '↙️ 전체화면 끄기' : '⛶ 전체화면', run: () => G.toggleFullscreen() });
+      }
+      return buttons;
+    },
     onCanvasClick(cx, cy) {
       G.Audio.unlock();
-      // 1. Big 3-Button Difficulty Picker Bar (x: 295..985, y: 198..272)
-      if (cy >= 198 && cy <= 272 && cx >= 295 && cx <= 985) {
-        if (cx < 525) this.selectDifficulty('easy');
-        else if (cx < 755) this.selectDifficulty('normal');
-        else this.selectDifficulty('hard');
-        return;
-      }
-      const showFs = G.shouldShowFullscreenButton ? G.shouldShowFullscreenButton() : !(G.isStandaloneApp && G.isStandaloneApp());
-      const mainBtnTop = showFs ? 552 : 580;
-      const mainBtnBot = showFs ? 630 : 662;
-      // 2. Big Primary Row: [▶ 이어하기] & [✨ 새로 하기]
-      const hasSave = G.Data.hasAnySave();
-      if (cy >= mainBtnTop && cy <= mainBtnBot) {
-        if (hasSave) {
-          if (cx >= 260 && cx <= 628) { this.startContinue(); return; }
-          if (cx >= 652 && cx <= 1020) { this.startNewGame(); return; }
-        } else if (cx >= 375 && cx <= 905) {
-          this.startNewGame();
-          return;
-        }
-      }
-      // 3. Big Fullscreen Toggle Button (Browser mode OR active DOM fullscreen — hidden in installed PWA/Store App!)
-      if (showFs && cy >= 636 && cy <= 702 && cx >= 410 && cx <= 870) {
-        G.Audio.sfx.uiOk();
-        if (G.toggleFullscreen) G.toggleFullscreen();
-        return;
-      }
-    },
-    drawMiniGacha(ctx, x, y, t) {
-      ctx.save();
-      ctx.translate(x, y);
-      // Machine body
-      ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3.5;
-      G.Art.drawRoundedRect(ctx, -46, -112, 92, 114, 18); ctx.fill(); ctx.stroke();
-      // Glass dome
-      ctx.fillStyle = '#e0f2fe';
-      G.Art.drawRoundedRect(ctx, -36, -100, 72, 54, 12); ctx.fill(); ctx.stroke();
-      // Colorful bouncing capsules inside!
-      const caps = [[-18, -62, '#fde047'], [2, -64, '#38bdf8'], [20, -60, '#f472b6'], [-8, -80, '#34d399'], [14, -79, '#c084fc']];
-      caps.forEach(([cx, cy, col], i) => {
-        const bob = Math.sin(t * 4 + i * 1.3) * 2.5;
-        ctx.fillStyle = col; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(cx, cy + bob, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.75)';
-        ctx.beginPath(); ctx.arc(cx, cy + bob, 10, Math.PI, 0); ctx.fill();
-      });
-      // Glowing turn dial & slot
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.arc(0, -24, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#1e293b';
-      G.Art.drawRoundedRect(ctx, 20, -32, 18, 22, 5); ctx.fill();
-      ctx.restore();
-    },
-    drawMiniCamp(ctx, x, y, t) {
-      ctx.save();
-      ctx.translate(x, y);
-      // Cute pastel tent
-      ctx.fillStyle = '#a855f7'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(-44, 0); ctx.lineTo(0, -58); ctx.lineTo(44, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fef3c7';
-      ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(0, -32); ctx.lineTo(14, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-      // Tiny flickering campfire beside tent!
-      ctx.fillStyle = '#78350f'; ctx.fillRect(46, -6, 24, 6);
-      const fh = 18 + Math.sin(t * 11) * 3;
-      ctx.fillStyle = '#f97316';
-      ctx.beginPath(); ctx.moveTo(48, -4); ctx.quadraticCurveTo(58, -4 - fh, 68, -4); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath(); ctx.moveTo(52, -4); ctx.quadraticCurveTo(58, -4 - fh * 0.65, 64, -4); ctx.closePath(); ctx.fill();
-      ctx.restore();
+      if (window.matchMedia('(orientation: portrait)').matches) return;
+      const button = this.buttons().find(b => cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h + 5);
+      if (button) button.run();
     },
     draw(ctx) {
       const t = this.time;
-      // ---- 1. RADIANT ADVENTURE SKY + SUNBEAMS ----
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#38bdf8');
-      sky.addColorStop(0.45, '#bae6fd');
-      sky.addColorStop(0.82, '#fef3c7');
-      sky.addColorStop(1, '#fde68a');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, H);
-
-      // Soft rotating golden sunbeams radiating from behind the title!
       ctx.save();
-      ctx.translate(640, 260);
-      ctx.rotate(t * 0.14);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-      for (let i = 0; i < 12; i++) {
-        ctx.rotate(Math.PI / 6);
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-34, -820); ctx.lineTo(34, -820); ctx.closePath(); ctx.fill();
+      if (cover.naturalWidth) ctx.drawImage(cover, 0, 0, W, H);
+      else {
+        ctx.fillStyle = '#a6efff';
+        ctx.fillRect(0, 0, W, H);
+        G.Art.drawDalsu(ctx, 950, 570, { scale: 4, time: t, expression: 'cheer' });
       }
-      ctx.restore();
-
-      // Drifting fluffy clouds
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      [[150, 118, 0.95], [470, 88, 0.8], [890, 108, 1.0], [1160, 128, 0.78]].forEach(([cx, cy, s]) => {
-        const dx = ((cx + t * 14 * s) % (W + 180)) - 90;
-        ctx.beginPath();
-        ctx.arc(dx, cy, 32 * s, 0, Math.PI * 2);
-        ctx.arc(dx + 30 * s, cy - 10 * s, 38 * s, 0, Math.PI * 2);
-        ctx.arc(dx + 64 * s, cy, 30 * s, 0, Math.PI * 2);
+      for (let i = 0; i < 19; i++) {
+        const glow = (1 + Math.cos(i * 2.8 + t * 2.4)) / 2;
+        const x = 595 + i * 251 % 645;
+        const y = 660 - (i * 119 + t * 13) % 615;
+        if (x > 836 && y < 292) continue;
+        ctx.globalAlpha = glow;
+        G.Art.drawStar(ctx, x, y, 4, 4 + 10 * glow, 3, '#fffef2');
+      }
+      ctx.globalAlpha = 1;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (logo.naturalWidth) ctx.drawImage(logo, 52, (window.matchMedia('(orientation: portrait)').matches ? 145 : 4) + Math.sin(t * 1.8) * 4, 540, 360);
+      else {
+        ctx.font = '900 70px "Malgun Gothic", sans-serif';
+        ctx.fillStyle = '#17375c';
+        ctx.fillText('하롱이의 모험', 323, 211);
+      }
+      if (window.matchMedia('(orientation: portrait)').matches) {
+        this.syncPortraitTitle();
+        ctx.restore();
+        return;
+      }
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#fffff6';
+      ctx.fillStyle = '#17375c';
+      ctx.font = '900 29px "Malgun Gothic", sans-serif';
+      const wish = '하루가 더 길면 좋겠어! 더 놀고 싶거든!';
+      ctx.strokeText(wish, 323, 388);
+      ctx.fillText(wish, 323, 388);
+      for (const { x, y, w, h, label, tone } of this.buttons()) {
+        const [top, base, edge, ink] = tone === 'sun' ? ['#fff285','#ffaf33','#a13e20','#68250d']
+          : tone === 'sea' ? ['#098a9a','#045574','#17375c','#ffffff']
+          : ['#ffffff','#fff2d4','#234769','#17375c'];
+        const paint = ctx.createLinearGradient(0, y, 0, y + h);
+        paint.addColorStop(0, top); paint.addColorStop(1, base);
+        ctx.fillStyle = edge;
+        G.Art.drawRoundedRect(ctx, x-3, y-3, w+6, h+12, h/2);
         ctx.fill();
-      });
-
-      // ---- 2. FOUR-WORLD PANORAMIC HORIZON SHOWCASE! ----
-      // World 2 Mountain Peaks (mid-left)
-      ctx.fillStyle = '#4ade80';
-      ctx.beginPath();
-      ctx.moveTo(190, 520); ctx.lineTo(340, 285); ctx.lineTo(490, 520);
-      ctx.moveTo(350, 520); ctx.lineTo(490, 320); ctx.lineTo(640, 520);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.moveTo(340, 285); ctx.lineTo(308, 336); ctx.lineTo(372, 336); ctx.closePath(); ctx.fill();
-
-      // World 3 Shimmering Ice Palace Spires (mid-right)
-      ctx.save();
-      ctx.fillStyle = '#bae6fd'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3;
-      [[825, 365, 28, 115], [872, 320, 38, 160], [918, 365, 28, 115]].forEach(([ix, iy, iw, ih]) => {
-        ctx.fillRect(ix - iw / 2, iy, iw, ih); ctx.strokeRect(ix - iw / 2, iy, iw, ih);
-        ctx.beginPath(); ctx.moveTo(ix - iw / 2 - 4, iy); ctx.lineTo(ix, iy - 34); ctx.lineTo(ix + iw / 2 + 4, iy); ctx.closePath();
-        ctx.fillStyle = '#38bdf8'; ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#bae6fd';
-      });
-      ctx.restore();
-
-      // World 4 Sparkling Ocean Bay & Golden Treasure Island (far-right!)
-      const sea = ctx.createLinearGradient(960, 415, 1280, 565);
-      sea.addColorStop(0, '#38bdf8'); sea.addColorStop(1, '#0284c7');
-      ctx.fillStyle = sea;
-      ctx.beginPath(); ctx.ellipse(1155, 515, 250, 92, 0, Math.PI, 0); ctx.fill();
-      // Mini Sailboat cruising gently on the sparkling bay!
-      const boatX = 1045 + Math.sin(t * 1.4) * 26;
-      const boatY = 468 + Math.sin(t * 3.2) * 3;
-      ctx.save(); ctx.translate(boatX, boatY);
-      ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(26, 0); ctx.lineTo(18, 12); ctx.lineTo(-18, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -34); ctx.lineTo(22, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.restore();
-      // Mini Golden Treasure Chest gleaming on Treasure Island!
-      ctx.fillStyle = '#fde68a'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(1185, 492, 72, 34, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      if (G.WorldArt && G.WorldArt.drawTreasureChest) {
-        G.WorldArt.drawTreasureChest(ctx, 1185, 476, 0.55 + Math.sin(t * 2) * 0.12, t, 0.44);
+        ctx.fillStyle = paint;
+        G.Art.drawRoundedRect(ctx, x, y, w, h, h/2);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#ffffffa8';
+        G.Art.drawRoundedRect(ctx, x+3, y+3, w-6, h-6, h/2-3);
+        ctx.stroke();
+        ctx.fillStyle = ink;
+        ctx.font = `900 ${tone === 'sun' ? 44 : h === 58 ? 27 : 34}px "Malgun Gothic", sans-serif`;
+        ctx.fillText(label, x+w/2, y+h/2+2);
       }
-
-      // World 1 Crystal Cave Entrance (far-left!)
-      G.Art.drawCaveEntrance(ctx, 125, 478, t, 0.78);
-
-      // ---- 3. LUSH FOREGROUND MEADOW STAGE ----
-      ctx.fillStyle = '#86efac';
-      ctx.beginPath();
-      ctx.ellipse(320, 685, 560, 190, 0, Math.PI, 0);
-      ctx.ellipse(970, 695, 580, 195, 0, Math.PI, 0);
-      ctx.fill();
-      ctx.fillStyle = '#4ade80';
-      ctx.fillRect(0, 568, W, 152);
-
-      // Little Sunny Adventure Path curving from Dalsu to the 4 Worlds!
-      ctx.save();
-      ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 18; ctx.lineCap = 'round'; ctx.setLineDash([22, 16]);
-      ctx.beginPath(); ctx.moveTo(150, 540); ctx.quadraticCurveTo(640, 610, 1140, 530); ctx.stroke();
-      ctx.restore();
-
-      // Cute Cruising Mini Car on the mountain hillside!
-      const carX = 425 + Math.sin(t * 1.6) * 32;
-      ctx.save(); ctx.translate(carX, 502 + Math.sin(t * 9) * 1.5);
-      ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
-      G.Art.drawRoundedRect(ctx, -36, -24, 72, 22, 10); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#e0f2fe'; G.Art.drawRoundedRect(ctx, -20, -40, 40, 18, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath(); ctx.arc(-20, -2, 8, 0, Math.PI * 2); ctx.arc(20, -2, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-
-      // Mini Campfire & Tent (left-mid) + Giant Capsule Gacha Machine (left foreground!)
-      this.drawMiniCamp(ctx, 105, 578, t);
-      this.drawMiniGacha(ctx, 255, 578, t);
-      G.Art.drawMysticPeach(ctx, 352, 438 + Math.sin(t * 3.5) * 6, t, 1.05);
-
-      // Playful Cave Monster + Radiant Professor Book (right foreground!)
-      G.Art.drawMonster(ctx, 1030, 566, { time: t, scale: 1.24, variant: 'cave', facing: -1 });
-      if (G.Art.drawRadiantProfessorBook) {
-        G.Art.drawRadiantProfessorBook(ctx, 912, 444 + Math.sin(t * 4) * 7, t, 0.95);
-      }
-
-      // ---- 4. HERO DALSU CENTER STAGE + 4 WORLD GEMS ORBITING! ----
-      const heroHop = Math.abs(Math.sin(t * 4.2)) * -11;
-      // Soft golden spotlight ring beneath Hero Dalsu (cleanly above bottom buttons!)
-      ctx.save();
-      ctx.fillStyle = 'rgba(254, 240, 138, 0.55)';
-      ctx.beginPath(); ctx.ellipse(640, 526, 84, 20, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-
-      // 4 World Treasure Gems floating in a sparkling semicircle around Hero Dalsu!
-      const gems = ['💎', '🌰', '❄️', '🫧'];
-      gems.forEach((em, idx) => {
-        const ang = Math.PI * 1.15 + (idx / 3) * Math.PI * 0.7;
-        const gx = 640 + Math.cos(ang) * 144;
-        const gy = 456 + Math.sin(ang) * 80 + Math.sin(t * 4 + idx * 1.4) * 6;
-        ctx.save();
-        ctx.fillStyle = 'rgba(255, 253, 247, 0.92)'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(gx, gy, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.font = '23px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(em, gx, gy + 1);
-        ctx.restore();
-      });
-
-      G.Art.drawDalsu(ctx, 640, 522 + heroHop, { time: t, scale: 1.62, facing: 1, expression: 'cheer' });
-
-      // ---- 5. CLEAN STORYBOOK TITLE LOGO + BIG DIFFICULTY PICKER ----
-      ctx.save();
-      ctx.textAlign = 'center';
-      const titleY = 132 + Math.sin(t * 2.6) * 4;
-      G.Art.drawStar(ctx, 378, titleY - 26, 5, 18, 8, '#fef08a', '#d97706');
-      G.Art.drawStar(ctx, 902, titleY - 26, 5, 18, 8, '#fef08a', '#d97706');
-
-      ctx.font = '900 76px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-      ctx.lineWidth = 14;
-      ctx.strokeStyle = '#ffffff';
-      ctx.strokeText('달수의 모험', 640, titleY);
-      ctx.lineWidth = 9;
-      ctx.strokeStyle = '#334155';
-      ctx.strokeText('달수의 모험', 640, titleY);
-      const tg = ctx.createLinearGradient(0, titleY - 68, 0, titleY + 12);
-      tg.addColorStop(0, '#fef08a');
-      tg.addColorStop(0.5, '#fb7185');
-      tg.addColorStop(1, '#ec4899');
-      ctx.fillStyle = tg;
-      ctx.fillText('달수의 모험', 640, titleY);
-
-      ctx.font = '900 21px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-      ctx.fillStyle = '#1e293b';
-      ctx.fillText('✨ 4개의 세계를 누비는 보물찾기 대모험 ✨', 640, 178);
-
-      // Big, chunky 3-button Difficulty Selector (y = 202..268)
-      const curDiff = (G.state && G.state.difficulty) || 'normal';
-      const diffBtns = [
-        { id: 'easy', x: 308, w: 214, label: '🌱 쉬움 (어린이)', activeBg: '#22c55e', activeBd: '#14532d' },
-        { id: 'normal', x: 533, w: 214, label: '⭐ 보통', activeBg: '#3b82f6', activeBd: '#1e3a8a' },
-        { id: 'hard', x: 758, w: 214, label: '🔥 도전', activeBg: '#ef4444', activeBd: '#7f1d1d' }
-      ];
-      ctx.save();
-      ctx.fillStyle = 'rgba(255, 253, 247, 0.92)';
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 3.5;
-      G.Art.drawRoundedRect(ctx, 296, 202, 688, 66, 33); ctx.fill(); ctx.stroke();
-      diffBtns.forEach((db) => {
-        const isAct = db.id === curDiff;
-        ctx.fillStyle = isAct ? db.activeBg : '#f8fafc';
-        ctx.strokeStyle = isAct ? db.activeBd : '#cbd5e1';
-        ctx.lineWidth = isAct ? 3.5 : 2.2;
-        G.Art.drawRoundedRect(ctx, db.x, 211, db.w, 48, 24); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = isAct ? '#ffffff' : '#334155';
-        ctx.font = '900 18.5px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-        ctx.fillText(isAct ? `✓ ${db.label}` : db.label, db.x + db.w / 2, 242);
-      });
-      ctx.restore();
-
-      // ---- 6. ULTRA-CLEAN BIG ACTION BUTTONS: [▶ 이어하기] · [✨ 새로 하기] · (Browser Only: [⛶ 화면 최대화]) ----
-      const pulse = 1 + Math.sin(t * 5) * 0.025;
-      const hasSave = G.Data.hasAnySave();
-      const showFs = G.shouldShowFullscreenButton ? G.shouldShowFullscreenButton() : !(G.isStandaloneApp && G.isStandaloneApp());
-      const btnCenterY = showFs ? 591 : 622;
-
-      if (hasSave) {
-        // Left Big Button: ▶ 이어하기
-        ctx.save();
-        ctx.translate(445, btnCenterY);
-        ctx.scale(pulse, pulse);
-        const contGrad = ctx.createLinearGradient(0, -34, 0, 34);
-        contGrad.addColorStop(0, '#fb7185');
-        contGrad.addColorStop(1, '#ec4899');
-        ctx.fillStyle = contGrad;
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 4.5;
-        G.Art.drawRoundedRect(ctx, -180, -34, 360, 68, 34);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 28px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-        ctx.fillText('▶ 이어하기', 0, 10);
-        ctx.restore();
-
-        // Right Big Button: ✨ 새로 하기
-        ctx.save();
-        ctx.translate(835, btnCenterY);
-        const newGrad = ctx.createLinearGradient(0, -34, 0, 34);
-        newGrad.addColorStop(0, '#38bdf8');
-        newGrad.addColorStop(1, '#0284c7');
-        ctx.fillStyle = newGrad;
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 4.5;
-        G.Art.drawRoundedRect(ctx, -180, -34, 360, 68, 34);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 28px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-        ctx.fillText('✨ 새로 하기', 0, 10);
-        ctx.restore();
-      } else {
-        // First time: Single Extra-Big Button: ✨ 새로 시작하기!
-        ctx.save();
-        ctx.translate(640, btnCenterY);
-        ctx.scale(pulse, pulse);
-        const startGrad = ctx.createLinearGradient(0, -35, 0, 35);
-        startGrad.addColorStop(0, '#fb7185');
-        startGrad.addColorStop(1, '#ec4899');
-        ctx.fillStyle = startGrad;
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 4.5;
-        G.Art.drawRoundedRect(ctx, -260, -35, 520, 70, 35);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 30px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-        ctx.fillText('✨ 새로 시작하기!', 0, 11);
-        ctx.restore();
-      }
-
-      // Row 2: Big Prominent Fullscreen Toggle Button (Browser mode OR active DOM fullscreen — hidden in installed PWA/Store App!)
-      if (showFs) {
-        const isFs = G.isDomFullscreen ? G.isDomFullscreen() : (G.isFullscreenActive && G.isFullscreenActive());
-        ctx.save();
-        ctx.translate(640, 668);
-        ctx.fillStyle = isFs ? '#10b981' : '#fde047';
-        ctx.strokeStyle = isFs ? '#065f46' : '#92400e';
-        ctx.lineWidth = 4;
-        G.Art.drawRoundedRect(ctx, -220, -28, 440, 56, 28);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = isFs ? '#ffffff' : '#78350f';
-        ctx.font = '900 22px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-        ctx.fillText(isFs ? '↙️ 전체화면 끄기 (원래 화면)' : '⛶ 화면 최대화 (꽉 찬 화면!)', 0, 8);
-        ctx.restore();
-      }
-
-      // Quiet tiny version tag in far bottom-right corner
-      const verStr = `v${(G.Data && G.Data.APP_VERSION) || '1.3'}`;
-      ctx.save();
-      ctx.fillStyle = 'rgba(255, 253, 247, 0.78)';
-      ctx.strokeStyle = 'rgba(51, 65, 85, 0.5)';
-      ctx.lineWidth = 2;
-      G.Art.drawRoundedRect(ctx, 1184, 676, 80, 30, 15);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#64748b';
-      ctx.font = '900 13.5px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(verStr, 1224, 696);
-      ctx.restore();
-
       ctx.restore();
     }
   };
 
   /* =====================================================================
-   * 2. SUNNY VILLAGE HUB (마을: 인테리어 가게 + 달수의 집 + 동굴 + 상점 + 병원)
+   * 2. SUNNY VILLAGE HUB (마을: 인테리어 가게 + 하롱이의 집 + 동굴 + 상점 + 병원)
    * ===================================================================== */
+  const villageArt = new Image();
+  villageArt.src = 'art/village.webp';
   const VILLAGE_W = 2100;
   const LANDMARKS = [
     { id: 'interior', x: 240, short: '🛋️ 인테리어', label: '인테리어 가게', sub: '상담실 & 방 확장·꾸미기', action: () => G.switchScene('interior') },
-    { id: 'home', x: 620, short: '🏡 집', label: '달수의 집', sub: '우리 집 & 내 옷장', action: () => G.switchScene('home') },
+    { id: 'home', x: 620, short: '🏡 집', label: '하롱이의 집', sub: '우리 집 & 내 옷장', action: () => G.switchScene('home') },
     { id: 'cave', x: 1040, short: '⛰️ 모험동굴', label: '모험 동굴', sub: '동굴·산·얼음·바다 보물찾기!', action: () => G.switchScene('worldmap') },
     { id: 'shop', x: 1420, short: '🛍️ 상점', label: '상점', sub: '옷·날개·책·반려펫·뽑기', action: () => G.switchScene('shop') },
     { id: 'hospital', x: 1790, short: '🏥 병원', label: '병원 +', sub: '치료 & 간호방 요리', action: () => G.switchScene('hospital') }
@@ -492,12 +247,12 @@ window.DalsuGame = window.DalsuGame || {};
         { badge: '◀▶', cls: 'hint-pad', label: '마을 산책' },
         { badge: '★', cls: 'hint-confirm', label: '들어가기 / 주민 대화' },
         { badge: '✦', cls: 'hint-action', label: '귀여운 포즈 (X)' },
-        { badge: '♥', cls: 'hint-special', label: '달수의 집 바로가기 (C)' },
+        { badge: '♥', cls: 'hint-special', label: '하롱이의 집 바로가기 (C)' },
         { badge: '↩', cls: 'hint-cancel', label: '팔짝 점프 (Shift)' }
       ]);
 
       if (G.Data.getInjuryLevel(G.state) > 0 && opts.fromCave) {
-        G.UI.toast('🩹 달수가 다쳤어요! 오른쪽 병원에서 치료해 줄까요?');
+        G.UI.toast('🩹 하롱이가 다쳤어요! 오른쪽 병원에서 치료해 줄까요?');
       }
     },
     getNearbyNeighbor() {
@@ -527,7 +282,7 @@ window.DalsuGame = window.DalsuGame || {};
         { badge: '◀▶', cls: 'hint-pad', label: '마을 산책' },
         { badge: '★', cls: 'hint-confirm', label: '들어가기 / 주민 대화' },
         { badge: '✦', cls: 'hint-action', label: '귀여운 포즈 (X)' },
-        { badge: '♥', cls: 'hint-special', label: '달수의 집 바로가기 (C)' },
+        { badge: '♥', cls: 'hint-special', label: '하롱이의 집 바로가기 (C)' },
         { badge: '↩', cls: 'hint-cancel', label: '팔짝 점프 (Shift)' }
       ]);
     },
@@ -545,7 +300,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.Audio.sfx.uiOk();
         this.renderNeighborChat();
       } else if (idx === 1) {
-        // Brag about Dalsu's decorated House!
+        // Brag about Harong's decorated House!
         G.Neighbors.addHeart(G.state, nb.id);
         G.Data.saveState(G.state);
         this.chatText = G.Neighbors.getHousePraise(nb, G.state);
@@ -574,10 +329,10 @@ window.DalsuGame = window.DalsuGame || {};
       const heartsStr = '♥'.repeat(hCount) + '♡'.repeat(5 - hCount);
       const giftReady = G.Neighbors.canGiveGift(nb.id);
       const opts = [
-        '💬 신나는 수다 떨기',
-        '🏡 우리 집 자랑하기',
-        giftReady ? '🎁 이웃 선물 받기!' : '💛 응원 인사 나누기',
-        '👋 다음에 또 봐!'
+        '💬 이야기',
+        '🏡 집 자랑',
+        giftReady ? '🎁 선물 받기' : '💛 응원하기',
+        '👋 또 봐!'
       ];
       const html = `
         <div class="ui-card neighbor-chat-right">
@@ -586,7 +341,7 @@ window.DalsuGame = window.DalsuGame || {};
             <button class="ui-close-btn" id="nb-close" type="button">닫기</button>
           </div>
           <div class="neighbor-chat-body">
-            <div style="font-size:12px;font-weight:800;color:#64748b;">✨ ${nb.role}</div>
+            <div style="font-size:16px;font-weight:800;color:#64748b;">✨ ${nb.role}</div>
             <div class="neighbor-bubble">${this.chatText}</div>
             <div class="neighbor-actions">
               ${opts.map((label, i) => `
@@ -625,7 +380,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.Audio.sfx.camera();
       } else if (G.state.smartLevel > 0) {
         this.poseType = 'aha';
-        this.poseBubble = '아하! 난 진화하는 슈퍼 달수야! 💡';
+        this.poseBubble = '아하! 난 진화하는 슈퍼 하롱이야! 💡';
         G.Audio.sfx.bookAha();
       } else if (G.Data.getInjuryLevel(G.state) >= 2) {
         this.poseType = 'scared';
@@ -664,7 +419,7 @@ window.DalsuGame = window.DalsuGame || {};
       }
 
       if (this.chatNeighbor) {
-        // Gently frame Dalsu & Neighbor in the LEFT half of screen so Right-Side Chat Dock NEVER covers them!
+        // Gently frame Harong & Neighbor in the LEFT half of screen so Right-Side Chat Dock NEVER covers them!
         const midX = (this.x + this.chatNeighbor.x) * 0.5;
         const chatCam = Math.max(0, Math.min(VILLAGE_W - W, midX - W * 0.28));
         this.camX += (chatCam - this.camX) * Math.min(1, dt * 8);
@@ -723,7 +478,7 @@ window.DalsuGame = window.DalsuGame || {};
       const targetCam = Math.max(0, Math.min(VILLAGE_W - W, this.x - W / 2));
       this.camX += (targetCam - this.camX) * Math.min(1, dt * 8);
 
-      // Adopted Pet Companion happily trots behind Dalsu in the Village!
+      // Adopted Pet Companion happily trots behind Harong in the Village!
       const desiredPetX = this.x - this.facing * 72;
       const petDx = desiredPetX - this.petX;
       if (Math.abs(petDx) > 8) {
@@ -750,7 +505,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.triggerPose();
       }
 
-      // Triangle = Quick visit Dalsu's House (where Wardrobe & Room Decor live!)
+      // Triangle = Quick visit Harong's House (where Wardrobe & Room Decor live!)
       if (G.Input.justPressed.special) {
         G.Audio.sfx.uiOk();
         G.switchScene('home');
@@ -802,7 +557,7 @@ window.DalsuGame = window.DalsuGame || {};
           return;
         }
       }
-      // Tap Dalsu for a cute pose!
+      // Tap Harong for a cute pose!
       if (Math.abs(worldX - this.x) < 60 && Math.abs(cy - (this.y - 40)) < 75) {
         this.triggerPose();
         return;
@@ -815,34 +570,34 @@ window.DalsuGame = window.DalsuGame || {};
       const {
         emoji = '🏠',
         title = '',
-        sub = '',
         accent = '#ec4899',
         bgTop = '#ffffff',
         bgBot = '#fff1f2',
         textCol = '#9d174d',
-        subBg = '#fce7f3',
-        subCol = '#be185d',
         active = false,
-        postH = 38,
+        postH = 0,
         t = 0
       } = opts;
-      const w = 248;
-      const h = 62;
+      const narrow = window.innerWidth < 540;
+      const w = narrow ? 326 : 278;
+      const h = narrow ? 82 : 68;
       const bob = active ? Math.sin(t * 7) * -4.5 : 0;
 
       ctx.save();
       ctx.translate(x, y + bob);
 
-      // Twin sturdy decorative mounting posts connecting signboard cleanly to the roof below!
+      // The cave sign stands behind the original hill.
       ctx.fillStyle = '#92400e';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 3;
-      ctx.fillRect(-74, h / 2 - 4, 12, postH);
-      ctx.strokeRect(-74, h / 2 - 4, 12, postH);
-      ctx.fillRect(62, h / 2 - 4, 12, postH);
-      ctx.strokeRect(62, h / 2 - 4, 12, postH);
+      if (postH) {
+        ctx.fillRect(-74, h / 2 - 4, 12, postH);
+        ctx.strokeRect(-74, h / 2 - 4, 12, postH);
+        ctx.fillRect(62, h / 2 - 4, 12, postH);
+        ctx.strokeRect(62, h / 2 - 4, 12, postH);
+      }
 
-      // Warm golden proximity glow halo when Dalsu walks up to this building!
+      // Warm golden proximity glow halo when Harong walks up to this building!
       if (active) {
         ctx.save();
         ctx.globalAlpha = 0.48 + 0.22 * Math.sin(t * 8);
@@ -893,18 +648,8 @@ window.DalsuGame = window.DalsuGame || {};
       // Big High-Contrast Title Text!
       ctx.textAlign = 'center';
       ctx.fillStyle = textCol;
-      ctx.font = '900 22.5px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-      ctx.fillText(title, 20, sub ? -1 : 8);
-
-      // Optional crisp Subtitle Pill tucked cleanly inside lower half of sign!
-      if (sub) {
-        ctx.fillStyle = subBg;
-        G.Art.drawRoundedRect(ctx, -60, 6, 160, 20, 10);
-        ctx.fill();
-        ctx.fillStyle = subCol;
-        ctx.font = '900 12.5px "Malgun Gothic", sans-serif';
-        ctx.fillText(sub, 20, 20);
-      }
+      ctx.font = `900 ${narrow ? 41 : 31}px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
+      ctx.fillText(title, 23, narrow ? 14 : 11, w - 80);
 
       // Cute corner golden rivets / sparkles
       G.Art.drawStar(ctx, w / 2 - 14, -h / 2 + 13, 4, 6, 2.5, '#fde047', '#b45309');
@@ -917,232 +662,68 @@ window.DalsuGame = window.DalsuGame || {};
 
     draw(ctx) {
       const t = this.time;
-      // Bright cheerful sunny sky
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#60a5fa');
-      sky.addColorStop(0.55, '#bae6fd');
-      sky.addColorStop(1, '#fef9c3');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, H);
-
-      // Smiling sun
-      ctx.save();
-      ctx.translate(1150, 110);
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.arc(0, 0, 44, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 4;
-      for (let i = 0; i < 8; i++) {
-        const a = t * 0.4 + (i * Math.PI) / 4;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * 52, Math.sin(a) * 52);
-        ctx.lineTo(Math.cos(a) * 66, Math.sin(a) * 66);
-        ctx.stroke();
+      if (!G.Art.drawScenery(ctx, 'mountain', -this.camX * .18, -84, 1430, 750)) {
+        ctx.fillStyle = '#b6edf5';
+        ctx.fillRect(0, 0, W, H);
       }
-      ctx.restore();
-
-      // Parallax puffy clouds
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      [[180, 110, 0.9], [520, 88, 1.05], [880, 120, 0.85], [1220, 96, 1.0]].forEach(([cx, cy, s]) => {
-        const dx = (((cx + t * 10 * s - this.camX * 0.2) % (W + 220)) + (W + 220)) % (W + 220) - 110;
-        ctx.beginPath();
-        ctx.arc(dx, cy, 32 * s, 0, Math.PI * 2);
-        ctx.arc(dx + 32 * s, cy - 12 * s, 38 * s, 0, Math.PI * 2);
-        ctx.arc(dx + 66 * s, cy, 30 * s, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Parallax distant pastel hills
-      ctx.save();
-      ctx.translate(-this.camX * 0.35, 0);
-      ctx.fillStyle = '#a7f3d0';
-      ctx.beginPath();
-      ctx.ellipse(260, 560, 420, 150, 0, Math.PI, 0);
-      ctx.ellipse(780, 570, 460, 170, 0, Math.PI, 0);
-      ctx.ellipse(1320, 560, 440, 160, 0, Math.PI, 0);
-      ctx.ellipse(1800, 565, 420, 155, 0, Math.PI, 0);
-      ctx.fill();
-      ctx.restore();
+      for (let i = 0; i < 22; i++) {
+        const x = (i * 157 + t * 22) % W;
+        const y = 120 + i * 71 % 360 + Math.sin(t + i) * 16;
+        G.Art.drawStar(ctx, x, y, 4, 3 + 2 * Math.sin(i + t), 1.4, '#fff8becc');
+      }
 
       // ---- SCROLLING VILLAGE WORLD ----
       ctx.save();
       ctx.translate(-this.camX, 0);
 
-      // Grass meadow & village cobblestone road
-      ctx.fillStyle = '#4ade80';
-      ctx.fillRect(0, 520, VILLAGE_W, 200);
-      ctx.fillStyle = '#fde68a';
-      ctx.strokeStyle = '#d97706';
-      ctx.lineWidth = 3;
-      ctx.fillRect(0, 560, VILLAGE_W, 92);
-      ctx.beginPath();
-      ctx.moveTo(0, 560); ctx.lineTo(VILLAGE_W, 560);
-      ctx.moveTo(0, 652); ctx.lineTo(VILLAGE_W, 652);
-      ctx.stroke();
-
-      // Cozy flowers & white picket fence posts along meadow
-      for (let fx = 65; fx < VILLAGE_W; fx += 155) {
-        const fy = 540 + (fx % 2) * 6;
-        ctx.fillStyle = (fx % 3 === 0) ? '#fb7185' : '#facc15';
-        ctx.beginPath(); ctx.arc(fx, fy, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(fx, fy, 2.5, 0, Math.PI * 2); ctx.fill();
+      const lawn = ctx.createLinearGradient(0, 512, 0, 720);
+      lawn.addColorStop(0, '#bbdf56');
+      lawn.addColorStop(.6, '#80cc55');
+      lawn.addColorStop(1, '#258875');
+      ctx.fillStyle = lawn;
+      ctx.fillRect(0,520,VILLAGE_W,200);
+      ctx.fillStyle = '#cc863f';
+      ctx.fillRect(0,557,VILLAGE_W,104);
+      for (let row = 0; row < 3; row++) {
+        for (let i = -1; i < 28; i++) {
+          ctx.fillStyle = ['#ffe2a0','#ffe9ae','#ffda94','#ffd491'][(i * 7 + row + 8) % 4];
+          G.Art.drawRoundedRect(ctx, i * 78 + row % 2 * 39, 559 + row * 33, 77, 32, 9);
+          ctx.fill();
+        }
+      }
+      for (let i = 0; i < 105; i++) {
+        const x = i * 29 % VILLAGE_W;
+        const y = i % 3 ? 672 + i * 23 % 52 : 528 + i * 17 % 27;
+        ctx.fillStyle = '#21845888';
+        ctx.beginPath(); ctx.ellipse(x, y+4, 15, 6, -.2, 0, Math.PI*2); ctx.fill();
+        G.Art.drawStar(ctx, x, y, 6, 9, 5, ['#fff9dc','#ffc439','#ff9792'][i%3]);
+        ctx.fillStyle = '#f9a025';
+        ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
       }
 
       const near = this.getNearbyLandmark();
       const nearId = near ? near.id : null;
       const hasLegendCard = !!(G.state && G.state.adventure && G.state.adventure.legendCard);
 
-      // ---- LANDMARK 1: INTERIOR DESIGN BOUTIQUE (🛋️ 인테리어 가게 & 상담실!) ----
-      ctx.save();
-      ctx.translate(240, 548);
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 4;
-      // Ground shadow
-      ctx.fillStyle = 'rgba(15,23,42,0.14)';
-      ctx.beginPath(); ctx.ellipse(0, 6, 134, 16, 0, 0, Math.PI * 2); ctx.fill();
-      // 2-Story Lavender-Cream French Boutique Body
-      const intWall = ctx.createLinearGradient(0, -215, 0, 0);
-      intWall.addColorStop(0, '#faf5ff'); intWall.addColorStop(1, '#ede9fe');
-      ctx.fillStyle = intWall;
-      G.Art.drawRoundedRect(ctx, -118, -212, 236, 212, 16);
-      ctx.fill(); ctx.stroke();
-      // Decorative brick corner quoins
-      ctx.fillStyle = '#ddd6fe';
-      for (let q = 0; q < 5; q++) {
-        ctx.fillRect(-116, -184 + q * 34, 12, 20);
-        ctx.fillRect(104, -184 + q * 34, 12, 20);
+      // Four transparent facades. Leave the hand-drawn cave and its entrance clear.
+      const rooms = G.state.house.unlockedRooms.length;
+      for (const [idx, x] of [240, 620, 1420, 1790].entries()) {
+        const size = idx === 1 ? 282 + (rooms - 1) * 10 : 298;
+        ctx.fillStyle = 'rgba(63,43,52,.22)';
+        ctx.beginPath(); ctx.ellipse(x, 546, size / 2, 17, 0, 0, Math.PI * 2); ctx.fill();
+        if (villageArt.naturalWidth) {
+          const w = villageArt.naturalWidth / 2, h = villageArt.naturalHeight / 2;
+          ctx.drawImage(villageArt, idx % 2 * w, Math.floor(idx / 2) * h, w, h,
+            x - size / 2, 562 - size, size, size);
+        }
       }
-      // Pitched Slate-Violet Boutique Mansard Roof!
-      ctx.fillStyle = '#7c3aed';
-      ctx.beginPath();
-      ctx.moveTo(-128, -206); ctx.lineTo(-104, -252); ctx.lineTo(104, -252); ctx.lineTo(128, -206); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      // Cute 2nd-floor arched dormer window with warm hanging lamp inside!
-      ctx.fillStyle = '#fef9c3';
-      ctx.beginPath(); ctx.arc(0, -220, 22, Math.PI, 0); ctx.lineTo(22, -206); ctx.lineTo(-22, -206); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, -218, 6, 0, Math.PI * 2); ctx.fill();
-      // Scalloped Lavender & Cream Striped Boutique Awning!
-      for (let i = 0; i < 6; i++) {
-        const ax = -120 + i * 40;
-        ctx.fillStyle = i % 2 === 0 ? '#a78bfa' : '#fef3c7';
-        ctx.beginPath();
-        ctx.moveTo(ax, -196); ctx.lineTo(ax + 40, -196); ctx.lineTo(ax + 40, -172);
-        ctx.arc(ax + 20, -172, 20, 0, Math.PI); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-      }
-      // Big Panoramic Showroom Bay Window with mini sofa, lamp & plant vignette!
-      ctx.fillStyle = '#fffbeb';
-      G.Art.drawRoundedRect(ctx, -98, -140, 110, 74, 14); ctx.fill(); ctx.stroke();
-      // Mini pink sofa inside showroom window
-      ctx.fillStyle = '#f472b6'; ctx.lineWidth = 2.4;
-      G.Art.drawRoundedRect(ctx, -84, -92, 48, 20, 6); ctx.fill(); ctx.stroke();
-      G.Art.drawRoundedRect(ctx, -80, -104, 40, 15, 5); ctx.fill(); ctx.stroke();
-      // Mini warm floor lamp + potted plant inside showroom window
-      ctx.strokeStyle = '#92400e'; ctx.beginPath(); ctx.moveTo(-22, -72); ctx.lineTo(-22, -112); ctx.stroke();
-      ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#334155';
-      ctx.beginPath(); ctx.moveTo(-34, -108); ctx.lineTo(-10, -108); ctx.lineTo(-16, -124); ctx.lineTo(-28, -124); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(-4, -84, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      // Cute "💬 미미 상담실" plaque below window!
-      ctx.lineWidth = 3;
-      ctx.fillStyle = '#dcfce7';
-      G.Art.drawRoundedRect(ctx, -96, -58, 106, 26, 13); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#166534'; ctx.font = '900 13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('💬 미미 상담실', -43, -40);
-      // Arched Boutique Door with brass knob + potted lavender bush!
-      ctx.lineWidth = 4;
-      ctx.fillStyle = '#c4b5fd';
-      G.Art.drawRoundedRect(ctx, 26, -104, 68, 104, 16); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#e0f2fe';
-      G.Art.drawRoundedRect(ctx, 36, -92, 48, 42, 10); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(82, -46, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#a855f7'; ctx.beginPath(); ctx.arc(108, -16, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.restore();
-
-      // ---- LANDMARK 2: DALSU'S STORYBOOK HOUSE (🏡 달수의 집 — 방 확장에 따라 진화!) ----
-      ctx.save();
-      ctx.translate(620, 548);
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 4;
-      const unlockedRoomCnt = (G.state.house && Array.isArray(G.state.house.unlockedRooms)) ? G.state.house.unlockedRooms.length : 1;
-      const hRep = G.Data.getHouseReport ? G.Data.getHouseReport(G.state.house, G.state) : null;
-      ctx.fillStyle = 'rgba(15,23,42,0.14)';
-      ctx.beginPath(); ctx.ellipse(0, 6, unlockedRoomCnt >= 2 ? 156 : 134, 16, 0, 0, Math.PI * 2); ctx.fill();
-
-      // Bonus Cute Side Kitchen/Garden Wing when 2+ rooms are unlocked!
-      if (unlockedRoomCnt >= 2) {
-        ctx.fillStyle = '#fef3c7';
-        G.Art.drawRoundedRect(ctx, 88, -124, 68, 124, 12); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fb7185';
-        ctx.beginPath(); ctx.moveTo(82, -120); ctx.lineTo(122, -158); ctx.lineTo(164, -120); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#bae6fd';
-        G.Art.drawRoundedRect(ctx, 106, -92, 34, 34, 8); ctx.fill(); ctx.stroke();
-      }
-
-      // Cozy Brick Chimney puffing floating pink hearts!
-      ctx.fillStyle = '#fca5a5';
-      ctx.fillRect(58, -252, 30, 66); ctx.strokeRect(58, -252, 30, 66);
-      ctx.fillStyle = '#f87171';
-      ctx.fillRect(53, -258, 40, 10); ctx.strokeRect(53, -258, 40, 10);
-      G.Art.drawHeart(ctx, 73 + Math.sin(t * 2.6) * 7, -270 - ((t * 24) % 34), 8, 'rgba(251, 113, 133, 0.78)');
-
-      // Warm Honey-Cream Cottage Walls with Timber Trim
-      const hWall = ctx.createLinearGradient(0, -180, 0, 0);
-      hWall.addColorStop(0, '#fffdf7'); hWall.addColorStop(1, '#fef3c7');
-      ctx.fillStyle = hWall;
-      G.Art.drawRoundedRect(ctx, -114, -176, 228, 176, 16);
-      ctx.fill(); ctx.stroke();
-
-      // Steep Berry-Pink Storybook Pitched Roof with Cream Scallop Trim!
-      const roofG = ctx.createLinearGradient(0, -264, 0, -162);
-      roofG.addColorStop(0, '#ec4899'); roofG.addColorStop(1, '#f472b6');
-      ctx.fillStyle = roofG;
-      ctx.beginPath();
-      ctx.moveTo(-136, -164); ctx.lineTo(0, -264); ctx.lineTo(136, -164); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      // Roof shingle stripes
-      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(-76, -206); ctx.lineTo(76, -206); ctx.moveTo(-104, -184); ctx.lineTo(104, -184); ctx.stroke();
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
-
-      // Glowing Round Golden Attic Heart Window!
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.arc(0, -204, 23, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      G.Art.drawHeart(ctx, 0, -203, 9, '#fb7185');
-
-      // Two Charming Flowerbox Windows with Curtains & Blooming Tulips!
-      [-92, 42].forEach((wx) => {
-        ctx.fillStyle = '#bae6fd';
-        G.Art.drawRoundedRect(ctx, wx, -132, 52, 48, 10); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(wx + 26, -130); ctx.lineTo(wx + 26, -86); ctx.moveTo(wx + 2, -108); ctx.lineTo(wx + 50, -108); ctx.stroke();
-        ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
-        ctx.fillStyle = '#d97706';
-        G.Art.drawRoundedRect(ctx, wx - 4, -84, 60, 14, 5); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(wx + 12, -88, 5, 0, Math.PI * 2); ctx.arc(wx + 40, -88, 5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(wx + 26, -90, 5, 0, Math.PI * 2); ctx.fill();
-      });
-
-      // Arched Honey-Wood Front Door + Warm Porch Lantern + Mini Mailbox!
-      ctx.lineWidth = 4;
-      ctx.fillStyle = '#fcd34d';
-      G.Art.drawRoundedRect(ctx, -28, -98, 56, 98, 18); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(0, -68, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(17, -44, 5, 0, Math.PI * 2); ctx.fill();
-      // Cute red mailbox on left porch
-      ctx.fillStyle = '#92400e'; ctx.fillRect(-130, -34, 8, 34); ctx.strokeRect(-130, -34, 8, 34);
-      ctx.fillStyle = '#38bdf8'; G.Art.drawRoundedRect(ctx, -142, -52, 30, 20, 8); ctx.fill(); ctx.stroke();
-      ctx.restore();
 
       // ---- LANDMARK 3: JIA'S ICONIC ADVENTURE CAVE (⛰️ 모험 동굴 — Photo #1 '으앙!' 100% Unobstructed!) ----
       // Draw unified signboard posts BEHIND the cave hill first, then Jia's cave & glowing cave crystals in front!
       const clearedCnt = (G.state.adventure && G.state.adventure.clearedStages) ? G.state.adventure.clearedStages.length : 0;
       this.drawVillageSignboard(ctx, 1040, 250, {
-        emoji: clearedCnt >= 8 ? '💎' : '⛰️', title: '모험 동굴', sub: clearedCnt >= 8 ? '★ 보물찾기 8/8 완전 정복!' : `🗺️ 보물찾기 · ${clearedCnt}/8`,
-        accent: '#6366f1', bgTop: '#ffffff', bgBot: '#eef2ff', textCol: '#3730a3', subBg: '#e0e7ff', subCol: '#4338ca',
+        emoji: clearedCnt >= 8 ? '💎' : '⛰️', title: '모험 동굴',
+        accent: '#6366f1', bgTop: '#ffffff', bgBot: '#eef2ff', textCol: '#3730a3',
         active: nearId === 'cave', postH: 132, t
       });
       // Jia's original cloud-rock cave & adorable '으앙!' bubble rendered 100% unobstructed!
@@ -1178,126 +759,29 @@ window.DalsuGame = window.DalsuGame || {};
       });
       ctx.restore();
 
-      // ---- LANDMARK 4: DALSU'S GRAND EMPORIUM SHOP (🛍️ 달수 상점!) ----
-      ctx.save();
-      ctx.translate(1420, 548);
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
-      ctx.fillStyle = 'rgba(15,23,42,0.14)';
-      ctx.beginPath(); ctx.ellipse(0, 6, 138, 16, 0, 0, Math.PI * 2); ctx.fill();
-      // Strawberry-Cream Grand Emporium Walls
-      const sWall = ctx.createLinearGradient(0, -210, 0, 0);
-      sWall.addColorStop(0, '#fff1f2'); sWall.addColorStop(1, '#ffe4e6');
-      ctx.fillStyle = sWall;
-      G.Art.drawRoundedRect(ctx, -118, -208, 236, 208, 16); ctx.fill(); ctx.stroke();
-      // Decorative Roof Parapet with Glowing Gift Bow (or Legend Crown!)
-      ctx.fillStyle = hasLegendCard ? '#f59e0b' : '#fb7185';
-      G.Art.drawRoundedRect(ctx, -124, -238, 248, 36, 12); ctx.fill(); ctx.stroke();
-      // Scalloped Candy-Pink & Sunny-Gold Awning!
-      for (let i = 0; i < 6; i++) {
-        const ax = -120 + i * 40;
-        ctx.fillStyle = i % 2 === 0 ? '#fb7185' : '#fef08a';
-        ctx.beginPath();
-        ctx.moveTo(ax, -198); ctx.lineTo(ax + 40, -198); ctx.lineTo(ax + 40, -172);
-        ctx.arc(ax + 20, -172, 20, 0, Math.PI); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-      }
-      // Giant Crystal Display Window with Dress, Wings, Gift & Pet Icons!
-      ctx.fillStyle = '#fef9c3';
-      G.Art.drawRoundedRect(ctx, -98, -142, 114, 84, 14); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(-90, -104, 98, 6);
-      ctx.textAlign = 'center';
-      ctx.font = '26px sans-serif';
-      ctx.fillText('👗 🪽', -41, -112);
-      ctx.fillText('🐾 🎁', -41, -72);
-      // Sparkling Double Shop Glass Doors with Heart "OPEN" tag!
-      ctx.fillStyle = '#fbcfe8';
-      G.Art.drawRoundedRect(ctx, 28, -106, 72, 106, 14); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#e0f2fe';
-      G.Art.drawRoundedRect(ctx, 36, -96, 25, 52, 6); ctx.fill(); ctx.stroke();
-      G.Art.drawRoundedRect(ctx, 67, -96, 25, 52, 6); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f43f5e';
-      G.Art.drawRoundedRect(ctx, 42, -34, 44, 18, 9); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.font = '900 10.5px sans-serif'; ctx.fillText('OPEN', 64, -21);
-      // Cute Mini Outdoor Capsule Gacha Stand beside Shop Door!
-      ctx.fillStyle = '#38bdf8'; G.Art.drawRoundedRect(ctx, -142, -62, 26, 62, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#e0f2fe'; ctx.beginPath(); ctx.arc(-129, -66, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(-133, -64, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(-124, -66, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-
-      // ---- LANDMARK 5: SUNNY DALSU HOSPITAL (🏥 튼튼 병원 + 적십자 돔 & 구급차 캐노피!) ----
-      ctx.save();
-      ctx.translate(1790, 548);
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
-      ctx.fillStyle = 'rgba(15,23,42,0.14)';
-      ctx.beginPath(); ctx.ellipse(0, 6, 138, 16, 0, 0, Math.PI * 2); ctx.fill();
-      // Crisp Snow-White & Mint Clinic Building!
-      const cWall = ctx.createLinearGradient(0, -212, 0, 0);
-      cWall.addColorStop(0, '#ffffff'); cWall.addColorStop(1, '#ecfdf5');
-      ctx.fillStyle = cWall;
-      G.Art.drawRoundedRect(ctx, -118, -210, 236, 210, 16); ctx.fill(); ctx.stroke();
-      // Mint Roof Parapet + Glowing Red-Cross Roof Dome!
-      ctx.fillStyle = '#6ee7b7';
-      G.Art.drawRoundedRect(ctx, -126, -234, 252, 34, 12); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(0, -234, 30, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(-5, -256, 10, 20); ctx.fillRect(-10, -251, 20, 10);
-      // Matching Coral & Cream Hospital Awning (consistent with Hospital interior!)
-      for (let i = 0; i < 6; i++) {
-        const ax = -120 + i * 40;
-        ctx.fillStyle = i % 2 === 0 ? '#fda4af' : '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(ax, -198); ctx.lineTo(ax + 40, -198); ctx.lineTo(ax + 40, -174);
-        ctx.arc(ax + 20, -174, 20, 0, Math.PI); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-      }
-      // Two Bright Clinic Windows with Cozy Curtains
-      [-94, 40].forEach((wx) => {
-        ctx.fillStyle = '#bae6fd';
-        G.Art.drawRoundedRect(ctx, wx, -142, 54, 46, 10); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(wx + 25, -140, 4, 42);
-      });
-      // Sliding Automatic Glass Clinic Double Doors + Red Cross Emblem!
-      ctx.fillStyle = '#e0f2fe';
-      G.Art.drawRoundedRect(ctx, -34, -100, 68, 100, 12); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(0, -98); ctx.lineTo(0, 0); ctx.stroke();
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(-4, -74, 8, 22); ctx.fillRect(-11, -67, 22, 8);
-      // Ambulance Parking Canopy & Checkered Bay on right!
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 3.5;
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(122, -102, 8, 102); ctx.strokeRect(122, -102, 8, 102);
-      ctx.fillRect(216, -102, 8, 102); ctx.strokeRect(216, -102, 8, 102);
-      ctx.fillStyle = '#bae6fd';
-      G.Art.drawRoundedRect(ctx, 114, -118, 118, 22, 9); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#0369a1'; ctx.font = '900 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('🚑 구급차 주차장', 173, -102);
-      ctx.restore();
       G.Art.drawAmbulance(ctx, 1962, 556, t, 0.72, G.Data.getInjuryLevel(G.state) >= 3);
 
-      // ---- UNIFIED LARGE HIGH-CONTRAST STORYBOOK SIGNBOARDS FOR ALL BUILDINGS (Aligned Skyline y=248!) ----
+      // ---- UNIFIED LARGE HIGH-CONTRAST STORYBOOK SIGNBOARDS FOR ALL BUILDINGS (Single-line labels) ----
       // (Landmark 3 '⛰️ 모험 동굴' signboard is already drawn cleanly behind Jia's cave crest above!)
-      this.drawVillageSignboard(ctx, 240, 250, {
-        emoji: '🛋️', title: '인테리어 가게', sub: '💬 상담실 · 방 꾸미기',
-        accent: '#7c3aed', bgTop: '#ffffff', bgBot: '#f5f3ff', textCol: '#5b21b6', subBg: '#ede9fe', subCol: '#6d28d9',
-        active: nearId === 'interior', postH: 48, t
+      this.drawVillageSignboard(ctx, 240, 212, {
+        emoji: '🛋️', title: '인테리어 가게',
+        accent: '#7c3aed', bgTop: '#ffffff', bgBot: '#f5f3ff', textCol: '#5b21b6',
+        active: nearId === 'interior', t
       });
-      this.drawVillageSignboard(ctx, 620, 246, {
-        emoji: '🏡', title: '달수의 집', sub: hRep ? `${hRep.rank.emoji} Lv.${hRep.rank.lv} · 방 ${unlockedRoomCnt}개` : '옷장 · 요리 · 휴식',
-        accent: '#ec4899', bgTop: '#ffffff', bgBot: '#fff1f2', textCol: '#be185d', subBg: '#fce7f3', subCol: '#9d174d',
-        active: nearId === 'home', postH: 46, t
+      this.drawVillageSignboard(ctx, 620, 212, {
+        emoji: '🏡', title: '하롱이의 집',
+        accent: '#ec4899', bgTop: '#ffffff', bgBot: '#fff1f2', textCol: '#be185d',
+        active: nearId === 'home', t
       });
-      this.drawVillageSignboard(ctx, 1420, 250, {
-        emoji: hasLegendCard ? '👑' : '🛍️', title: '달수 상점', sub: hasLegendCard ? '👑 레전드 VIP · 옷·펫·뽑기' : '👗 옷 · 📘 책 · 🐾 펫 · 🎁 뽑기',
-        accent: '#f43f5e', bgTop: '#ffffff', bgBot: '#fff1f2', textCol: '#be123c', subBg: '#ffe4e6', subCol: '#9f1239',
-        active: nearId === 'shop', postH: 60, t
+      this.drawVillageSignboard(ctx, 1420, 212, {
+        emoji: hasLegendCard ? '👑' : '🛍️', title: '하롱이 상점',
+        accent: '#f43f5e', bgTop: '#ffffff', bgBot: '#fff1f2', textCol: '#be123c',
+        active: nearId === 'shop', t
       });
-      this.drawVillageSignboard(ctx, 1790, 250, {
-        emoji: '🏥', title: '튼튼 병원 +', sub: '🩹 치료 · 🍲 간호방 요리',
-        accent: '#10b981', bgTop: '#ffffff', bgBot: '#ecfdf5', textCol: '#065f46', subBg: '#d1fae5', subCol: '#047857',
-        active: nearId === 'hospital', postH: 64, t
+      this.drawVillageSignboard(ctx, 1790, 212, {
+        emoji: '🏥', title: '튼튼 병원',
+        accent: '#10b981', bgTop: '#ffffff', bgBot: '#ecfdf5', textCol: '#065f46',
+        active: nearId === 'hospital', t
       });
 
       // Draw Strolling Friendly Village Neighbors!
@@ -1308,12 +792,20 @@ window.DalsuGame = window.DalsuGame || {};
             time: t, scale: 1.08, facing: n.facing, walking: n.walking,
             happy: n.happyTimer > 0 || this.chatNeighbor === n
           });
-          // Cute name tag below feet
+          // Keep names above the virtual pad at the two edges of a narrow stage.
+          const screenX = n.x - this.camX;
+          const narrow = window.innerWidth < 540;
+          const short = window.innerHeight < 410;
+          const byPad = G.UI.usesTouchPad() && window.innerWidth > window.innerHeight &&
+            (screenX < (short ? 305 : 240) || screenX > W - (short ? 305 : 255));
+          const labelY = byPad ? (short ? 294 : 389) : n.y + 9;
+          const half = narrow ? 63 : 51;
+          const height = narrow ? 56 : 44;
           ctx.save();
-          ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
-          G.Art.drawRoundedRect(ctx, n.x - 36, n.y + 8, 72, 22, 11); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#1e293b'; ctx.font = '900 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText(`${n.nb.emoji} ${n.nb.name}`, n.x, n.y + 23);
+          ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+          G.Art.drawRoundedRect(ctx, n.x - half, labelY, half * 2, height, height / 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#1e293b'; ctx.font = `900 ${narrow ? 43 : 31}px "Malgun Gothic", sans-serif`; ctx.textAlign = 'center';
+          ctx.fillText(n.nb.name, n.x, labelY + (narrow ? 43 : 32));
           ctx.restore();
           // Floating heart sparkle if chatting!
           if (this.chatNeighbor === n) {
@@ -1325,29 +817,29 @@ window.DalsuGame = window.DalsuGame || {};
       if (!this.chatNeighbor) {
         if (nearNb && (!near || Math.abs(this.x - nearNb.x) <= Math.abs(this.x - near.x))) {
           const floatY = Math.sin(t * 6) * 5;
-          G.Art.drawSpeechBubble(ctx, nearNb.x, nearNb.y - 115 + floatY, `[★] ${nearNb.nb.emoji} ${nearNb.nb.name}랑 얘기하기!`, {
-            bg: '#fce7f3', border: '#ec4899', color: '#9d174d', fontSize: 16
+          G.Art.drawSpeechBubble(ctx, nearNb.x, nearNb.y - 155 + floatY, `★ ${nearNb.nb.name}랑 대화`, {
+            bg: '#fce7f3', border: '#ec4899', color: '#9d174d', viewLeft: this.camX, fontSize: 29
           });
         } else if (near) {
           const floatY = Math.sin(t * 6) * 5;
           const promptY = near.id === 'cave' ? 364 : 422;
-          G.Art.drawSpeechBubble(ctx, near.x, promptY + floatY, `[★] ${near.label} 들어가기!`, {
+          G.Art.drawSpeechBubble(ctx, near.x, promptY + floatY, `★ 들어가기`, {
             bg: '#fef08a',
             border: '#b45309',
             color: '#78350f',
-            fontSize: 17
+            viewLeft: this.camX, fontSize: 29
           });
         }
       }
 
-      // Draw Adopted Pet Companion trotting behind Dalsu!
+      // Draw Adopted Pet Companion trotting behind Harong!
       if (G.state && G.state.pet && G.state.pet !== 'none' && G.HomeArt && G.HomeArt.drawPet) {
         G.HomeArt.drawPet(ctx, G.state.pet, this.petX, 594, {
           time: t, scale: 1.0, facing: this.petFacing, walking: Math.abs(this.x - this.petX) > 78
         });
       }
 
-      // Draw Dalsu!
+      // Draw Harong!
       const expr = this.poseTimer > 0 ? this.poseType : 'happy';
       G.Art.drawDalsu(ctx, this.x, this.y, {
         time: t,
@@ -1365,7 +857,7 @@ window.DalsuGame = window.DalsuGame || {};
           bg: '#fff1f2',
           border: '#ec4899',
           color: '#9d174d',
-          fontSize: 16
+          viewLeft: this.camX, fontSize: 29
         });
       }
       ctx.restore(); // end scrolling world (Village sky stays 100% open; Map opens via crisp top-right [🗺️ 마을 지도] button!)
@@ -1376,9 +868,9 @@ window.DalsuGame = window.DalsuGame || {};
    * 3. HOSPITAL SCENE (병원 — 상단 상점식 일관 선택 도크 + 하단 실시간 2방 무대!)
    * ===================================================================== */
   const HOSP_TABS = [
-    { id: 'all', label: '🏥 전체 메뉴' },
-    { id: 'medical', label: '🩹 치료·레이저' },
-    { id: 'food', label: '🍲 간식·간호방 요리' }
+    { id: 'all', label: '전체' },
+    { id: 'medical', label: '치료' },
+    { id: 'food', label: '간식' }
   ];
 
   const HospitalScene = {
@@ -1413,7 +905,7 @@ window.DalsuGame = window.DalsuGame || {};
       ]);
     },
     getStageShiftY() {
-      // PERMANENTLY LOCKED so Left Room (달수 침대) & Right Room (간호사방) NEVER jump vertically!
+      // PERMANENTLY LOCKED so Left Room (하롱이 침대) & Right Room (간호사방) NEVER jump vertically!
       return 150;
     },
     getAllTreatments() {
@@ -1426,7 +918,7 @@ window.DalsuGame = window.DalsuGame || {};
           price: 0,
           heal: 5,
           desc: '돈이 부족할 땐 무료로 시원한 물과 응원을 줘요!',
-          nurseLine: '힘내요 달수! 시원한 물 마시고 기운 내요!',
+          nurseLine: '힘내요 하롱이! 시원한 물 마시고 기운 내요!',
           dalsuLine: '꿀꺽꿀꺽! 간호사 선생님 고마워요! ♡'
         });
       }
@@ -1472,7 +964,7 @@ window.DalsuGame = window.DalsuGame || {};
         const canAfford = G.state.money >= sel.price;
         if (isFullMedical) {
           ctaCls = 'shop-cta-btn hosp-cta-btn cta-equipped';
-          ctaTxt = '✨ 이미 만피!';
+          ctaTxt = '💚 건강해요';
         } else if (!canAfford) {
           ctaCls = 'shop-cta-btn hosp-cta-btn cta-locked';
           ctaTxt = `🔒 ${sel.price - G.state.money}원 부족`;
@@ -1504,7 +996,7 @@ window.DalsuGame = window.DalsuGame || {};
               ${list.map((tr, i) => {
                 const isSel = i === this.selectedIdx;
                 const priceLabel = tr.price === 0 ? '무료!' : `🪙 ${tr.price}원`;
-                const healLabel = tr.heal >= 999 ? '💚 만피!' : `💚 +${tr.heal}`;
+                const healLabel = tr.heal >= 999 ? '💚 가득' : `💚 +${tr.heal}`;
                 const canAfford = G.state.money >= tr.price;
                 const tagCls = tr.price === 0 ? 'tag-owned' : canAfford ? 'tag-buy' : 'tag-locked';
                 return `
@@ -1560,7 +1052,7 @@ window.DalsuGame = window.DalsuGame || {};
       const tr = list[this.selectedIdx];
       if (!tr) return;
       if (G.state.energy >= G.state.maxEnergy && tr.id !== 'snack' && tr.id !== 'meal') {
-        G.UI.toast('✨ 달수는 이미 에너지가 풀(만피)이에요! 간식이나 간호방 요리는 먹을 수 있어요!');
+        G.UI.toast('✨ 하롱이는 이미 건강해요! 간식을 먹어 볼까요?');
         G.Audio.sfx.uiMove();
         return;
       }
@@ -1590,7 +1082,7 @@ window.DalsuGame = window.DalsuGame || {};
         duration: 3.1,
         healed: false
       };
-      // Hide top menu overlay & reveal top-left HUD Energy Bar so player watches Dalsu heal live!
+      // Hide top menu overlay & reveal top-left HUD Energy Bar so player watches Harong heal live!
       G.UI.hideOverlay();
       if (G.UI.syncHud) G.UI.syncHud();
     },
@@ -1604,7 +1096,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.spawnSparkles(930, 320, 12);
         return;
       }
-      // Tap Sunny Hospital Window (left wall of Dalsu's Room) -> Friendly Ambulance cheer outside!
+      // Tap Sunny Hospital Window (left wall of Harong's Room) -> Friendly Ambulance cheer outside!
       if (cx >= 88 && cx <= 264 && ly >= 146 && ly <= 264) {
         this.ambulanceHonk = 2.2;
         G.Audio.sfx.ambulance();
@@ -1646,7 +1138,7 @@ window.DalsuGame = window.DalsuGame || {};
           this.spawnSparkles(400, 390, 22);
           G.Audio.sfx.peach();
           if (G.state.energy === G.state.maxEnergy && prev < G.state.maxEnergy) {
-            G.UI.toast('✨ 와아! 에너지가 풀(만피)이 되어서 밴드가 싹 사라졌어요!');
+            G.UI.toast('✨ 와아! 이제 다 나았어요!');
           }
         }
         if (this.anim.timer >= this.anim.duration) {
@@ -1804,7 +1296,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.textAlign = 'center';
         ctx.fillStyle = '#0369a1';
         ctx.font = '900 26px "Malgun Gothic", sans-serif';
-        ctx.fillText('🏥 튼튼 달수 병원 +', 640, 152);
+        ctx.fillText('🏥 튼튼 하롱이 병원 +', 640, 152);
         G.Art.drawStar(ctx, 472, 143, 4, 8, 3.5, '#facc15');
         G.Art.drawStar(ctx, 808, 143, 4, 8, 3.5, '#facc15');
       }
@@ -1829,14 +1321,14 @@ window.DalsuGame = window.DalsuGame || {};
       this.drawHospitalRooftop(ctx, t);
 
       // =====================================================================
-      // LIVE 2-ROOM HOSPITAL STAGE: LEFT = 달수 침대 | RIGHT = 간호사방
+      // LIVE 2-ROOM HOSPITAL STAGE: LEFT = 하롱이 침대 | RIGHT = 간호사방
       // Positioned cleanly BELOW the top unified menu dock (y: 228..698) so
       // BOTH real rooms remain 100% visible, huge, and interactive at all times!
       // =====================================================================
       ctx.save();
       ctx.translate(0, stageShiftY);
 
-      // ---- LEFT ROOM (x: 54..634, y: 78..548): 🛏️ 달수 침대 (진료실) ----
+      // ---- LEFT ROOM (x: 54..634, y: 78..548): 🛏️ 하롱이 침대 (진료실) ----
       ctx.save();
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#334155';
@@ -1868,7 +1360,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = '#0369a1';
       ctx.font = '900 17px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🛏️ 달수 침대', 163, 119);
+      ctx.fillText('🛏️ 하롱이 침대', 163, 119);
 
       // Clean Sunny Window on left wall (with cheerful ambulance peeking outside when honked!)
       ctx.save();
@@ -1896,13 +1388,13 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.strokeStyle = '#334155'; ctx.lineWidth = 3.5;
       G.Art.drawRoundedRect(ctx, 88, 146, 176, 118, 18); ctx.stroke();
       if (this.ambulanceHonk > 0) {
-        G.Art.drawSpeechBubble(ctx, 184, 134, '삐뽀삐뽀~ 달수 힘내! 🚑', {
+        G.Art.drawSpeechBubble(ctx, 184, 134, '삐뽀삐뽀~ 하롱이 힘내! 🚑', {
           bg: '#fef08a', border: '#ef4444', color: '#991b1b', fontSize: 13.5
         });
       }
       ctx.restore();
 
-      // Overhead Sleek Rainbow Laser Pod mounted cleanly above Dalsu's Bed!
+      // Overhead Sleek Rainbow Laser Pod mounted cleanly above Harong's Bed!
       ctx.save();
       ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3.2;
       G.Art.drawRoundedRect(ctx, 304, 78, 108, 30, 12); ctx.fill(); ctx.stroke();
@@ -1910,7 +1402,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.beginPath(); ctx.arc(358, 108, 15, 0, Math.PI); ctx.fill(); ctx.stroke();
       ctx.restore();
 
-      // ONE BIG, COZY DALSU HOSPITAL BED (Centered cleanly in Left Room!)
+      // ONE BIG, COZY HARONG HOSPITAL BED (Centered cleanly in Left Room!)
       ctx.save();
       ctx.translate(358, 424);
       ctx.strokeStyle = '#334155';
@@ -2021,7 +1513,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.restore();
       ctx.restore(); // end Right Room
 
-      // ---- DALSU & NURSE EXPRESSIVE TREATMENT SHOW (Crosses smoothly from Right Nurse's Room to Left Bed!) ----
+      // ---- HARONG & NURSE EXPRESSIVE TREATMENT SHOW (Crosses smoothly from Right Nurse's Room to Left Bed!) ----
       let dalsuExpr = G.Data.getInjuryLevel(G.state) > 0 ? 'bed' : 'happy';
       let dalsuFloatY = 0;
       let dalsuShakeX = 0;
@@ -2036,7 +1528,7 @@ window.DalsuGame = window.DalsuGame || {};
       if (this.anim) {
         const at = this.anim.timer;
         const tid = this.anim.treat.id;
-        // Smooth dash from Right Nurse's Room (800) to beside Left Dalsu's Bed (562)!
+        // Smooth dash from Right Nurse's Room (800) to beside Left Harong's Bed (562)!
         const dashP = Math.min(1, at / 0.55);
         const ease = 1 - Math.pow(1 - dashP, 3);
         nurseX = 800 + (562 - 800) * ease;
@@ -2076,7 +1568,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      // Rainbow Laser Beam shining down from overhead Laser Pod onto Dalsu!
+      // Rainbow Laser Beam shining down from overhead Laser Pod onto Harong!
       if (this.anim && this.anim.treat.id === 'laser' && this.anim.timer < 2.2) {
         ctx.save();
         const grad = ctx.createLinearGradient(358, 108, 358, 430);
@@ -2091,7 +1583,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       }
 
-      // Clean IV Drip Stand beside Dalsu's Bed during IV treatment
+      // Clean IV Drip Stand beside Harong's Bed during IV treatment
       if (this.anim && this.anim.treat.id === 'iv') {
         ctx.save();
         ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4.5;
@@ -2101,7 +1593,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       }
 
-      // Draw BIG Expressive Dalsu on Left Bed!
+      // Draw BIG Expressive Harong on Left Bed!
       ctx.save();
       ctx.translate(358 + dalsuShakeX, 404 + dalsuFloatY);
       ctx.rotate(dalsuRot);
@@ -2110,7 +1602,7 @@ window.DalsuGame = window.DalsuGame || {};
       });
       ctx.restore();
 
-      // Draw BIG Friendly Nurse (in Right Nurse's Room when idle, dashing to Dalsu during treatment!)
+      // Draw BIG Friendly Nurse (in Right Nurse's Room when idle, dashing to Harong during treatment!)
       const nurseBounce = this.teddyCheer > 0 ? Math.abs(Math.sin(t * 10)) * -12 : 0;
       G.Art.drawNurse(ctx, nurseX, nurseY + nurseBounce, t, { scale: nurseScale, prop: nurseProp });
 
@@ -2920,7 +2412,7 @@ window.DalsuGame = window.DalsuGame || {};
         const html = `
           <div class="ui-card shop-card">
             <div class="ui-header">
-              <div class="ui-title">🛍️ 달수 상점 <span class="shop-count-pill">🪙 ${G.state.money}원</span></div>
+              <div class="ui-title">🛍️ 하롱이 상점 <span class="shop-count-pill">🪙 ${G.state.money}원</span></div>
               <div class="ui-tabs">
                 ${tabs.map((tb, i) => `
                   <button class="ui-tab ${tb.id === 'legend' ? 'legend-tab' : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
@@ -3053,7 +2545,7 @@ window.DalsuGame = window.DalsuGame || {};
       const html = `
         <div class="ui-card shop-card">
           <div class="ui-header">
-            <div class="ui-title">${tabId === 'legend' ? '👑 레전드 VIP 키오스크' : '🛍️ 달수 상점'} <span class="shop-count-pill">${countBadge}</span></div>
+            <div class="ui-title">${tabId === 'legend' ? '👑 레전드 VIP 키오스크' : '🛍️ 하롱이 상점'} <span class="shop-count-pill">${countBadge}</span></div>
             <div class="ui-tabs">
               ${tabs.map((tb, i) => `
                 <button class="ui-tab ${tb.id === 'legend' ? `legend-tab${hasLegend ? ' legend-vip-front' : ''}` : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
@@ -3063,7 +2555,7 @@ window.DalsuGame = window.DalsuGame || {};
           </div>
           <div class="ui-body shop-body">
             <div class="preview-pane shop-preview">
-              <div class="preview-stage-title">${tabId === 'gear' ? '⛰️ 동굴에서 써보기 ⛰️' : tabId === 'books' ? '⚡ 슈퍼 박사 변신 보기 ⚡' : tabId === 'pets' ? (this.petSubTab === 'dress' ? '🎀 우리 펫 꾸며보기 🎀' : '🐾 귀여운 반려 펫 친구 🐾') : tabId === 'gold_gacha' ? '🎰 황금 럭키 뽑기 🎰' : tabId === 'craft' ? '🔨 보물 공방 무료 제작 🔨' : tabId === 'legend' ? `👑 ${G.state.slotName || '달수'}님 VIP 전용 👑` : '✨ 달수 입어보기 ✨'}</div>
+              <div class="preview-stage-title">${tabId === 'gear' ? '⛰️ 동굴에서 써보기 ⛰️' : tabId === 'books' ? '⚡ 슈퍼 박사 변신 보기 ⚡' : tabId === 'pets' ? (this.petSubTab === 'dress' ? '🎀 우리 펫 꾸며보기 🎀' : '🐾 귀여운 반려 펫 친구 🐾') : tabId === 'gold_gacha' ? '🎰 황금 럭키 뽑기 🎰' : tabId === 'craft' ? '🔨 보물 공방 무료 제작 🔨' : tabId === 'legend' ? `👑 ${G.state.slotName || '하롱이'}님 VIP 전용 👑` : '✨ 하롱이 입어보기 ✨'}</div>
               <canvas id="shop-preview-canvas" class="preview-canvas-dalsu" width="260" height="210"></canvas>
               <div class="preview-name-pill">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
             </div>
@@ -3385,7 +2877,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.Art.drawStar(ctx, 0, 0, 5, 14, 6, '#facc15', '#92400e');
         ctx.restore();
 
-        // Excited jumping Dalsu watching!
+        // Excited jumping Harong watching!
         const hop = Math.abs(Math.sin(t * 11)) * -20;
         G.Art.drawDalsu(ctx, 290, 560 + hop, { time: t, scale: 1.5, facing: 1, expression: 'excited' });
 
@@ -3404,7 +2896,7 @@ window.DalsuGame = window.DalsuGame || {};
           ? res.cards
           : [{ emoji: res.emoji || '🎁', big: res.title || '황금 선물!', sub: res.desc || '', tag: '✨ 획득 완료!', bg: '#fffbeb', border: '#f59e0b', titleCol: '#b45309', tagBg: '#fef3c7', tagCol: '#92400e' }];
 
-        // Cheering Dalsu on left side celebrating (wearing newly won dress-up if dress-up!)
+        // Cheering Harong on left side celebrating (wearing newly won dress-up if dress-up!)
         const hop = Math.abs(Math.sin(t * 9)) * -18;
         G.Art.drawDalsu(ctx, 182, 540 + hop, { time: t, scale: 1.48, facing: 1, expression: 'cheer' });
 
@@ -3651,7 +3143,7 @@ window.DalsuGame = window.DalsuGame || {};
     selIdx: 0,
     poseIdx: 0,
     poses: [
-      { expr: 'happy', line: '윙크 달수! 어때요? >ω•' },
+      { expr: 'happy', line: '윙크 하롱이! 어때요? >ω•' },
       { expr: 'phone', line: '찰칵! 셀카 타임! 📱♡' },
       { expr: 'aha', line: '아하!! 똑똑한 박사님 포즈! 💡' },
       { expr: 'cheer', line: '만세!! 오늘 코디 최고! ✨' }
@@ -3742,7 +3234,7 @@ window.DalsuGame = window.DalsuGame || {};
       const html = `
         <div class="ui-card shop-card">
           <div class="ui-header">
-            <div class="ui-title">✨ 달수의 꾸미기 거울</div>
+            <div class="ui-title">✨ 하롱이의 꾸미기 거울</div>
             <div class="ui-tabs">
               ${WARDROBE_TABS.map((tb, i) => `
                 <button class="ui-tab ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
@@ -3752,7 +3244,7 @@ window.DalsuGame = window.DalsuGame || {};
           </div>
           <div class="ui-body shop-body">
             <div class="preview-pane shop-preview">
-              <div class="preview-stage-title">✨ 달수 거울 ✨</div>
+              <div class="preview-stage-title">✨ 하롱이 거울 ✨</div>
               <canvas id="wardrobe-preview-canvas" class="preview-canvas-dalsu" width="260" height="210"></canvas>
               <div class="preview-name-pill">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
             </div>

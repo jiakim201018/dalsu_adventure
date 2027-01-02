@@ -639,12 +639,6 @@ html, body {
   border-color: #92400e;
 }
 
-.mimi-btn-studio {
-  background: linear-gradient(180deg, #e0f2fe 0%, #7dd3fc 100%);
-  color: #075985;
-  border-color: #0284c7;
-}
-
 .mimi-btn-bye {
   background: #f1f5f9;
   color: #475569;
@@ -1365,31 +1359,9 @@ html, body {
   word-break: keep-all;
 }
 
-/* Interior Shop Consultation Room Box (상담실) */
+/* Interior shop */
 .interior-left-pane {
   width: clamp(228px, 32%, 288px);
-}
-
-.consult-box {
-  width: 100%;
-  background: #fffbeb;
-  border: 2.5px solid #a78bfa;
-  border-radius: 14px;
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  flex-shrink: 0;
-}
-
-.consult-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 900;
-  color: #6d28d9;
-  gap: 4px;
 }
 
 .mini-consult-btn {
@@ -1403,31 +1375,6 @@ html, body {
   font-weight: 900;
   cursor: pointer;
   white-space: nowrap;
-}
-
-.consult-row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.consult-canvas {
-  width: 62px !important;
-  aspect-ratio: 92 / 72;
-  height: auto !important;
-  border-radius: 10px !important;
-  border: 2px solid #c4b5fd !important;
-  flex-shrink: 0;
-}
-
-.consult-speech {
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #334155;
-  line-height: 1.3;
-  text-align: left;
-  flex: 1;
-  min-width: 0;
 }
 
 .compact-shelf-body {
@@ -2020,11 +1967,7 @@ html, body {
   .interior-left-pane { width: clamp(204px, 35%, 252px); padding: 6px 8px; gap: 5px; }
   .preview-canvas-dalsu { max-width: 136px; }
   .preview-canvas-room { max-width: 180px; }
-  .consult-box { padding: 4px 6px; gap: 3px; }
-  .consult-head { font-size: 11.5px; }
   .mini-consult-btn { padding: 4px 9px; font-size: 11.5px; }
-  .consult-canvas { width: 46px !important; }
-  .consult-speech { font-size: 11px; line-height: 1.25; }
   .preview-detail-box { padding: 5px 7px; }
   .preview-item-title { font-size: 13px; margin-bottom: 1px; }
   .preview-item-desc { font-size: 11px; line-height: 1.25; }
@@ -2085,9 +2028,6 @@ html, body {
   .preview-canvas-dalsu { max-width: 128px; justify-self: center; }
   .preview-canvas-room { max-width: 168px; justify-self: center; }
   .preview-meta-col { min-width: 0; gap: 5px; }
-  .consult-box { grid-column: 1 / -1; padding: 6px 8px; }
-  .consult-canvas { width: 50px !important; }
-  .consult-speech { font-size: 11.5px; }
   .shop-cta-btn { grid-column: 1 / -1; min-height: 44px; padding: 9px 10px; font-size: 14.5px; }
   .shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .shelf-tile { min-height: 116px; }
@@ -2222,159 +2162,6 @@ html, body {
   background: #fef08a;
   color: #92400e;
   border-color: #d97706;
-}
-
-/* ---- Dedicated Designer Mimi Consultation Studio (Big Character, Short Bubble, Theme Cards) ---- */
-.consult-left-pane {
-  width: clamp(255px, 34%, 340px);
-  gap: 8px;
-}
-
-.consult-hero-stage {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  background: linear-gradient(135deg, #fffdf7 0%, #fdf2f8 100%);
-  border: 3px solid #ec4899;
-  border-radius: 18px;
-  padding: 8px 10px;
-  cursor: pointer;
-  box-shadow: 0 3px 0 rgba(236, 72, 153, 0.22);
-}
-
-.consult-hero-canvas {
-  width: 104px;
-  height: auto;
-  aspect-ratio: 144 / 122;
-  border-radius: 14px;
-  border: 2.5px solid #f472b6;
-  flex-shrink: 0;
-  background: #fdf2f8;
-}
-
-.consult-hero-bubble {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.consult-hero-name {
-  font-size: 12px;
-  font-weight: 900;
-  color: #be185d;
-}
-
-.consult-hero-line {
-  font-size: 14.5px;
-  font-weight: 900;
-  color: #1e293b;
-  line-height: 1.35;
-}
-
-.consult-theme-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.consult-theme-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 9px 6px;
-  border-radius: 16px;
-  border: 3px solid #cbd5e1;
-  background: var(--ct-bg, #ffffff);
-  cursor: pointer;
-  font-family: var(--font-main);
-  transition: transform 0.1s ease, border-color 0.12s ease, box-shadow 0.12s ease;
-}
-
-.consult-theme-card:hover {
-  transform: translateY(-2px);
-}
-
-.consult-theme-card.selected {
-  border-color: var(--ct-accent, #ec4899);
-  border-width: 3.5px;
-  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.2), 0 4px 0 rgba(51, 65, 85, 0.22);
-  transform: translateY(-2px);
-}
-
-.ct-emoji {
-  font-size: 28px;
-  line-height: 1.05;
-}
-
-.ct-name {
-  font-size: 13px;
-  font-weight: 900;
-  color: #1e293b;
-}
-
-.ct-badge {
-  font-size: 10.5px;
-  font-weight: 900;
-  padding: 1px 8px;
-  border-radius: 999px;
-}
-
-.ct-badge.ct-done {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.ct-badge.ct-prog {
-  background: rgba(255, 255, 255, 0.85);
-  color: #475569;
-  border: 1.5px solid #cbd5e1;
-}
-
-@media (max-width: 900px), (max-height: 560px) {
-  .consult-left-pane {
-    width: clamp(210px, 37%, 268px);
-    gap: 5px;
-  }
-  .consult-hero-stage {
-    padding: 5px 7px;
-    gap: 7px;
-  }
-  .consult-hero-canvas {
-    width: 74px;
-  }
-  .consult-hero-line {
-    font-size: 12px;
-  }
-  .ct-emoji {
-    font-size: 22px;
-  }
-  .ct-name {
-    font-size: 11.5px;
-  }
-}
-
-@media (max-width: 600px) {
-  .consult-left-pane {
-    width: 100%;
-    max-height: 48%;
-    display: flex;
-    flex-direction: column;
-  }
-  .consult-hero-canvas {
-    width: 78px;
-  }
-  .consult-hero-line {
-    font-size: 13px;
-  }
-  .consult-theme-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-  }
 }
 
 /* ---- Full-Size Interactive Storybook Village & House Floorplan Map Modal ---- */
@@ -3223,9 +3010,6 @@ html, body {
   object-fit: contain;
 }
 
-.preview-pane.consult-left-pane canvas.preview-canvas-room {
-  max-height: calc(100% - 134px);
-}
 
 .preview-name-pill {
   max-width: 100%;
@@ -3317,9 +3101,6 @@ html, body {
     padding: 7px;
     gap: 5px;
   }
-  .preview-pane.consult-left-pane {
-    width: clamp(202px, 35%, 258px);
-  }
   .preview-name-pill {
     font-size: 12px;
     padding: 3px 9px;
@@ -3393,24 +3174,6 @@ html, body {
     max-width: 152px;
     max-height: 86px;
   }
-  .preview-pane.consult-left-pane {
-    max-height: 34%;
-    display: flex;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    gap: 4px;
-    padding: 6px 8px;
-  }
-  .preview-pane.consult-left-pane .consult-hero-stage {
-    padding: 4px 7px;
-  }
-  .preview-pane.consult-left-pane .consult-hero-canvas {
-    width: 58px;
-  }
-  .preview-pane.consult-left-pane canvas.preview-canvas-room {
-    max-width: 164px;
-    max-height: 88px;
-  }
   .shelf-action-dock {
     flex-direction: column;
     align-items: stretch;
@@ -3434,4 +3197,257 @@ html, body {
     padding: 0 9px;
     font-size: 11.5px;
   }
+}
+
+/* Harong's Adventure • common paper, ink, sea glass and apricot palette */
+:root {
+  --ink: #18385a;
+  --paper: #fffaf0;
+  --lagoon: #006877;
+  --read: clamp(16px, 1.48vw, 21px);
+  --large: clamp(19px, 2vw, 28px);
+}
+#app {
+  background: radial-gradient(ellipse at 50% 0, #367997, #173552 75%);
+}
+.ui-overlay:has(.ui-card:not(.home-decor-drawer,.hospital-top-dock,.neighbor-chat-right,.compact-bottom)) {
+  background: rgb(14 39 68 / 48%);
+}
+.ui-card {
+  color: var(--ink);
+  border: 3px solid #fff;
+  background: var(--paper);
+  box-shadow: 0 0 0 3px #244462, 0 7px 0 #102c4c, 0 18px 48px #081e3944;
+}
+.ui-header {
+  background: radial-gradient(ellipse at top left, #f9ffff, transparent 64%), linear-gradient(115deg,#a9f1e9,#bde7fa);
+  border-bottom: 2px solid #73bfc5;
+}
+.ui-title { font-size: var(--large); letter-spacing: -.03em; }
+.ui-card :is(.ui-tab,.ui-close-btn,.mini-consult-btn,.diff-pill-btn,.neighbor-btn,.decor-shop-btn,.hosp-cta-btn,.hosp-tile-name,.tile-name,.preview-name-pill,.diff-cur-desc,.hero-txt),
+.home-pill-btn, .map-hud-btn, #home-mimi-bar button, .mini-pill {
+  font-size: var(--read);
+}
+.ui-card :is(.shop-count-pill,.tile-tag,.dock-desc,.decor-foot-tip,.shelf-section-title,.preview-stage-title,.dock-detail,.item-desc),
+.energy-num,.energy-state,.hud-label { font-size: clamp(14px,1.24vw,18px); }
+.ui-card :is(.dock-title,.shop-cta-btn,.neighbor-bubble), .toast { font-size: clamp(17px,1.6vw,23px); }
+.ui-tab:not(.active,.legend-tab), .mimi-body button {
+  background: linear-gradient(#fff,#fff7e5);
+  border: 2px solid #637e92;
+  color: var(--ink);
+  box-shadow: 0 3px 0 #526f86;
+}
+.ui-tab.active:not(.legend-tab), .diff-pill-btn.active, .map-hud-btn {
+  background: linear-gradient(#098190,#056373);
+  color: white;
+  border-color: #164459;
+  box-shadow: inset 0 2px #ffffff40, 0 3px #163c56;
+}
+.ui-close-btn {
+  background: #fff1eb;
+  color: #902c35;
+  border-color: #b6514d;
+}
+.shelf-tile { border-color: #b6cfd8; background: #fff; border-radius: 18px; }
+.shelf-tile.selected {
+  border-color: #d2672a;
+  background: linear-gradient(#fff9df,#ffe4a0);
+  box-shadow: inset 0 0 0 3px #fff,0 3px 0 #c77137;
+}
+.shelf-tile .tile-name { line-height: 1.22; white-space: normal; word-break: keep-all; }
+.ui-card .shelf-action-dock { background: #fff5d9; border-color:#eac583; }
+.ui-card .preview-pane.shop-preview {
+  background: radial-gradient(ellipse at 50% 42%,#fffffb 10%,#dbfaf3 65%,#b1e7ed);
+}
+.hud-main-bar, .home-hud-bar button, .icon-btn {
+  border-color:#28516b;
+  box-shadow: inset 0 2px #ffffff99,0 3px #15395880;
+}
+.hud-value { font-size: clamp(17px,1.6vw,24px); color:#995018; }
+.home-hud-bar { top: 58px; }
+.home-pill-btn, #home-mimi-bar button { height: 40px; }
+.hint-item { font-size: 15px; }
+#home-mimi-bar { gap:5px; }
+#home-mimi-bar button { padding-inline: 10px; }
+@media (max-width:960px), (max-height:540px) {
+  .home-hud-bar { top:44px; }
+  .home-pill-btn, #home-mimi-bar button { height: 35px; padding-inline: 8px; }
+  .ui-card .hosp-menu-tile { min-width: 146px; }
+  .ui-card .preview-stage-title { display:none; }
+  .hud-label, .energy-state { display:none; }
+  .hud-panel { max-width: 55%; }
+}
+@media (max-width:600px) {
+  .home-hud-bar { left: 2px; right:2px; justify-content: center; gap:4px; }
+  .home-pill-btn { padding-inline: 6px; font-size:15px; }
+  .home-hud-bar .gi { display:none; }
+  .hud-value { min-width:auto; }
+  .hud-main-bar { padding: 3px 6px; gap:4px; }
+  .energy-bar-wrap { width: 50px; }
+  .ui-title { white-space:normal; flex-wrap:wrap; }
+  .ui-header { flex-wrap:wrap; }
+  .ui-header .ui-title { flex: 1; min-width: 0; }
+}
+
+/* Mimi's room previews. Only the home scene owns checkout. */
+#ui-overlay:has(.mimi-card) { padding: max(9px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); background:#183852ed; }
+.mimi-card { max-width:1180px; height:min(95dvh,720px); font-size: var(--read); }
+.mimi-card .ui-header { background:linear-gradient(115deg,#ffead4,#ffe1ee); border-color:#efb2ae; }
+.mimi-card .ui-title { color:#952750; }
+.mimi-body { display:grid; grid-template-columns: minmax(0, 2fr) minmax(210px,1fr); gap:clamp(8px,1.5vw,22px); flex:1; min-height:0; padding:clamp(8px,1.5vw,22px); }
+.mimi-stage,.mimi-guide { display:flex; flex-direction:column; align-items:center; min-height:0; min-width:0; gap:clamp(7px,1.25dvh,14px); }
+.mimi-stage { background:linear-gradient(160deg,#43284b,#895569); border-radius:18px; padding:8px; box-shadow: inset 0 3px 6px #27132d55; }
+#mimi-room, #mimi-face { width:100%; flex:1; min-height:0; object-fit:contain; }
+#mimi-room { border-radius:12px; }
+.mimi-picker { width:100%; display:flex; justify-content:space-between; align-items:center; gap:6px; color:white; font-size:var(--large); text-align:center; word-break:keep-all; }
+.mimi-body button {
+  position:relative; font:900 var(--large)/1.15 var(--font-main); min-height:clamp(43px,7.5dvh,65px);
+  padding:5px 12px; border-radius:16px; cursor:pointer; touch-action:manipulation;
+}
+.mimi-body button:active { transform:translateY(2px); box-shadow:none; }
+.mimi-picker button { width:clamp(52px,7vw,82px); font-size:clamp(24px,2.5vw,36px); }
+.mimi-actions { width:100%; display:grid; gap:9px; padding:0 0 3px 26px; }
+.mimi-actions .suggest { background: linear-gradient(#ffdc6e,#ffad41); border-color:#a7471a; color:#622211; box-shadow: inset 0 3px #fff6,0 3px #9e471e; }
+.mimi-actions .suggest:not(:disabled)::before {
+  content:""; position:absolute; left:-35px; top:50%; width:36px; height:34px;
+  background: #e72e61; clip-path: polygon(0 31%,45% 31%,45% 0,100% 50%,45% 100%,45% 69%,0 69%);
+  animation: mimiPoint .7s ease-in-out infinite alternate;
+}
+@keyframes mimiPoint { from { transform:translate(-6px,-50%); } to { transform:translate(3px,-50%); } }
+.mimi-actions button:disabled { background:#dde8ec; color:#405671; border-color:#7b98aa; box-shadow:none; cursor:default; }
+.mimi-guide { background: radial-gradient(ellipse at top,#ffe1ed,transparent 68%); border-radius:20px; }
+.mimi-speech { font-size:clamp(19px,2.15vw,30px); font-weight:900; text-align:center; line-height:1.23; color:#90214b; word-break:keep-all; }
+@media (orientation:portrait) {
+  .mimi-body { grid-template-columns:1fr; grid-template-rows: minmax(0,1.15fr) minmax(0,1fr); }
+  .mimi-room-name { display:none; }
+  .mimi-guide { display:grid; grid-template-columns:34% 1fr; grid-template-rows:minmax(0,1fr) auto; }
+  #mimi-face { height:100%; grid-row:1/3; }
+  .mimi-actions { grid-column:2; }
+  .mimi-body button { padding:5px; min-height:46px; }
+  .mimi-card .ui-header { padding:5px; gap:4px; }
+}
+@media (orientation:landscape) and (max-height:460px) {
+  .mimi-body { padding:6px; gap:8px; }
+  .mimi-guide { gap:5px; }
+  .mimi-card .ui-header { padding:3px 8px; row-gap:0; }
+  .mimi-actions { gap:6px; }
+  .mimi-body button { min-height:39px; padding:3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mimi-actions .suggest:not(:disabled)::before { animation:none; transform:translateY(-50%); }
+  .ui-card { animation:none; }
+}
+#ui-overlay:has(.quiz-panel) {
+  pointer-events:none; align-items:flex-end; padding: 0 4% max(2dvh,env(safe-area-inset-bottom));
+}
+.quiz-panel {
+  pointer-events:auto; width:100%; max-width:1160px; padding:clamp(9px,1.4vw,22px);
+  background:#fffaf0; text-align:center; font-weight:900; color:var(--ink);
+  border:4px solid #fff; border-radius:26px; box-shadow:0 0 0 3px #153856,0 6px 0 #153856,0 0 42px #15294044;
+  word-break:keep-all; overflow-wrap:anywhere;
+}
+.quiz-question { font-size:clamp(21px,2.68vw,38px); line-height:1.24; text-wrap:balance; }
+.quiz-question b { display:inline-block; font-size:.79em; padding:2px 12px; background:var(--lagoon); color:white; border-radius:40px; }
+.quiz-hint { font-size:clamp(17px,2vw,28px); color:#912951; margin-top:.3em; }
+.quiz-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(8px,1.3vw,18px); margin-top:clamp(8px,1.3vw,20px); }
+.quiz-options button {
+  min-height:clamp(54px,7vw,98px); background:linear-gradient(#fff,#def7fa); color:var(--ink); font:900 clamp(19px,2.5vw,34px)/1.17 var(--font-main);
+  border:3px solid #337489; box-shadow:0 3px #22536e; border-radius:18px; padding:5px; cursor:pointer;
+}
+.quiz-options .chosen { border-color:#ba4d27; color:#702609; background:linear-gradient(#fff493,#ffc459); box-shadow:0 3px #a2401c; }
+@media (orientation:portrait) {
+  #ui-overlay:has(.quiz-panel) { padding-bottom:6dvh; }
+  .quiz-options { grid-template-columns:1fr; }
+  .quiz-panel { max-height:70dvh; overflow-y:auto; touch-action:pan-y; }
+  .quiz-options button { font-size:23px; }
+}
+@media (max-width:600px) { .home-hud-bar { transform:none; max-width:100%; } }
+.toast { width:max-content; max-width:94%; text-align:center; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; border-radius:20px; }
+#portrait-title { display:none; }
+.ui-card :is(.cook-req,.save-slot-num,.save-badge-time,.save-stat-grid,.save-empty-desc,.save-transfer-label,.hosp-sel-desc,.gem-chip,.gem-tray-title,.save-badge-active) { font-size:15px; }
+.ui-card :is(.cook-card .item-name,.save-slot-name,.save-actions-panel button,.pad-cell) { font-size:var(--read); }
+.ui-card .cook-card { min-width:145px; }
+.ui-header.hosp-top-header:has(.ui-tabs) .ui-tabs { justify-content:safe center; }
+#ui-overlay:has(.mimi-card) { background: #193854; }
+@media (max-height:540px), (max-width:900px) {
+  .hud-panel, #hud-top-right { transform:scale(.9); }
+  .hud-main-bar { padding:4px 7px; }
+  .energy-bar-wrap { width:66px; }
+  .map-hud-btn { height:34px; padding-inline:9px; }
+}
+@media (max-width:620px) {
+  .energy-bar-wrap { width:48px; }
+  .hud-main-bar { gap:3px; }
+  .hud-energy,.hud-money { gap:3px; }
+  .map-hud-btn { padding-inline:6px; }
+}
+@media (orientation:portrait) {
+  #app[data-scene="title"] { justify-content:center; background:linear-gradient(#70d7ef,#fff7d3); }
+  #app[data-scene="title"] #portrait-title {
+    display:grid; width:min(92vw,520px); gap:clamp(7px,1.5dvh,18px); grid-template-columns:repeat(3,1fr);
+    padding:1dvh 0; text-align:center;
+  }
+  #portrait-title p { grid-column:1/-1; font-size:clamp(18px,3.3dvh,32px); font-weight:900; margin:1dvh 0; color:#17375c; }
+  #portrait-title button {
+    background:#fffbec; border:2px solid var(--ink); box-shadow:0 4px var(--ink); border-radius:22px;
+    font:900 clamp(17px,2.6dvh,24px) var(--font-main); color:var(--ink); min-height:clamp(40px,6dvh,64px);
+  }
+  #portrait-title button:nth-of-type(n+4) { grid-column:1/-1; }
+  #portrait-title button.title-sun { background:linear-gradient(#ffed70,#ffad38); color:#632410; font-size:clamp(23px,3.6dvh,32px); min-height:8dvh; }
+  #portrait-title button.title-sea { background:#016d80; color:white; }
+  #app[data-scene="home"] #stage-wrap { overflow:visible; }
+  #app[data-scene="home"] .home-hud-bar { top:calc(100% + 14px); }
+  #app[data-scene="home"] .home-mimi-bar { top:calc(100% + 65px); bottom:auto; }
+  .quiz-panel { margin-bottom:clamp(0px, 45dvh - 290px, 85px); }
+  .ui-card .mimi-body { grid-template-rows:minmax(0,1fr) minmax(0,1.2fr); }
+}
+@media (orientation:portrait) and (min-height:740px) {
+  .mimi-guide { display:flex; }
+  #mimi-face { height:auto; }
+  .mimi-actions { padding-inline:33px; }
+}
+
+.ui-card :is(.save-badge-empty,.tile-qty,.shelf-sub-count,.map-here-badge,.map-go-badge,.map-lock-badge,.map-node-sub,.hint-badge) { font-size:14px; }
+.ui-card :is(.bigmap-hint,.map-node-name) { font-size:var(--read); }
+#ui-overlay .mimi-card { animation:none; }
+@media (max-height:540px) and (orientation:landscape) {
+  #ui-overlay .dock-desc { display:none; }
+  .ui-header.hosp-top-header:has(.ui-tabs) .ui-tabs { flex:0 1 auto; }
+  .hosp-top-header .ui-tab { padding-inline:7px; }
+  .ui-card:has(#pause-resume-x) .ui-header + div, .ui-card:has(#advice-keep-btn) .ui-header + div { overflow-y:auto; }
+  .home-hud-bar { top:39px; }
+}
+@media (orientation:landscape) and (max-width:680px) {
+  .hosp-top-header .shop-count-pill { display:none; }
+  .home-hud-bar .gi { display:none; }
+}
+@media (orientation:portrait) and (max-height:720px) {
+  #app[data-scene="title"] #stage-wrap { max-width:min(100vw, 75dvh); }
+  #portrait-title p { font-size:18px; }
+}
+
+/* Use the extra height on tall phones to keep HUD controls off the artwork. */
+@media (max-aspect-ratio: 3 / 4) {
+  #app:is([data-scene="home"],[data-scene="village"],[data-scene="gatekeeper"],[data-scene="cave"],[data-scene="ride"],[data-scene="ski"],[data-scene="boat"]) #stage-wrap {
+    overflow:visible;
+    margin-top:clamp(50px, 12dvh, 110px);
+  }
+  #app:is([data-scene="home"],[data-scene="village"],[data-scene="gatekeeper"],[data-scene="cave"],[data-scene="ride"],[data-scene="ski"],[data-scene="boat"]) :is(.hud-panel,#hud-top-right) {
+    top:-45px;
+  }
+  #app:is([data-scene="home"],[data-scene="village"]) {
+    background:radial-gradient(circle at 50% 10%, #70e0e9, #296984 44%, #162c50 90%);
+  }
+}
+@media (max-width:360px) {
+  .map-hud-btn .gi, .hud-sep { display:none; }
+  .home-hud-bar .home-pill-btn { padding-inline:4px; }
+  .energy-bar-wrap { width:35px; }
+}
+
+@media (max-width:380px) {
+  .touch-left, .touch-right { padding:4px; }
+  .joystick-base { width:38vw; height:38vw; }
+  .pad-cluster { width:45vw; height:45vw; }
+  .tbtn { width:15vw; height:15vw; }
 }

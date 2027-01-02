@@ -94,7 +94,7 @@ window.DalsuGame = window.DalsuGame || {};
                   <span>⏱️ ${G.Data.formatPlayTime(st.playTimeSec)}</span>
                 </div>
               ` : `
-                <div class="save-empty-desc">새 달수 모험을<br/>시작할 수 있어요!</div>
+                <div class="save-empty-desc">새 모험 시작</div>
               `}
             </div>
           </div>
@@ -105,9 +105,9 @@ window.DalsuGame = window.DalsuGame || {};
     const html = `
       <div class="ui-card save-card">
         <div class="ui-header">
-          <div class="ui-title">💾 달수의 저장소 (슬롯 1 · 2 · 3)</div>
+          <div class="ui-title">💾 저장 기록</div>
           <div style="display:flex;gap:6px;align-items:center;">
-            <button class="ui-tab active" id="save-quick-now" type="button">💾 현재 슬롯 즉시 저장</button>
+            <button class="ui-tab active" id="save-quick-now" type="button">💾 지금 저장</button>
             <button class="ui-close-btn" id="save-modal-close" type="button">닫기</button>
           </div>
         </div>
@@ -128,7 +128,7 @@ window.DalsuGame = window.DalsuGame || {};
             </div>
 
             <div class="save-transfer-bar">
-              <span class="save-transfer-label">📦 백업 & 기기 이동:</span>
+              <span class="save-transfer-label">📦 기록 옮기기</span>
               <button class="mini-act-btn" id="save-export-file" type="button" ${selData ? '' : 'disabled'}>📥 파일 저장 (.json)</button>
               <button class="mini-act-btn" id="save-import-file" type="button">📤 파일 불러오기</button>
               <button class="mini-act-btn" id="save-export-code" type="button" ${selData ? '' : 'disabled'}>🔑 백업 코드 복사</button>
@@ -256,7 +256,7 @@ window.DalsuGame = window.DalsuGame || {};
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `dalsu-save-${safeName || 'slot'}.json`;
+        a.download = `harong-save-${safeName || 'slot'}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -318,7 +318,7 @@ window.DalsuGame = window.DalsuGame || {};
     const impCode = document.getElementById('save-import-code');
     if (impCode) {
       impCode.onclick = () => {
-        const raw = window.prompt(`슬롯 ${selectedSlot + 1}에 넣을 백업 코드 (DALSU2-...)를 붙여넣어 주세요:`);
+        const raw = window.prompt(`슬롯 ${selectedSlot + 1}에 넣을 백업 코드 (HARONG2-...)를 붙여넣어 주세요:`);
         if (!raw) return;
         const res = G.Data.importSlotCode(raw, selectedSlot);
         if (!res.ok) {
@@ -362,7 +362,7 @@ window.DalsuGame = window.DalsuGame || {};
           selectedSlot = pulled.activeSlot;
           G.UI.updateHUD();
           G.Audio.sfx.buy();
-          G.UI.toast('☁️ 집 Wi-Fi 서버에서 달수 기록을 가져왔어요!');
+          G.UI.toast('☁️ 집 Wi-Fi 서버에서 하롱이 기록을 가져왔어요!');
           render();
         } catch (e) {
           G.Audio.sfx.error();
@@ -399,7 +399,7 @@ window.DalsuGame = window.DalsuGame || {};
     const existing = G.Data.getAllSlots()[selectedSlot];
     const activeIdx = G.Data.getActiveSlotIndex();
     if (existing && selectedSlot !== activeIdx) {
-      if (!window.confirm(`슬롯 ${selectedSlot + 1} (${existing.slotName})에 현재 달수(${G.state.slotName})를 덮어쓸까요?`)) {
+      if (!window.confirm(`슬롯 ${selectedSlot + 1} (${existing.slotName})에 현재 하롱이(${G.state.slotName})를 덮어쓸까요?`)) {
         return;
       }
     }

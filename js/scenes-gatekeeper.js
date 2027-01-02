@@ -109,11 +109,27 @@ window.DalsuGame = window.DalsuGame || {};
       G.UI.hideOverlay();
       const bgmMap = { cave: 'cave', mountain: 'mountain', ice: 'ski', ocean: 'ocean' };
       G.Audio.playBgm(bgmMap[this.gk.theme] || 'village');
-      G.UI.setHints([
-        { badge: '◀▶', cls: 'hint-pad', label: '정답 고르기' },
-        { badge: '★', cls: 'hint-confirm', label: '정답 외치기! (Enter/터치)' },
-        { badge: '↩', cls: 'hint-cancel', label: '보물찾기 맵으로 (Esc)' }
-      ]);
+      G.UI.setHints([]);
+      this.renderOverlay();
+    },
+
+    renderOverlay() {
+      if (this.phase !== 'riddle') return;
+      const { q, choices, hint } = this.riddle;
+      G.UI.showOverlay(`
+        <section class="quiz-panel">
+          <div class="quiz-question"><b>${this.quizIdx + 1} / ${this.quizSet.length}</b> ${q}</div>
+          ${this.showHint ? `<div class="quiz-hint" role="status">💡 ${hint.replace(/^힌트: ?/, '')}</div>` : ''}
+          <div class="quiz-options">${choices.map((ch, i) =>
+            `<button class="${i === this.selChoice ? 'chosen' : ''}" data-answer="${i}">${ch}</button>`
+          ).join('')}</div>
+        </section>`);
+      document.querySelectorAll('[data-answer]').forEach(btn => {
+        btn.onclick = () => {
+          this.selChoice = Number(btn.dataset.answer);
+          this.submitChoice();
+        };
+      });
     },
 
     spawnSparkles(x, y, count = 24) {
@@ -134,6 +150,7 @@ window.DalsuGame = window.DalsuGame || {};
     submitChoice() {
       if (this.phase !== 'riddle' || !this.riddle) return;
       if (this.selChoice === this.riddle.ans) {
+        G.UI.hideOverlay();
         // Correct answer! Either advance to next question in the Quiz Set or award Gatekeeper Gem!
         if (this.quizIdx + 1 < this.quizSet.length) {
           this.phase = 'next_q';
@@ -179,6 +196,7 @@ window.DalsuGame = window.DalsuGame || {};
         // Playful wrong answer -> friendly hint!
         this.wrongTimer = 1.4;
         this.showHint = true;
+        this.renderOverlay();
         G.Audio.sfx.riddleWrong();
         G.Input.vibrate(140, 0.35, 0.25);
       }
@@ -196,19 +214,8 @@ window.DalsuGame = window.DalsuGame || {};
       }
     },
 
-    onCanvasClick(cx, cy) {
-      if (this.phase === 'riddle') {
-        for (let i = 0; i < 3; i++) {
-          const bx = 92 + i * 372;
-          if (cx >= bx && cx <= bx + 350 && cy >= 584 && cy <= 674) {
-            this.selChoice = i;
-            this.submitChoice();
-            return;
-          }
-        }
-      } else if (this.phase === 'gift') {
-        this.proceedAfterGift();
-      }
+    onCanvasClick() {
+      if (this.phase === 'gift') this.proceedAfterGift();
     },
 
     update(dt) {
@@ -231,6 +238,7 @@ window.DalsuGame = window.DalsuGame || {};
           this.selChoice = 0;
           this.showHint = false;
           this.phase = 'riddle';
+          this.renderOverlay();
         }
         return;
       }
@@ -239,9 +247,11 @@ window.DalsuGame = window.DalsuGame || {};
         if (G.Input.menuDir.left || G.Input.menuDir.up) {
           this.selChoice = (this.selChoice + 2) % 3;
           G.Audio.sfx.uiMove();
+          this.renderOverlay();
         } else if (G.Input.menuDir.right || G.Input.menuDir.down) {
           this.selChoice = (this.selChoice + 1) % 3;
           G.Audio.sfx.uiMove();
+          this.renderOverlay();
         } else if (G.Input.justPressed.confirm) {
           this.submitChoice();
         } else if (G.Input.justPressed.cancel) {
@@ -269,6 +279,11 @@ window.DalsuGame = window.DalsuGame || {};
 
     drawBackground(ctx, t) {
       const theme = this.gk.theme;
+      if (G.Art.drawScenery(ctx, theme, 0, -90, W, H)) {
+        ctx.fillStyle = '#193852';
+        ctx.fillRect(0, H - 90, W, 90);
+        return;
+      }
       if (theme === 'cave') {
         const bg = ctx.createLinearGradient(0, 0, 0, H);
         bg.addColorStop(0, '#3b0764'); bg.addColorStop(0.6, '#581c87'); bg.addColorStop(1, '#312e81');
@@ -324,9 +339,9 @@ window.DalsuGame = window.DalsuGame || {};
       G.Art.drawRoundedRect(ctx, 500, 14, 540, 50, 25);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#1e293b';
-      ctx.font = '900 22px "Malgun Gothic", sans-serif';
+      ctx.font = '900 28px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`⛩️ ${this.gk.title} — ${this.gk.name}`, 770, 46);
+      ctx.fillText(`⛩️ ${this.gk.name}`, 770, 46);
       ctx.restore();
 
       let gkMood = 'idle';
@@ -368,7 +383,7 @@ window.DalsuGame = window.DalsuGame || {};
         shellOpen
       });
 
-      // Flying World Gem Arc from Gatekeeper to Dalsu
+      // Flying World Gem Arc from Gatekeeper to Harong
       if (this.phase === 'gift') {
         const startT = this.gk.isWeepingClam ? 0.42 : 0.25;
         const endT = this.gk.isWeepingClam ? 1.25 : 0.95;
@@ -384,19 +399,12 @@ window.DalsuGame = window.DalsuGame || {};
 
       // Speech Bubbles
       if (this.phase === 'next_q') {
-        G.Art.drawSpeechBubble(ctx, 790, 210, '오호!! 1번 문제 정답이야! 자, 마지막 2번 문제 간다!! 🔥', {
+        G.Art.drawSpeechBubble(ctx, 790, 210, '첫 문제 성공!', {
           bg: '#dcfce7', border: '#16a34a', color: '#166534', fontSize: 19
         });
       } else if (this.phase === 'riddle') {
-        const defaultLine = this.quizIdx === 0
-          ? this.gk.intro
-          : '후후~ 이번엔 좀 더 어려운 마지막 문제야! 잘 생각해 봐! 🤔';
-        const line = this.showHint ? this.riddle.hint : defaultLine;
-        G.Art.drawSpeechBubble(ctx, 790, 215, line, {
-          bg: this.showHint ? '#fef9c3' : '#ffffff',
-          border: this.showHint ? '#d97706' : '#334155',
-          color: this.showHint ? '#92400e' : '#1e293b',
-          fontSize: 18
+        G.Art.drawSpeechBubble(ctx, 885, 216, this.showHint ? '다시 골라 봐!' : '정답을 찾아봐!', {
+          bg: '#fff8dc', border: '#c47720', color: '#6c3411', fontSize: 30
         });
       } else if (this.phase === 'gift') {
         if (this.gk.isWeepingClam && this.giftTimer >= 1.38) {
@@ -419,6 +427,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
+      if (this.phase === 'riddle') return;
       // ---- BOTTOM PANEL ----
       ctx.save();
       ctx.fillStyle = 'rgba(255, 253, 247, 0.97)';
@@ -430,46 +439,11 @@ window.DalsuGame = window.DalsuGame || {};
       if (this.phase === 'next_q') {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#16a34a';
-        ctx.font = '900 34px "Malgun Gothic", sans-serif';
+        ctx.font = '900 42px "Malgun Gothic", sans-serif';
         ctx.fillText('⭕ 딩동댕~ 정답!! ✨', 640, 575);
         ctx.fillStyle = '#475569';
-        ctx.font = '800 20px "Malgun Gothic", sans-serif';
-        ctx.fillText('잠시 후 마지막 2번째 수수께끼가 나와요! 두근두근~', 640, 622);
-      } else if (this.phase === 'riddle') {
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#be185d';
-        ctx.font = '900 18px "Malgun Gothic", sans-serif';
-        ctx.fillText(
-          `❓ ${this.gk.name}의 관문 수수께끼 [문제 ${this.quizIdx + 1} / ${this.quizSet.length}] — 모두 맞추면 「${this.gem.emoji} ${this.gem.name}」 선물!`,
-          640, 514
-        );
-
-        const qFont = this.riddle.q.length > 44 ? 19.5 : 22;
-        ctx.fillStyle = '#1e293b';
-        ctx.font = `900 ${qFont}px "Malgun Gothic", sans-serif`;
-        ctx.fillText(this.riddle.q, 640, 554);
-
-        // 3 Big Chunky Answer Choice Buttons (auto-scales text so longer answers never clip!)
-        this.riddle.choices.forEach((ch, i) => {
-          const bx = 92 + i * 372;
-          const by = 588;
-          const bw = 350;
-          const bh = 80;
-          const sel = i === this.selChoice;
-
-          ctx.fillStyle = sel ? '#fef08a' : '#f8fafc';
-          ctx.strokeStyle = sel ? '#ec4899' : '#94a3b8';
-          ctx.lineWidth = sel ? 5 : 3;
-          G.Art.drawRoundedRect(ctx, bx, by, bw, bh, 20);
-          ctx.fill(); ctx.stroke();
-
-          ctx.fillStyle = sel ? '#be185d' : '#1e293b';
-          const label = `${i + 1}. ${ch}`;
-          const cFont = label.length > 22 ? 15 : label.length > 16 ? 17.5 : 20.5;
-          ctx.font = `900 ${cFont}px "Malgun Gothic", sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.fillText(label, bx + bw / 2, by + 48);
-        });
+        ctx.font = '800 30px "Malgun Gothic", sans-serif';
+        ctx.fillText('이제 마지막 문제야!', 640, 622);
       } else {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#be185d';
@@ -477,14 +451,14 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fillText(
           this.newlyGotGem
             ? `🎉 수수께끼 올클리어!! 영구 보물 재료 「${this.gem.emoji} ${this.gem.name}」 획득!!`
-            : `🎉 수수께끼 올클리어!! 보너스 +50원 포함 총 +${this.totalRewardCoins}원 획득!`,
+            : `🎉 두 문제 성공! +${this.totalRewardCoins}원 획득!`,
           640, 530
         );
 
         ctx.fillStyle = '#334155';
-        ctx.font = '800 18px "Malgun Gothic", sans-serif';
+        ctx.font = '800 26px "Malgun Gothic", sans-serif';
         ctx.fillText(
-          `✨ 「${this.gem.name}」은 사라지지 않는 영구 재료예요! 뽑기에서 레시피를 얻으면 상점 [🔨 보물공방]에서 무료로 만들 수 있어요!`,
+          `🔨 보물공방에서 레시피와 함께 써 봐!`,
           640, 570
         );
 
@@ -496,7 +470,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.Art.drawRoundedRect(ctx, 415, 604, 450, 62, 31);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = ready ? '#ffffff' : '#475569';
-        ctx.font = '900 22px "Malgun Gothic", sans-serif';
+        ctx.font = '900 28px "Malgun Gothic", sans-serif';
         ctx.fillText(
           !ready
             ? (this.gk.isWeepingClam ? '🫧 진주 받는 중... 두근두근!' : '✨ 선물 받는 중...')

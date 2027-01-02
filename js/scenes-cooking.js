@@ -31,7 +31,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.UI.setHints([
         { badge: '◀▶', cls: 'hint-pad', label: '레시피 선택' },
         { badge: '★', cls: 'hint-confirm', label: '요리 시작! (Enter/터치)' },
-        { badge: '↩', cls: 'hint-cancel', label: '달수의 집으로 (Esc)' }
+        { badge: '↩', cls: 'hint-cancel', label: '하롱이의 집으로 (Esc)' }
       ]);
     },
 
@@ -132,8 +132,8 @@ window.DalsuGame = window.DalsuGame || {};
       const html = `
         <div class="ui-card compact-bottom hospital-dock" style="max-width:1000px;">
           <div class="ui-header">
-            <div class="ui-title">🍳 달수의 요리 레시피 북</div>
-            <button class="ui-close-btn" id="cook-close" type="button">달수 집으로</button>
+            <div class="ui-title">🍳 하롱이의 요리 레시피 북</div>
+            <button class="ui-close-btn" id="cook-close" type="button">하롱이 집으로</button>
           </div>
           <div class="hospital-bar">
             ${recipes.map((r, i) => {
@@ -287,7 +287,7 @@ window.DalsuGame = window.DalsuGame || {};
           this.phase = 'eating';
           this.phaseTimer = 0;
           this.bitesDone = 0;
-          G.UI.setHints([{ badge: '🍰', cls: 'hint-confirm', label: '달수가 맛있게 먹는 중!' }]);
+          G.UI.setHints([{ badge: '🍰', cls: 'hint-confirm', label: '하롱이가 맛있게 먹는 중!' }]);
         }
       } else if (this.phase === 'eating') {
         // 3 snappy adorable munching bites -> joy & heal!
@@ -307,7 +307,7 @@ window.DalsuGame = window.DalsuGame || {};
           G.UI.setHints([
             { badge: '✦', cls: 'hint-action', label: '🎉 친구들 초대 요리파티! (X)' },
             { badge: '★', cls: 'hint-confirm', label: '또 요리하기 (Enter)' },
-            { badge: '↩', cls: 'hint-cancel', label: '달수의 집으로 (Esc)' }
+            { badge: '↩', cls: 'hint-cancel', label: '하롱이의 집으로 (Esc)' }
           ]);
         }
       } else if (this.phase === 'done') {
@@ -336,7 +336,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Art.drawRoundedRect(ctx, 355, 68, 570, 44, 22);
       ctx.fill(); ctx.stroke();
 
-      ctx.font = '900 15.5px "Malgun Gothic", sans-serif';
+      ctx.font = '900 23px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#334155';
       const step = 540 / visibleIngs.length;
@@ -381,7 +381,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.drawPantryBar(ctx);
 
       if (this.phase === 'select') {
-        // Chef Dalsu happily standing behind kitchen counter with big pink pot!
+        // Chef Harong happily standing behind kitchen counter with big pink pot!
         G.Art.drawDalsu(ctx, 470, 435, { time: t, scale: 1.5, facing: 1, expression: 'happy', noShadow: true });
         G.HomeArt.drawChefHat(ctx, 470, 294 + Math.sin(t * 3.2) * -3, 1.35);
 
@@ -422,7 +422,7 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.restore();
         }
 
-        // Chef Dalsu excitedly cooking beside the pot (clearly visible on left!)
+        // Chef Harong excitedly cooking beside the pot (clearly visible on left!)
         const jump = revealed ? Math.abs(Math.sin(t * 11)) * -18 : Math.abs(Math.sin(t * 14)) * -6;
         G.Art.drawDalsu(ctx, 410, 442 + jump, {
           time: t, scale: 1.48, facing: 1,
@@ -503,7 +503,7 @@ window.DalsuGame = window.DalsuGame || {};
         const finishedEating = this.phase === 'done' || et >= 1.5;
         const biteProg = this.phase === 'done' ? 1 : Math.min(1, et / 1.45);
 
-        // Happy Dalsu standing clearly on left-center beside dining plate!
+        // Happy Harong standing clearly on left-center beside dining plate!
         const happyBounce = finishedEating ? Math.abs(Math.sin(t * 9)) * -15 : 0;
         G.Art.drawDalsu(ctx, 485, 444 + happyBounce, {
           time: t,
@@ -514,7 +514,7 @@ window.DalsuGame = window.DalsuGame || {};
         });
         G.HomeArt.drawChefHat(ctx, 485, 300 + happyBounce, 1.35);
 
-        // Properly scaled delicious dish right in front of Dalsu (passes activeRecipe.id!)
+        // Properly scaled delicious dish right in front of Harong (passes activeRecipe.id!)
         if (this.activeRecipe) {
           G.HomeArt.drawDish(ctx, this.activeRecipe.id, 745, 456, 1.38, t, biteProg);
         }
@@ -546,8 +546,8 @@ window.DalsuGame = window.DalsuGame || {};
           G.Art.drawRoundedRect(ctx, 190, 576, 285, 58, 29);
           ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#ffffff';
-          ctx.font = '900 18.5px "Malgun Gothic", sans-serif';
-          ctx.fillText('🎉 친구 초대 파티!', 332, 612);
+          ctx.font = '900 24px "Malgun Gothic", sans-serif';
+          ctx.fillText('🎉 친구 초대', 332, 612);
 
           // Cook Again button
           ctx.fillStyle = '#fb7185';
@@ -561,7 +561,7 @@ window.DalsuGame = window.DalsuGame || {};
           G.Art.drawRoundedRect(ctx, 795, 576, 280, 58, 29);
           ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#1e293b';
-          ctx.fillText('🏡 달수 집으로', 935, 612);
+          ctx.fillText('🏡 하롱이 집으로', 935, 612);
           ctx.restore();
         }
       }

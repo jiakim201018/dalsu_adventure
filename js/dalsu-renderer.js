@@ -3,6 +3,20 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const OUTLINE = '#334155';
 
+  const scenery = new Image();
+  scenery.src = 'art/worlds.webp';
+  const panels = { mountain: [0, 0], cave: [1, 0], ice: [0, 1], ocean: [1, 1] };
+  function drawScenery(ctx, theme, x = 0, y = 0, width = 1280, height = 720, opacity = 1) {
+    if (!scenery.naturalWidth || !panels[theme]) return false;
+    const [col, row] = panels[theme];
+    const w = scenery.naturalWidth / 2, h = scenery.naturalHeight / 2;
+    ctx.save();
+    ctx.globalAlpha *= opacity;
+    ctx.drawImage(scenery, col * w + 3, row * h + 3, w - 6, h - 6, x, y, width, height);
+    ctx.restore();
+    return true;
+  }
+
   function drawRoundedRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -43,13 +57,24 @@ window.DalsuGame = window.DalsuGame || {};
 
   function drawSpeechBubble(ctx, x, y, text, opts = {}) {
     ctx.save();
-    const fontSize = opts.fontSize || 18;
+    const main = ctx.canvas.id === 'game-canvas';
+    const fontSize = main ? Math.max(24, opts.fontSize || 0) : opts.fontSize || 18;
     ctx.font = `900 ${fontSize}px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
     const padX = opts.padX || 14;
-    const textW = ctx.measureText(text).width;
+    const lines = [''];
+    for (const word of text.split(' ')) {
+      const current = lines[lines.length - 1];
+      const next = current ? current + ' ' + word : word;
+      if (current && ctx.measureText(next).width > (opts.maxWidth || 650)) lines.push(word);
+      else lines[lines.length - 1] = next;
+    }
+    const textW = Math.max(...lines.map(line => ctx.measureText(line).width));
     const w = Math.max(opts.minW || 56, textW + padX * 2);
-    const h = fontSize + 18;
-    const bx = x - w / 2;
+    const spacing = Math.ceil(fontSize * 1.24);
+    const h = fontSize + 18 + spacing * (lines.length - 1);
+    const left = opts.viewLeft || 0;
+    const center = main ? Math.max(left + w / 2 + 9, Math.min(x, left + 1271 - w / 2)) : x;
+    const bx = center - w / 2;
     const by = y - h;
 
     ctx.fillStyle = opts.bg || '#ffffff';
@@ -75,7 +100,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fillStyle = opts.color || '#1e293b';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, x, by + h / 2 + 1);
+    lines.forEach((line, i) => ctx.fillText(line, center, by + 10 + fontSize / 2 + spacing * i));
     ctx.restore();
   }
 
@@ -332,9 +357,9 @@ window.DalsuGame = window.DalsuGame || {};
 
     if (outfitId === 'none') {
       // Iconic round belly patch from Jia's drawing #1
-      ctx.fillStyle = '#fef3c7';
+      ctx.fillStyle = '#ffce44';
       ctx.beginPath();
-      ctx.ellipse(0, 14, 9.5, 11, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 16, 8, 9, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     } else if (outfitId === 'berry_overalls') {
@@ -999,7 +1024,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fill(); ctx.stroke();
       drawStar(ctx, 0, -7, 6, 6.5, 2.5, '#ffffff', '#0284c7');
     } else if (accId === 'craft_pearl_necklace') {
-      // Luminous Pearl Necklace draped gracefully around Dalsu's neck!
+      // Luminous Pearl Necklace draped gracefully around Harong's neck!
       const pearls = [
         [-15, -3], [-10, 1], [-5, 3.5], [0, 4.5], [5, 3.5], [10, 1], [15, -3]
       ];
@@ -1266,7 +1291,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.quadraticCurveTo(3, -12, 6, -16);
       ctx.stroke();
     } else {
-      // Default Iconic Jia Dalsu Face: left winking eye `>` + right glossy dot `•` + cat mouth `ω`!
+      // Default Iconic Jia Harong Face: left winking eye `>` + right glossy dot `•` + cat mouth `ω`!
       if (injuryLevel >= 4) {
         // Very hurt cute watery wobble eyes
         ctx.beginPath();
@@ -1309,7 +1334,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   /**
-   * Draws Dalsu at (x, y) where y is Dalsu's feet/ground baseline!
+   * Draws Harong at (x, y) where y is Harong's feet/ground baseline!
    */
   function drawDalsu(ctx, x, y, opts = {}) {
     const state = opts.state || G.state;
@@ -1338,7 +1363,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.save();
     ctx.translate(x, y - 34 * scale + bob * scale);
 
-    // Super Professor Mode Radiant / Electric / Rainbow Aura BEHIND Dalsu!
+    // Super Professor Mode Radiant / Electric / Rainbow Aura BEHIND Harong!
     if (superMode) {
       drawSuperAuraBack(ctx, superLevel, time, scale);
     }
@@ -1424,8 +1449,28 @@ window.DalsuGame = window.DalsuGame || {};
     // 5. Outfit over body!
     drawOutfit(ctx, outfit, time);
 
+    if (outfit === 'none' && accessory === 'none') {
+      // The default scarf follows the wing beat and leaves dress-up layers free.
+      const lift = Math.sin(time * 6) * 4;
+      ctx.fillStyle = '#ed4d47';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-12, -4);
+      ctx.quadraticCurveTo(-29, 1, -45, -9 + lift);
+      ctx.quadraticCurveTo(-37, 14 + lift, -13, 5);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff7155';
+      ctx.beginPath(); ctx.ellipse(0, 0, 19, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    }
+
     // 6. Round head
-    ctx.fillStyle = '#fffdf7';
+    const porcelain = ctx.createRadialGradient(-9,-38,4,0,-25,28);
+    porcelain.addColorStop(0, '#ffffff');
+    porcelain.addColorStop(.68, '#fffcf4');
+    porcelain.addColorStop(.92, '#ffdfcf');
+    porcelain.addColorStop(1, '#dfcad1');
+    ctx.fillStyle = porcelain;
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 3.4;
     ctx.beginPath();
@@ -1450,6 +1495,7 @@ window.DalsuGame = window.DalsuGame || {};
     const haloBob = Math.sin(time * 4) * 2;
     ctx.save();
     ctx.translate(0, haloY + haloBob);
+    ctx.rotate(-0.11);
     ctx.strokeStyle = '#b45309';
     ctx.lineWidth = 8.5;
     ctx.beginPath();
@@ -1460,9 +1506,12 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.beginPath();
     ctx.ellipse(0, 0, 17, 5.8, 0, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = '#fffbed';
+    ctx.beginPath(); ctx.ellipse(0, -1, 17, 5.8, 0, 3.4, 4.85); ctx.stroke();
     ctx.restore();
 
-    // 12. "AHA!!" Lightbulb above Dalsu when gaining knowledge!
+    // 12. "AHA!!" Lightbulb above Harong when gaining knowledge!
     if (expression === 'aha') {
       ctx.save();
       ctx.scale(facing, 1);
@@ -1497,7 +1546,7 @@ window.DalsuGame = window.DalsuGame || {};
 
     ctx.restore();
 
-    // 14. Super Professor Mode Crackling Electric Arcs OVER Dalsu (Lv.3+)!
+    // 14. Super Professor Mode Crackling Electric Arcs OVER Harong (Lv.3+)!
     if (superMode && superLevel >= 3) {
       ctx.save();
       ctx.translate(x, y - 34 * scale + bob * scale);
@@ -1883,7 +1932,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fillRect(0, 0, w, h);
 
     if (tabId === 'outfits') {
-      // Full Dalsu comfortably framed inside 160x120 with generous left/right wing margin!
+      // Full Harong comfortably framed inside 160x120 with generous left/right wing margin!
       drawDalsu(ctx, w / 2, h - 10, {
         outfit: item.id,
         wings: 'angel',
@@ -2039,7 +2088,7 @@ window.DalsuGame = window.DalsuGame || {};
 
   /**
    * Live Animated Mini Cave Field Demo for Shop Gear Preview (Star Gun, Heart Bow, Arrows, Medkit)!
-   * Shows Dalsu actually firing weapons at a Cave Monster or healing in a live cave!
+   * Shows Harong actually firing weapons at a Cave Monster or healing in a live cave!
    */
   function drawGearCaveDemo(ctx, itemId, time, state) {
     const w = ctx.canvas.width;
@@ -2106,7 +2155,7 @@ window.DalsuGame = window.DalsuGame || {};
       });
 
       if (!healed) {
-        // Floating First-Aid Kit swooping toward Dalsu
+        // Floating First-Aid Kit swooping toward Harong
         const p = loop / 1.15;
         const kx = w / 2 + 65 - p * 30;
         const ky = 112 + Math.sin(time * 8) * 4;
@@ -2157,7 +2206,7 @@ window.DalsuGame = window.DalsuGame || {};
       ? 248 - (loop / fireTime) * 44
       : 204 - Math.min(1, (loop - fireTime) / (hitTime - fireTime)) * 10;
 
-    // Dalsu recoil hop when shooting & cheers on hit!
+    // Harong recoil hop when shooting & cheers on hit!
     const recoilX = (loop >= fireTime && loop < fireTime + 0.14) ? -5 : 0;
     const cheerHop = (loop >= hitTime && loop < 1.85) ? Math.abs(Math.sin((loop - hitTime) * 14)) * -10 : 0;
     const expr = loop >= hitTime && loop < 1.85 ? 'cheer' : loop >= fireTime ? 'excited' : 'happy';
@@ -2328,7 +2377,7 @@ window.DalsuGame = window.DalsuGame || {};
       drawStar(ctx, fx, fy, 4, 8 * pulse, 3.2, flameCol);
     }
 
-    // Lv.2+: Orbiting Golden Stars / Books around Dalsu!
+    // Lv.2+: Orbiting Golden Stars / Books around Harong!
     if (level >= 2) {
       const orbs = level >= 5 ? 4 : 3;
       for (let i = 0; i < orbs; i++) {
@@ -2344,7 +2393,7 @@ window.DalsuGame = window.DalsuGame || {};
   function drawSuperAuraFront(ctx, level, time, scale) {
     ctx.save();
     ctx.scale(scale, scale);
-    // Crackling Electric Arcs wrapping around Dalsu's body (Lv.3+)!
+    // Crackling Electric Arcs wrapping around Harong's body (Lv.3+)!
     const arcCount = level >= 5 ? 5 : level === 4 ? 4 : 3;
     const tick = Math.floor(time * 18);
     for (let i = 0; i < arcCount; i++) {
@@ -2443,7 +2492,7 @@ window.DalsuGame = window.DalsuGame || {};
 
   /**
    * FULL-SCREEN SPEEDY ANIME SUPER PROFESSOR TRANSFORMATION CUT-IN (1280x720)!
-   * Giant Dalsu face fills the screen -> Glasses slide on + paw push -> Eyes FLASH bright!
+   * Giant Harong face fills the screen -> Glasses slide on + paw push -> Eyes FLASH bright!
    */
   function drawSuperTransformCutin(ctx, progress, level, state) {
     const W = ctx.canvas.width;
@@ -2498,7 +2547,7 @@ window.DalsuGame = window.DalsuGame || {};
       drawLightningBolt(ctx, W - 80, H - 60, W - 320, H - 220, { color: '#38bdf8', width: 5, jitter: 22, seed: tick + 13 });
     }
 
-    // 2. GIANT FULL-SCREEN CLOSE-UP OF DALSU'S FACE!
+    // 2. GIANT FULL-SCREEN CLOSE-UP OF HARONG'S FACE!
     const punchScale = p < 0.22
       ? 0.72 + (p / 0.22) * 0.34
       : p < 0.32
@@ -2515,7 +2564,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.arc(0, 0, 278, 0, Math.PI * 2);
     ctx.fill();
 
-    // Giant round Dalsu head (filling the screen!)
+    // Giant round Harong head (filling the screen!)
     ctx.fillStyle = '#fffdf7';
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 11;
@@ -2543,7 +2592,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.moveTo(205, 68); ctx.lineTo(248, 74);
     ctx.stroke();
 
-    // Confident heroic Dalsu eyes!
+    // Confident heroic Harong eyes!
     const eyesFlash = p >= 0.48;
     ctx.fillStyle = eyesFlash ? '#0284c7' : '#1e293b';
     ctx.beginPath();
@@ -2645,7 +2694,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       }
 
-      // Cute Dalsu paw pushing up right edge of glasses frame ("안경 척!")
+      // Cute Harong paw pushing up right edge of glasses frame ("안경 척!")
       const pawT = Math.min(1, Math.max(0, (p - 0.30) / 0.22));
       if (pawT > 0) {
         const pawY = 95 - pawT * 92;
@@ -2694,7 +2743,7 @@ window.DalsuGame = window.DalsuGame || {};
         '🌟 별빛 박사 진화!! Lv.2',
         '⚡ 썬더 박사 각성!! Lv.3 ⚡',
         '🌌 우주 천재 박사!! Lv.4 🌌',
-        '👑 하이퍼 달수 박사 MAX!! 👑'
+        '👑 하이퍼 하롱이 박사 MAX!! 👑'
       ];
       const titleText = titles[Math.max(0, Math.min(4, level - 1))];
       ctx.save();
@@ -2761,7 +2810,7 @@ window.DalsuGame = window.DalsuGame || {};
     const monsterX = 212 - Math.min(1, loop / 1.1) * 26;
     const hitTime = 1.05;
 
-    // Draw Super Professor Dalsu (with exact level aura, orbiting stars, electric arcs!)
+    // Draw Super Professor Harong (with exact level aura, orbiting stars, electric arcs!)
     drawDalsu(ctx, 68, floorY - Math.abs(Math.sin(time * 7)) * 6, {
       state,
       time,
@@ -2787,7 +2836,7 @@ window.DalsuGame = window.DalsuGame || {};
         drawStar(ctx, bx, by, 5, 9, 4, '#38bdf8', '#fef08a');
       });
     } else if (bookLevel === 3) {
-      // Lv.3: Crackling Auto Chain Lightning zapping right from Dalsu to Monster!!
+      // Lv.3: Crackling Auto Chain Lightning zapping right from Harong to Monster!!
       if (loop >= 0.45 && loop < 1.35) {
         drawLightningBolt(ctx, 92, floorY - 38, monsterX, floorY - 34, {
           segments: 7, jitter: 16, color: '#38bdf8', width: 4.5, seed: Math.floor(time * 22)
@@ -2856,6 +2905,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   G.Art = {
+    drawScenery,
     drawRoundedRect,
     drawStar,
     drawHeart,

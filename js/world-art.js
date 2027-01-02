@@ -4,7 +4,7 @@ window.DalsuGame = window.DalsuGame || {};
   const OUTLINE = '#334155';
 
   /**
-   * Draws Dalsu driving her adorable pastel convertible adventure car (World 2: Mountain)!
+   * Draws Harong driving her adorable pastel convertible adventure car (World 2: Mountain)!
    */
   function drawDalsuCar(ctx, x, y, time, opts = {}) {
     const scale = opts.scale || 1;
@@ -14,7 +14,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.translate(x, y + bounce);
     ctx.scale(scale, scale);
 
-    // Dalsu sitting happily inside the convertible cockpit!
+    // Harong sitting happily inside the convertible cockpit!
     G.Art.drawDalsu(ctx, -4, -14, {
       time,
       scale: 0.94,
@@ -26,7 +26,7 @@ window.DalsuGame = window.DalsuGame || {};
       noShadow: true
     });
 
-    // Visible diagonal safety seatbelt across Dalsu!
+    // Visible diagonal safety seatbelt across Harong!
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 4.5;
     ctx.beginPath();
@@ -94,7 +94,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   /**
-   * Draws Dalsu sailing her adorable ocean adventure boat (World 4: Ocean)!
+   * Draws Harong sailing her adorable ocean adventure boat (World 4: Ocean)!
    */
   function drawDalsuBoat(ctx, x, y, time, opts = {}) {
     const scale = opts.scale || 1;
@@ -113,7 +113,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.beginPath(); ctx.ellipse(wx, -2 + Math.sin(time * 10 + i) * 3, 12 - i * 2, 5, 0, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Mast & fluttering pastel heart sail behind Dalsu!
+    // Mast & fluttering pastel heart sail behind Harong!
     ctx.strokeStyle = '#92400e';
     ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(-22, -26); ctx.lineTo(-22, -112); ctx.stroke();
@@ -136,7 +136,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Dalsu standing proudly aboard the boat!
+    // Harong standing proudly aboard the boat!
     G.Art.drawDalsu(ctx, 14, -18, {
       time,
       scale: 0.94,
@@ -172,7 +172,7 @@ window.DalsuGame = window.DalsuGame || {};
 
   /**
    * FULL-SCREEN (1280x720) SEATBELT BUCKLE & START CUT-IN (World 2: Mountain Drive)!
-   * Giant close-up of Dalsu fastening her safety seatbelt -> "딸깍! ✅" -> "부릉부릉 출발!!"
+   * Giant close-up of Harong fastening her safety seatbelt -> "딸깍! ✅" -> "부릉부릉 출발!!"
    */
   function drawSeatbeltCutin(ctx, progress, state) {
     const W = ctx.canvas.width;
@@ -188,13 +188,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
-    // Distant lush mountains
-    ctx.fillStyle = '#4ade80';
-    ctx.beginPath();
-    ctx.moveTo(0, 460); ctx.lineTo(240, 180); ctx.lineTo(500, 460);
-    ctx.moveTo(360, 460); ctx.lineTo(680, 140); ctx.lineTo(1000, 460);
-    ctx.moveTo(780, 460); ctx.lineTo(1120, 190); ctx.lineTo(1280, 460);
-    ctx.closePath(); ctx.fill();
+    G.Art.drawScenery(ctx, 'mountain');
 
     // Car Interior Roof Frame & Rearview Mirror!
     ctx.fillStyle = '#fbcfe8';
@@ -220,7 +214,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.restore();
     }
 
-    // 2. Plush Driver Seat Backrest behind giant Dalsu!
+    // 2. Plush Driver Seat Backrest behind giant Harong!
     const vibY = p >= 0.68 ? Math.sin(p * 90) * 5 : 0;
     ctx.save();
     ctx.translate(W / 2, H / 2 + 125 + vibY);
@@ -234,7 +228,7 @@ window.DalsuGame = window.DalsuGame || {};
     G.Art.drawRoundedRect(ctx, -135, -425, 270, 92, 42);
     ctx.fill(); ctx.stroke();
 
-    // 3. GIANT ADORABLE DALSU FILLING THE DRIVER'S SEAT!
+    // 3. GIANT ADORABLE HARONG FILLING THE DRIVER'S SEAT!
     const expr = p >= 0.66 ? 'cheer' : p >= 0.44 ? 'excited' : 'happy';
     G.Art.drawDalsu(ctx, 0, 140, {
       state,
@@ -285,7 +279,7 @@ window.DalsuGame = window.DalsuGame || {};
     G.Art.drawRoundedRect(ctx, tipX - 18, tipY - 14, 36, 28, 6);
     ctx.fill(); ctx.stroke();
 
-    // Cute Dalsu paw pulling the belt during 0..0.46!
+    // Cute Harong paw pulling the belt during 0..0.46!
     if (p < 0.54) {
       ctx.fillStyle = '#fffdf7';
       ctx.strokeStyle = OUTLINE;
@@ -305,7 +299,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Art.drawStar(ctx, 0, 0, 5, 62, 24, '#fef08a', '#f59e0b');
       ctx.restore();
     }
-    ctx.restore(); // end seat & Dalsu
+    ctx.restore(); // end seat & Harong
 
     // 5. Cute Car Dashboard & Steering Wheel across bottom foreground!
     ctx.fillStyle = '#f472b6';
@@ -458,7 +452,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   /**
-   * Warm loving Winged Angel Mom & Dad Dalsu for the Happy Family Ending!
+   * Warm loving Winged Angel Mom & Dad Harong for the Happy Family Ending!
    */
   function drawParentDalsu(ctx, role, x, y, time, opts = {}) {
     const scale = opts.scale || 1.25;
@@ -522,7 +516,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillRect(6, 2, 9, 18); ctx.strokeRect(6, 2, 9, 18);
     }
 
-    // Loving arms (reach forward warmly when hugging Dalsu!)
+    // Loving arms (reach forward warmly when hugging Harong!)
     ctx.fillStyle = '#fffdf7';
     if (hugging) {
       ctx.beginPath(); ctx.ellipse(26, 8, 16, 7, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -1089,13 +1083,13 @@ window.DalsuGame = window.DalsuGame || {};
 
   /**
    * Personalized Holographic Rainbow-Gold LEGEND VIP CARD!
-   * Draws the player's ACTUAL current Dalsu (outfit, wings, accessory) & custom character name!
+   * Draws the player's ACTUAL current Harong (outfit, wings, accessory) & custom character name!
    */
   function drawLegendCard(ctx, x, y, state, time = 0, opts = {}) {
     const scale = opts.scale !== undefined ? opts.scale : 1;
     const tilt = opts.tilt || 0;
     const s = state || G.state || {};
-    const playerName = (s.slotName && String(s.slotName).trim()) ? String(s.slotName).trim() : '달수';
+    const playerName = (s.slotName && String(s.slotName).trim()) ? String(s.slotName).trim() : '하롱이';
     const w = 396;
     const h = 236;
 
@@ -1163,7 +1157,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.closePath(); ctx.fill();
     ctx.restore();
 
-    // ---- LEFT GILDED PORTRAIT FRAME WITH PLAYER'S ACTUAL LIVE DALSU! ----
+    // ---- LEFT GILDED PORTRAIT FRAME WITH PLAYER'S ACTUAL LIVE HARONG! ----
     const fx = -114;
     const fy = 6;
     ctx.save();
@@ -1185,7 +1179,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fillRect(fx - 54, fy - 72, 108, 138);
     G.Art.drawStar(ctx, fx - 34, fy - 50, 4, 6, 2.5, '#facc15');
     G.Art.drawStar(ctx, fx + 34, fy - 46, 4, 5.5, 2.2, '#f472b6');
-    // Draw Player's ACTUAL Dalsu (current outfit, wings, accessory)!
+    // Draw Player's ACTUAL Harong (current outfit, wings, accessory)!
     G.Art.drawDalsu(ctx, fx, fy + 48, {
       state: s,
       time,
@@ -1276,7 +1270,7 @@ window.DalsuGame = window.DalsuGame || {};
     const H = 720;
     const p = Math.max(0, Math.min(1, progress));
     const s = state || G.state || {};
-    const playerName = (s.slotName && String(s.slotName).trim()) ? String(s.slotName).trim() : '달수';
+    const playerName = (s.slotName && String(s.slotName).trim()) ? String(s.slotName).trim() : '하롱이';
 
     // Royal deep indigo + golden spotlight backdrop
     const bg = ctx.createLinearGradient(0, 0, 0, H);

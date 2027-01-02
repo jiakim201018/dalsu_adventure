@@ -43,10 +43,9 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fill();
 
     ctx.fillStyle = '#0f172a';
-    ctx.font = '900 13px "Malgun Gothic", sans-serif';
+    ctx.font = '900 20px "Malgun Gothic", sans-serif';
     ctx.textAlign = 'center';
-    const tag = level >= 5 ? '👑 하이퍼 박사 MAX' : level === 4 ? '🌌 우주 박사 Lv.4' : level === 3 ? '⚡ 썬더 박사 Lv.3' : `💡 슈퍼 박사 Lv.${level}`;
-    ctx.fillText(`${tag} — 무적 ${timer.toFixed(1)}초!`, bx + bw / 2, by + 20);
+    ctx.fillText(`⚡ Lv.${level} 무적 ${timer.toFixed(1)}초!`, bx + bw / 2, by + 20);
     ctx.restore();
   }
 
@@ -367,7 +366,7 @@ window.DalsuGame = window.DalsuGame || {};
     });
     ctx.restore();
 
-    // Front-edge compact safety bollard at bottom curb (never obscures Dalsu's car!)
+    // Front-edge compact safety bollard at bottom curb (never obscures Harong's car!)
     ctx.save();
     ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
     G.Art.drawRoundedRect(ctx, ex - 10, roadBotY - 22, 20, 30, 8); ctx.fill(); ctx.stroke();
@@ -399,7 +398,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(0, -145, 160, 0, Math.PI * 2); ctx.fill();
 
-    // 3. Twin Sleek Crystal Candy-Ice Pillars (wide archway so Dalsu zooms cleanly through!)
+    // 3. Twin Sleek Crystal Candy-Ice Pillars (wide archway so Harong zooms cleanly through!)
     const drawCrystalPillar = (px) => {
       const pg = ctx.createLinearGradient(px - 12, -260, px + 12, 0);
       pg.addColorStop(0, '#e0f2fe');
@@ -575,7 +574,7 @@ window.DalsuGame = window.DalsuGame || {};
         { badge: '♥', cls: 'hint-special', label: '구급상자 사용 (C)' },
         { badge: '↩', cls: 'hint-cancel', label: '날개 점프 (Shift)' }
       ]);
-      G.UI.toast(`⛰️ ${this.stage.name} 출발! 보물을 향해 앞으로 나아가요!`);
+      G.UI.toast(`⛰️ 앞으로 가며 점프해 봐!`);
     },
 
     buildLevel() {
@@ -803,7 +802,7 @@ window.DalsuGame = window.DalsuGame || {};
             this.smashMonsterSuper(m, '⚡ 번개 찌릿!! +15원!', '#38bdf8', true);
           });
         } else {
-          // Even with no monster right next to Dalsu, electric sparks shoot forward visually!
+          // Even with no monster right next to Harong, electric sparks shoot forward visually!
           this.projectiles.push({
             x: p.x + p.facing * 28, y: p.y - 36, vx: p.facing * 740, vy: (Math.random() - 0.5) * 60,
             kind: 'elec_orb', life: 0.85
@@ -943,7 +942,7 @@ window.DalsuGame = window.DalsuGame || {};
         // Kid-friendly Ambulance Rescue! No harsh game over!
         this.ambulanceRescue = { timer: 0, x: this.camX - 100 };
         G.Audio.sfx.ambulance();
-        G.UI.toast('🚑 에너지가 다 떨어졌어요! 구급차가 달수를 병원으로 데려갑니다!');
+        G.UI.toast('🚑 에너지가 다 떨어졌어요! 구급차가 하롱이를 병원으로 데려갑니다!');
       }
     },
 
@@ -1272,7 +1271,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      // Gentle pit rescue (wings lift Dalsu back up safely!)
+      // Gentle pit rescue (wings lift Harong back up safely!)
       if (p.y > H + 70) {
         p.x = p.safeX;
         p.y = p.safeY - 40;
@@ -1408,28 +1407,11 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // Parallax glowing cave crystals & stalactites
-      ctx.save();
-      for (let i = 0; i < 16; i++) {
-        const sx = ((i * 210 - this.camX * 0.35) % (W + 240) + (W + 240)) % (W + 240) - 120;
-        // Ceiling stalactite
-        ctx.fillStyle = '#1e293b';
-        ctx.beginPath();
-        ctx.moveTo(sx - 35, 0);
-        ctx.lineTo(sx + 35, 0);
-        ctx.lineTo(sx, 75 + (i % 3) * 28);
-        ctx.closePath();
-        ctx.fill();
-        // Glowing background crystal
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(56, 189, 248, 0.25)' : 'rgba(244, 114, 182, 0.25)';
-        ctx.beginPath();
-        ctx.moveTo(sx, 480);
-        ctx.lineTo(sx + 20, 410 - (i % 3) * 20);
-        ctx.lineTo(sx + 40, 480);
-        ctx.closePath();
-        ctx.fill();
+      G.Art.drawScenery(ctx, 'cave', -Math.min(220, this.camX * .032), -40, 1500, 810, isDeep ? .56 : .88);
+      for (let i = 0; i < 28; i++) {
+        const sx = ((i * 167 - this.camX * .35) % W + W) % W;
+        G.Art.drawStar(ctx, sx, 72 + i * 131 % 426, 4, 3 + 2 * Math.sin(t*2+i), 1, '#a9faff');
       }
-      ctx.restore();
 
       ctx.save();
       const shX = this.shakeTimer > 0 ? (Math.random() - 0.5) * 10 : 0;
@@ -1659,7 +1641,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       }
 
-      // Draw Dalsu!
+      // Draw Harong!
       const p = this.player;
       if (!(p.invuln > 0 && this.superTimer <= 0 && Math.floor(t * 18) % 2 === 0)) {
         const isSuper = this.superTimer > 0;
@@ -1728,16 +1710,16 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#087890';
       G.Art.drawRoundedRect(ctx, bx + 5, by + 5, Math.max(16, (bw - 10) * ratio), 22, 11);
       ctx.fill();
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 13px "Malgun Gothic", sans-serif';
+      ctx.font = '900 23px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(leftLabel, bx + 12, by + 21);
+      ctx.fillText(leftLabel, bx + 12, by + 24);
       ctx.textAlign = 'right';
-      ctx.fillText(rightLabel, bx + bw - 12, by + 21);
+      ctx.fillText(rightLabel, bx + bw - 12, by + 24);
       ctx.restore();
     }
   };
@@ -2219,7 +2201,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
         if (this.seatbeltCutin.timer >= this.seatbeltCutin.duration) {
           this.seatbeltCutin = null;
-          G.UI.toast(`🚗 ${this.stage.name} 출발!! 노랑 터보 패드를 밟고 달려보세요!`);
+          G.UI.toast(`🚗 노란 발판을 밟아 봐!`);
         }
         return;
       }
@@ -2460,7 +2442,7 @@ window.DalsuGame = window.DalsuGame || {};
       for (const gm of this.gimmicks) {
         gm.x -= activeSpeed * dt;
         if (gm.kind === 'whirlpool') {
-          // Ocean Whirlpool gently pulls Dalsu's boat inward if nearby & not jumping!
+          // Ocean Whirlpool gently pulls Harong's boat inward if nearby & not jumping!
           const dist = Math.hypot(gm.x - 280, gm.y - this.playerY);
           if (dist < 175 && this.jumpZ < 32 && this.superTimer <= 0) {
             const pull = (1 - dist / 175) * 230 * dt;
@@ -2628,15 +2610,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fillStyle = sky;
         ctx.fillRect(0, 0, W, 260);
 
-        for (let i = 0; i < 8; i++) {
-          const mx = ((i * 250 - this.distance * 0.22) % (W + 320) + (W + 320)) % (W + 320) - 160;
-          ctx.fillStyle = isSunset ? '#fb923c' : '#4ade80';
-          ctx.beginPath(); ctx.moveTo(mx - 150, 245); ctx.lineTo(mx, 78 + (i % 2) * 30); ctx.lineTo(mx + 150, 245); ctx.closePath(); ctx.fill();
-          if (isSunset) {
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath(); ctx.moveTo(mx - 36, 118 + (i % 2) * 24); ctx.lineTo(mx, 78 + (i % 2) * 30); ctx.lineTo(mx + 36, 118 + (i % 2) * 24); ctx.closePath(); ctx.fill();
-          }
-        }
+        G.Art.drawScenery(ctx, 'mountain', -40, -155, W+80, 510, isSunset ? .52 : 1);
         ctx.fillStyle = '#22c55e';
         ctx.fillRect(0, 225, W, 495);
         ctx.fillStyle = '#475569';
@@ -2759,15 +2733,15 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.beginPath(); ctx.moveTo(-54, 22); ctx.lineTo(48, -24); ctx.lineTo(48, 22); ctx.closePath();
           ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#fef08a';
-          ctx.font = '900 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('JUMP! ↗', 4, 15);
+          ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('점프 ↗', 4, 15);
         } else if (gm.kind === 'ski_ramp') {
           ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5;
           ctx.beginPath(); ctx.moveTo(-48, 18); ctx.lineTo(42, -22); ctx.lineTo(42, 18); ctx.closePath();
           ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#fde047';
-          ctx.font = '900 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('JUMP! ↗', 2, 12);
+          ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('점프 ↗', 2, 12);
         } else if (gm.kind === 'ice_patch') {
           ctx.fillStyle = 'rgba(125, 211, 252, 0.72)'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.ellipse(0, 0, 68, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -2889,7 +2863,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      // Depth-sorted Enemies & Dalsu!
+      // Depth-sorted Enemies & Harong!
       const drawList = this.obstacles.map((ob) => ({
         y: ob.y,
         fn: () => this.drawObstacle(ctx, ob, mode, t)
@@ -3064,7 +3038,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fillStyle = '#ffffff';
         ctx.font = '900 22px "Malgun Gothic", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('⚠️ 괴물 대군단 출현!! 슈퍼 박사책으로 쓸어버려!! ⚡', 640, 129);
+        ctx.fillText('⚠️ 괴물 떼다! 박사책을 써 봐!', 640, 129);
         ctx.restore();
       }
 
@@ -3438,8 +3412,8 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fillText('🎁 눌러서 뽑기!! 🎁', 0, capY + 52);
 
         ctx.fillStyle = '#fef08a';
-        ctx.font = '900 15px "Malgun Gothic", sans-serif';
-        ctx.fillText('✨ 터치 한 번으로 황금 보물 캡슐 발사!! ✨', 0, capY + 78);
+        ctx.font = '900 21px "Malgun Gothic", sans-serif';
+        ctx.fillText('✨ 보물이 나와요!', 0, capY + 78);
 
         const hop = Math.abs(Math.sin(t * 7)) * -9;
         G.Art.drawStar(ctx, -236, capY + 42 + hop * 0.4, 5, 16, 7, '#fef08a', '#92400e');
@@ -3674,13 +3648,13 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fill();
       }
       ctx.fillStyle = '#fef08a';
-      ctx.font = '900 13px "Malgun Gothic", sans-serif';
+      ctx.font = '900 20px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🎁 보물 출구', 148, 208);
+      ctx.fillText('🎁 출구', 148, 208);
 
       ctx.restore(); // end machine
 
-      // ---- 3. EXCITED DALSU CHEERING BESIDE THE GIANT CAPSULE MACHINE! ----
+      // ---- 3. EXCITED HARONG CHEERING BESIDE THE GIANT CAPSULE MACHINE! ----
       const dalsuExpr = this.phase === 'revealed' ? 'cheer' : 'excited';
       const dalsuJump = this.phase === 'revealed' || this.phase === 'spinning' ? Math.abs(Math.sin(t * 11)) * -20 : Math.abs(Math.sin(t * 4.5)) * -6;
       G.Art.drawDalsu(ctx, 236, 554 + dalsuJump, {
@@ -3898,16 +3872,16 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.fillText(card.big, midX, 24);
 
           ctx.fillStyle = '#334155';
-          ctx.font = '800 14.5px "Malgun Gothic", sans-serif';
+          ctx.font = '800 20px "Malgun Gothic", sans-serif';
           const subTxt = card.sub.length > 13 ? `${card.sub.slice(0, 12)}…` : card.sub;
-          ctx.fillText(subTxt, midX, 49);
+          ctx.fillText(subTxt, midX, 50, cardW - 20);
 
           ctx.fillStyle = card.tagBg;
           G.Art.drawRoundedRect(ctx, cx + 14, 62, cardW - 28, 28, 14);
           ctx.fill();
           ctx.fillStyle = card.tagCol;
-          ctx.font = '900 13px "Malgun Gothic", sans-serif';
-          ctx.fillText(card.tag, midX, 81);
+          ctx.font = '900 20px "Malgun Gothic", sans-serif';
+          ctx.fillText(card.tag, midX, 83, cardW - 34);
         });
 
         // Two extra-chunky, unmistakable bottom action buttons!

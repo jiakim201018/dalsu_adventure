@@ -1,9 +1,13 @@
 {
   "id": "./index.html",
-  "name": "달수의 모험",
-  "short_name": "달수의 모험",
-  "description": "날개 달린 귀여운 달수와 떠나는 4개 세계 보물찾기, 대형 캡슐 뽑기, 마을 병원, 요리 & 집·옷 꾸미기 어드벤처 게임!",
-  "categories": ["games", "family", "kids"],
+  "name": "하롱이의 모험",
+  "short_name": "하롱이의 모험",
+  "description": "날개 달린 귀여운 하롱이와 떠나는 4개 세계 보물찾기, 대형 캡슐 뽑기, 마을 병원, 요리 & 집·옷 꾸미기 어드벤처 게임!",
+  "categories": [
+    "games",
+    "family",
+    "kids"
+  ],
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -12,27 +16,21 @@
   "theme_color": "#7dd3fc",
   "icons": [
     {
-      "src": "icons/apple-touch-icon.png",
+      "src": "icons/apple-touch-icon.png?v=4.2",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-192.png",
+      "src": "icons/icon-192.png?v=4.2",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-512.png",
+      "src": "icons/icon-512.png?v=4.2",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/dalsu-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
       "purpose": "any"
     }
   ]

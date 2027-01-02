@@ -14,6 +14,7 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.ico': 'image/x-icon'
@@ -121,17 +122,17 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, '0.0.0.0', () => {
   console.log('');
   console.log('=====================================================');
-  console.log('   🌟 달수의 모험 — 지아의 게임 서버가 켜졌어요! 🌟');
+  console.log('   🌟 하롱이의 모험 — 지아의 게임 서버가 켜졌어요! 🌟');
   console.log('=====================================================');
-  console.log(`  💻 윈도우 PC:   http://localhost:${PORT}`);
+  console.log(`  컴퓨터:   http://localhost:${PORT}`);
   const ips = getLocalIPs();
   if (ips.length > 0) {
     ips.forEach((ip) => {
-      console.log(`  📱 아이폰/안드로이드 (같은 Wi-Fi): http://${ip}:${PORT}`);
+      console.log(`  📱 휴대폰 (같은 Wi-Fi): http://${ip}:${PORT}`);
     });
   }
   console.log('-----------------------------------------------------');
-  console.log('  * 아이폰 Safari: 주소 열기 -> 공유 -> 홈 화면에 추가!');
+  console.log('  * 기본 웹 브라우저: 주소 열기 -> 공유 -> 홈 화면에 추가!');
   console.log('  * 종료하려면 이 창을 닫거나 Ctrl+C 를 누르세요.');
   console.log('=====================================================');
   console.log('');

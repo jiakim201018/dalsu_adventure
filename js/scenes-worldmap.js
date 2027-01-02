@@ -154,60 +154,22 @@ window.DalsuGame = window.DalsuGame || {};
       const adv = G.state.adventure;
 
       // ---- 4-WORLD PANORAMIC ILLUSTRATED TREASURE MAP ----
-      // Sky gradient across top
-      const sky = ctx.createLinearGradient(0, 0, W, 0);
-      sky.addColorStop(0, '#312e81');    // World 1 Cave twilight
-      sky.addColorStop(0.28, '#38bdf8'); // World 2 Sunny Mountain
-      sky.addColorStop(0.58, '#7dd3fc'); // World 3 Ice Kingdom
-      sky.addColorStop(1, '#0284c7');    // World 4 Sparkling Ocean
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, 240);
-
-      // Region 1: Cave Hills (0..320)
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(0, 200, 330, 520);
-      ctx.fillStyle = '#334155';
-      ctx.beginPath(); ctx.ellipse(155, 235, 190, 90, 0, Math.PI, 0); ctx.fill();
-      G.Art.drawCaveEntrance(ctx, 130, 230, t, 0.56);
-
-      // Region 2: Lush Green Mountains (320..600)
-      ctx.fillStyle = '#86efac';
-      ctx.fillRect(320, 200, 285, 520);
-      ctx.fillStyle = '#22c55e';
-      ctx.beginPath();
-      ctx.moveTo(310, 270); ctx.lineTo(425, 120); ctx.lineTo(540, 270);
-      ctx.moveTo(435, 270); ctx.lineTo(540, 145); ctx.lineTo(630, 270);
-      ctx.closePath(); ctx.fill();
-
-      // Region 3: Sparkling Ice Kingdom (600..875)
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(600, 200, 280, 520);
-      // Shimmering Ice Palace Spires!
-      ctx.fillStyle = '#bae6fd';
-      ctx.strokeStyle = '#0284c7';
-      ctx.lineWidth = 3;
-      [[685, 195, 26, 75], [735, 165, 36, 105], [785, 195, 26, 75]].forEach(([ix, iy, iw, ih]) => {
-        ctx.fillRect(ix - iw / 2, iy, iw, ih);
-        ctx.strokeRect(ix - iw / 2, iy, iw, ih);
-        ctx.beginPath(); ctx.moveTo(ix - iw / 2 - 4, iy); ctx.lineTo(ix, iy - 34); ctx.lineTo(ix + iw / 2 + 4, iy); ctx.closePath();
-        ctx.fillStyle = '#38bdf8'; ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#bae6fd';
+      ctx.fillStyle = '#18385a';
+      ctx.fillRect(0, 0, W, H);
+      // Cropped vistas share one atlas with the playable routes.
+      const edges = [0, 320, 600, 875, W];
+      G.Data.WORLDS.forEach(({ key }, i) => {
+        const x = edges[i], width = edges[i+1] - x;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x + 2, 0, width - 4, H); ctx.clip();
+        G.Art.drawScenery(ctx, key, x + width / 2 - 640, -55, W, H, .88);
+        const fade = ctx.createLinearGradient(0, 180, 0, 655);
+        fade.addColorStop(0, '#102c4c00');
+        fade.addColorStop(1, '#102c4c99');
+        ctx.fillStyle = fade;
+        ctx.fillRect(x, 0, width, H);
+        ctx.restore();
       });
-
-      // Region 4: Sparkling Ocean & Sandy Treasure Island (875..1280)
-      const sea = ctx.createLinearGradient(875, 200, 1280, 720);
-      sea.addColorStop(0, '#38bdf8');
-      sea.addColorStop(1, '#0369a1');
-      ctx.fillStyle = sea;
-      ctx.fillRect(875, 200, 405, 520);
-      // Gentle wave sparkles
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-      ctx.lineWidth = 3;
-      for (let i = 0; i < 6; i++) {
-        const wy = 260 + i * 52;
-        const wx = 910 + ((i * 53 + Math.sin(t * 2 + i) * 14) % 210);
-        ctx.beginPath(); ctx.arc(wx, wy, 14, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
-      }
       // Golden Sandy Treasure Island!
       ctx.fillStyle = '#fde68a';
       ctx.strokeStyle = '#d97706';
@@ -225,10 +187,10 @@ window.DalsuGame = window.DalsuGame || {};
 
       // World Theme Labels across top of each region!
       const labels = [
-        { x: 165, text: '1. ⛰️ 동굴 (걷기)', bg: '#e0e7ff', col: '#3730a3' },
-        { x: 460, text: '2. 🏔️ 산 (🚗 자동차)', bg: '#dcfce7', col: '#166534' },
-        { x: 740, text: '3. ❄️ 얼음왕국 (🛷 썰매)', bg: '#e0f2fe', col: '#075985' },
-        { x: 1065, text: '4. 🌊 바다 (⛵ 배 → 💎)', bg: '#fef3c7', col: '#92400e' }
+        { x: 165, text: '1. ⛰️ 동굴', bg: '#e0e7ff', col: '#3730a3' },
+        { x: 460, text: '2. 🚗 산길', bg: '#dcfce7', col: '#166534' },
+        { x: 740, text: '3. 🛷 얼음 왕국', bg: '#e0f2fe', col: '#075985' },
+        { x: 1065, text: '4. ⛵ 바다', bg: '#fef3c7', col: '#92400e' }
       ];
       labels.forEach((lb) => {
         ctx.save();
@@ -238,9 +200,9 @@ window.DalsuGame = window.DalsuGame || {};
         G.Art.drawRoundedRect(ctx, lb.x - 108, 102, 216, 36, 18);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = lb.col;
-        ctx.font = '900 15px "Malgun Gothic", sans-serif';
+        ctx.font = '900 23px "Malgun Gothic", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(lb.text, lb.x, 126);
+        ctx.fillText(lb.text, lb.x, 129);
         ctx.restore();
       });
 
@@ -292,7 +254,7 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.fillText('💎', 0, 2);
         } else {
           ctx.fillStyle = cleared ? '#78350f' : '#1e293b';
-          ctx.font = '900 18px "Malgun Gothic", sans-serif';
+          ctx.font = '900 24px "Malgun Gothic", sans-serif';
           ctx.fillText(nd.id, 0, 2);
         }
 
@@ -303,7 +265,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       });
 
-      // ---- HOPPING MINI DALSU ON SELECTED STAGE NODE! ----
+      // ---- HOPPING MINI HARONG ON SELECTED STAGE NODE! ----
       const hop = Math.abs(Math.sin(t * 6)) * -9;
       G.Art.drawDalsu(ctx, this.dalsuX, this.dalsuY - 12 + hop, {
         time: t, scale: 0.92, facing: 1, expression: 'excited'
@@ -330,7 +292,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Art.drawRoundedRect(ctx, 513, 26, Math.max(12, 146 * (clearedCnt / 8)), 22, 11);
       ctx.fill();
       ctx.fillStyle = '#1e293b';
-      ctx.font = '900 15.5px "Malgun Gothic", sans-serif';
+      ctx.font = '900 22px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText(`🗺️ ${clearedCnt}/8`, 672, 43);
 
@@ -344,9 +306,9 @@ window.DalsuGame = window.DalsuGame || {};
         G.Art.drawRoundedRect(ctx, 762, 19, 354, 36, 18);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#1e1b4b';
-        ctx.font = '900 15px "Malgun Gothic", sans-serif';
+        ctx.font = '900 23px "Malgun Gothic", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('👑 레전드 VIP 보유 · 전 스테이지 자유 탐험!', 939, 42);
+        ctx.fillText('👑 레전드 자유 탐험', 939, 42);
       } else {
         const loopNum = Math.min(3, rCards + 1);
         ctx.fillStyle = rCards > 0 ? '#fdf2f8' : '#eef2ff';
@@ -355,7 +317,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.Art.drawRoundedRect(ctx, 762, 19, 354, 36, 18);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = rCards > 0 ? '#be185d' : '#3730a3';
-        ctx.font = '900 14.5px "Malgun Gothic", sans-serif';
+        ctx.font = '900 22px "Malgun Gothic", sans-serif';
         ctx.textAlign = 'left';
         ctx.fillText(rCards > 0 ? `🌈 ${loopNum}회차 모험` : '🌟 1회차 모험', 778, 42);
         // 3 mini Rainbow Card slots!
@@ -397,23 +359,18 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillText(titleLine, 68, 608);
 
       ctx.fillStyle = '#334155';
-      ctx.font = '800 18px "Malgun Gothic", sans-serif';
+      ctx.font = '800 25px "Malgun Gothic", sans-serif';
       let nodeDesc = selNode.desc;
       if (selNode.index === 8) {
-        if (adv.legendCard) {
-          nodeDesc = '👑 3회차 진엔딩 완결! 전설의 보물섬 진엔딩과 레전드 카드 강림을 언제든 다시 볼 수 있어요!';
-        } else if (adv.clearedStages.includes('4-2')) {
-          nodeDesc = `💎 ${Math.min(3, (adv.rainbowCards || 0) + 1)}회차 보물 상자가 기다려요! 열어보면 놀라운 무지개 비밀이?!`;
-        } else {
-          nodeDesc = `🌈 ${Math.min(3, (adv.rainbowCards || 0) + 1)}회차 모험! 4-2까지 깨고 보물섬 상자를 열어 무지개 카드를 모아보세요! (${adv.rainbowCards || 0}/3)`;
-        }
+        nodeDesc = hasLegend ? '👑 전설의 카드를 다시 볼까?'
+          : selUnlocked ? '💎 보물 상자를 열어 봐!' : '🌈 바다를 건너 보물섬에 가자!';
       }
       const statusTxt = !selUnlocked
-        ? '🔒 앞 스테이지를 먼저 깨고 한 칸씩 전진해 보세요!'
+        ? '🔒 앞의 모험부터 끝내자!'
         : selCleared && selNode.index !== 8
-          ? `★ 클리어 완료! — ${nodeDesc}`
+          ? `★ ${nodeDesc}`
           : nodeDesc;
-      ctx.fillText(statusTxt, 68, 648);
+      ctx.fillText(statusTxt, 68, 651, 704);
 
       // Launch Button
       ctx.fillStyle = selUnlocked ? '#fb7185' : '#cbd5e1';
@@ -422,7 +379,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Art.drawRoundedRect(ctx, 800, 618, 235, 58, 29);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = selUnlocked ? '#ffffff' : '#64748b';
-      ctx.font = '900 21px "Malgun Gothic", sans-serif';
+      ctx.font = '900 26px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(selNode.index === 8 ? '💎 엔딩 보기' : '▶ 출발하기!', 917, 654);
 
@@ -431,7 +388,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Art.drawRoundedRect(ctx, 1052, 618, 172, 58, 29);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#1e293b';
-      ctx.font = '900 19px "Malgun Gothic", sans-serif';
+      ctx.font = '900 24px "Malgun Gothic", sans-serif';
       ctx.fillText('🏡 마을로', 1138, 654);
       ctx.restore();
     }
@@ -712,7 +669,7 @@ window.DalsuGame = window.DalsuGame || {};
       );
       ctx.restore();
 
-      // Open glowing chest & shocked-excited Dalsu on bottom-left!
+      // Open glowing chest & shocked-excited Harong on bottom-left!
       G.WorldArt.drawTreasureChest(ctx, 180, 560, 1, t, 0.78);
       const hop = Math.abs(Math.sin(t * 10)) * -14;
       G.Art.drawDalsu(ctx, 118, 598 + hop, { time: t, scale: 1.25, facing: 1, expression: 'excited' });
@@ -763,24 +720,24 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.textAlign = 'center';
       if (this.rainbowCount === 1) {
         ctx.fillStyle = '#be185d';
-        ctx.font = '900 19px "Malgun Gothic", sans-serif';
+        ctx.font = '900 24px "Malgun Gothic", sans-serif';
         ctx.fillText('🌈 무지개 카드 3장을 다 모으면 전설의 비밀이 열려요!!', boardX, boardY + 127);
         ctx.fillStyle = '#334155';
-        ctx.font = '800 14.5px "Malgun Gothic", sans-serif';
-        ctx.fillText('다시 1-1부터 2회차 모험 출발! (돈·옷·날개·집·보물은 100% 그대로 유지!)', boardX, boardY + 150);
+        ctx.font = '800 20px "Malgun Gothic", sans-serif';
+        ctx.fillText('두 번째 모험도 내 물건과 함께!', boardX, boardY + 150);
       } else if (this.rainbowCount === 2) {
         ctx.fillStyle = '#c2410c';
-        ctx.font = '900 19px "Malgun Gothic", sans-serif';
+        ctx.font = '900 24px "Malgun Gothic", sans-serif';
         ctx.fillText('🔥 우와!! 이제 무지개 카드 딱 1장 남았다!!', boardX, boardY + 127);
         ctx.fillStyle = '#334155';
-        ctx.font = '800 14.5px "Malgun Gothic", sans-serif';
-        ctx.fillText('마지막 3회차 모험을 클리어하면 하늘에서 엄청난 전설의 카드가…!!', boardX, boardY + 150);
+        ctx.font = '800 20px "Malgun Gothic", sans-serif';
+        ctx.fillText('세 번째 모험에서 전설의 카드를 찾아봐!', boardX, boardY + 150);
       } else {
         ctx.fillStyle = '#7c3aed';
         ctx.font = '900 20px "Malgun Gothic", sans-serif';
         ctx.fillText('👑 무지개 카드 3장 완전 수집!! 세 카드가 눈부신 빛으로 합쳐진다!!', boardX, boardY + 127);
         ctx.fillStyle = '#be185d';
-        ctx.font = '900 15px "Malgun Gothic", sans-serif';
+        ctx.font = '900 23px "Malgun Gothic", sans-serif';
         ctx.fillText(`✨ ${name}님만을 위한 전설의 기적이 지금 하늘에서 내려옵니다!! ✨`, boardX, boardY + 150);
       }
       ctx.restore();
@@ -870,14 +827,14 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fill(); ctx.stroke();
       ctx.textAlign = 'center';
       ctx.fillStyle = '#fef08a';
-      ctx.font = '900 21px "Malgun Gothic", sans-serif';
+      ctx.font = '900 26px "Malgun Gothic", sans-serif';
       ctx.fillText('✨ 엄청난 VIP 자격이 주어졌어요!! ✨', W / 2, 502);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 16.5px "Malgun Gothic", sans-serif';
+      ctx.font = '800 22px "Malgun Gothic", sans-serif';
       ctx.fillText('🛍️ 상점 & 🛋️ 인테리어 가게의 [👑 레전드 키오스크] 오픈!', W / 2, 534);
       ctx.fillStyle = '#bae6fd';
-      ctx.font = '800 15.5px "Malgun Gothic", sans-serif';
-      ctx.fillText('💬 마을 친구들도 레전드 카드를 보고 깜짝 놀랄 거예요! (모든 스테이지 자유 탐험!)', W / 2, 566);
+      ctx.font = '800 21px "Malgun Gothic", sans-serif';
+      ctx.fillText('💬 이제 모든 곳에 갈 수 있어!', W / 2, 566);
       ctx.restore();
 
       // Big Golden-Emerald CTA Button!
@@ -896,7 +853,7 @@ window.DalsuGame = window.DalsuGame || {};
 
     draw(ctx) {
       const t = this.time;
-      const name = (G.state && G.state.slotName) ? G.state.slotName : '달수';
+      const name = (G.state && G.state.slotName) ? G.state.slotName : '하롱이';
 
       if (this.act === 4) {
         this.drawAct4RainbowCard(ctx, t, name);
@@ -1024,7 +981,7 @@ window.DalsuGame = window.DalsuGame || {};
           });
 
           letter.para2.forEach((ln, i) => {
-            ctx.font = i === 2 ? '900 21px "Malgun Gothic", sans-serif' : '800 19.5px "Malgun Gothic", sans-serif';
+            ctx.font = i === 2 ? '900 26px "Malgun Gothic", sans-serif' : '800 19.5px "Malgun Gothic", sans-serif';
             ctx.fillStyle = i >= 1 ? '#e11d48' : '#334155';
             ctx.fillText(ln, 0, 44 + i * 36);
           });
@@ -1081,7 +1038,7 @@ window.DalsuGame = window.DalsuGame || {};
                 ? '세 번이나 끝까지!! 진짜 전설 완결이야!! 🏆💖'
                 : `우리 ${name} 너무 사랑해!! ♥`;
             const dadLine = this.runNum === 2
-              ? '우리 달수 보물찾기 중독인가 봐요~ ㅋㅋ 🏆'
+              ? '우리 하롱이 보물찾기 중독인가 봐요~ ㅋㅋ 🏆'
               : this.runNum >= 3
                 ? `우리 ${name}가 우주 최고 전설 영웅!! 만세!! 🎉`
                 : '정말 대견하고 자랑스러워!! ♥';
@@ -1107,7 +1064,7 @@ window.DalsuGame = window.DalsuGame || {};
             ? '😂 2회차 보물찾기 대성공 — 또 왔어요 엔딩!! 🎉'
             : this.runNum >= 3
               ? '👑 3회차 진엔딩 완결 — 전설의 대모험 정복!! 🏆'
-              : '🎉 달수의 보물찾기 대성공 — HAPPY ENDING 🎉';
+              : '🎉 하롱이의 보물찾기 대성공 — HAPPY ENDING 🎉';
           const bannerSub = this.rewardCoins > 0
             ? `💎 보물 상자 보상 +${this.rewardCoins}원 지급!! 어라? 상자 안에서 뭔가 반짝여요!! ✨`
             : '👑 전설의 보물 상자 속 비밀을 다시 확인해 볼까요?! ✨';
@@ -1123,7 +1080,7 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.font = '900 31px "Malgun Gothic", sans-serif';
           ctx.fillText(bannerTitle, 640, 104);
           ctx.fillStyle = '#1e293b';
-          ctx.font = '800 18px "Malgun Gothic", sans-serif';
+          ctx.font = '800 25px "Malgun Gothic", sans-serif';
           ctx.fillText(bannerSub, 640, 144);
 
           // Dramatic next button hinting at the secret inside the chest!

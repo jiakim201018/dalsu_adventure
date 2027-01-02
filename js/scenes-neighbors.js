@@ -5,8 +5,8 @@ window.DalsuGame = window.DalsuGame || {};
 
   /* =====================================================================
    * VILLAGE NEIGHBOR FRIENDS (마을 이웃 주민 5명 — 산책 · 대화 · 집들이 방문!)
-   * Original adorable characters who live in Dalsu's sunny village,
-   * stroll around, notice Dalsu's outfit/house/adventures, and share gifts!
+   * Original adorable characters who live in Harong's sunny village,
+   * stroll around, notice Harong's outfit/house/adventures, and share gifts!
    * ===================================================================== */
   const NEIGHBOR_LIST = [
     {
@@ -19,13 +19,13 @@ window.DalsuGame = window.DalsuGame || {};
       maxX: 935,
       speed: 44,
       chats: [
-        '달수야 안녕! 오늘 구름이 꼭 솜사탕 같지 않아? ☁️🎀',
+        '하롱이야 안녕! 오늘 구름이 꼭 솜사탕 같지 않아? ☁️🎀',
         '상점에 새 옷이랑 날개가 들어왔대! 어떤 코디가 제일 예쁠까? ✨',
-        '달수가 지나갈 때마다 마을 꽃들이 더 활짝 피는 것 같아! 🌸',
+        '하롱이가 지나갈 때마다 마을 꽃들이 더 활짝 피는 것 같아! 🌸',
         '내 핑크 리본 어때? 오늘 아침에 예쁘게 묶고 나왔어~ 🐰💕'
       ],
       visitLines: [
-        '우와아~ 달수네 집 진짜 잡지에 나올 것처럼 예쁘다!! 📸💖',
+        '우와아~ 하롱이네 집 진짜 잡지에 나올 것처럼 예쁘다!! 📸💖',
         '나중에 나랑 여기서 딸기 티타임 꼭 하자!! 🍰🎀'
       ],
       legendChats: [
@@ -44,13 +44,13 @@ window.DalsuGame = window.DalsuGame || {};
       maxX: 1330,
       speed: 38,
       chats: [
-        '안녕 달수야! 오늘 아침에 구운 꿀 팬케이크 냄새가 온 마을에 솔솔~ 🥞🍯',
+        '안녕 하롱이야! 오늘 아침에 구운 꿀 팬케이크 냄새가 온 마을에 솔솔~ 🥞🍯',
         '집 주방에서 요리하면 에너지도 차고 용돈도 생긴대! 나도 초대해 줘~ 😋',
         '동굴 탐험하다 배고프면 신비의 복숭아 꼭 챙겨 먹어! 🍑',
         '으음~ 오늘은 딸기 케이크랑 구름 푸딩 중에 뭘 먹을까? 🐻🍰'
       ],
       visitLines: [
-        '달수네 집에서 달콤한 빵 냄새가 나는 것 같아! 너무 포근해~ 🐻🍯',
+        '하롱이네 집에서 달콤한 빵 냄새가 나는 것 같아! 너무 포근해~ 🐻🍯',
         '침대가 너무 폭신해 보여서 나도 잠깐 낮잠 자고 싶어져! 💤'
       ],
       legendChats: [
@@ -72,11 +72,11 @@ window.DalsuGame = window.DalsuGame || {};
         '냥~ 인테리어 가게 상담실에 가면 멋진 방 조합을 추천해 준대! 🛋️✨',
         '벽지랑 바닥, 침대를 같은 테마로 맞추면 집 점수가 쑥쑥 올라간다냥! 🐱💡',
         '햇살 좋은 창가에 앉아서 낮잠 자는 게 세상에서 제일 행복해~ ☀️',
-        '달수네 집이 마을에서 제일 아늑하다고 다들 칭찬하더라냥! 🏡💖'
+        '하롱이네 집이 마을에서 제일 아늑하다고 다들 칭찬하더라냥! 🏡💖'
       ],
       visitLines: [
         '우와냥!! 인테리어 센스가 장난 아닌데?! 별 다섯 개 주고 싶어! ⭐⭐⭐⭐⭐',
-        '우리 집도 달수처럼 예쁘게 꾸며봐야겠다냥~ 🐱✨'
+        '우리 집도 하롱이처럼 예쁘게 꾸며봐야겠다냥~ 🐱✨'
       ],
       legendChats: [
         '우와냥!! 진짜 빛나는 레전드 카드다냥!! {NAME}님 얼굴이 카드에 딱 박혀 있어!! 🃏👑',
@@ -100,7 +100,7 @@ window.DalsuGame = window.DalsuGame || {};
         '수문장 아저씨들 수수께끼를 맞히면 사라지지 않는 영구 보물을 준대! 💎🐶'
       ],
       visitLines: [
-        '멍멍!! 모험 영웅 달수의 비밀 아지트다!! 너무 멋져!! 🐶🏆',
+        '멍멍!! 모험 영웅 하롱이의 비밀 아지트다!! 너무 멋져!! 🐶🏆',
         '다음 모험 다녀오면 보물 이야기 또 들려줘!! ✨'
       ],
       legendChats: [
@@ -119,14 +119,14 @@ window.DalsuGame = window.DalsuGame || {};
       maxX: 165,
       speed: 40,
       chats: [
-        '어젯밤 하늘에 별똥별이 떨어졌어! 달수가 행복하라고 소원 빌었지~ 🌠🦊',
+        '어젯밤 하늘에 별똥별이 떨어졌어! 하롱이가 행복하라고 소원 빌었지~ 🌠🦊',
         '모험 떠나다가 노을이 지면 캠핑하고 가 봐! 모닥불 저녁이 진짜 꿀맛이야! 🏕️🔥',
         '바다 수문장 울보 조개님이 진주 주고 펑펑 운다는 소문이 진짜야?! 🐚💧',
-        '오늘도 달수의 하루가 반짝반짝 빛나길 응원할게! ✨💛'
+        '오늘도 하롱이의 하루가 반짝반짝 빛나길 응원할게! ✨💛'
       ],
       visitLines: [
-        '와아~ 달수네 집은 별빛처럼 따뜻하고 아늑하네! 🦊🌙',
-        '캠핑도 좋지만 이렇게 예쁜 달수 집에서 쉬는 것도 최고다! 💖'
+        '와아~ 하롱이네 집은 별빛처럼 따뜻하고 아늑하네! 🦊🌙',
+        '캠핑도 좋지만 이렇게 예쁜 하롱이 집에서 쉬는 것도 최고다! 💖'
       ],
       legendChats: [
         '어머나!! 별똥별보다 더 찬란하게 빛나는 {NAME}님의 레전드 카드!! 옛 전설이 진짜였어!! 🌠👑',
@@ -155,7 +155,7 @@ window.DalsuGame = window.DalsuGame || {};
 
   function getContextualGreeting(nb, state) {
     const s = state || G.state;
-    const name = (s && s.slotName) ? s.slotName : '달수';
+    const name = (s && s.slotName) ? s.slotName : '하롱이';
     const inj = G.Data.getInjuryLevel(s);
     if (inj >= 2) {
       return `어머 ${name}야, 얼굴에 밴드가 많네! 🩹 아프지 않게 얼른 병원에서 치료받고 와!`;
@@ -207,7 +207,7 @@ window.DalsuGame = window.DalsuGame || {};
     if (rep.matchedSet) {
       return `우와!! '${rep.matchedSet.title}' 세트까지 맞췄어?! '${pick}' 정말 최고야! (${rep.rank.emoji} ${rep.rank.name} · ${rep.score}점!) 💖`;
     }
-    return `우와~ 달수네 '${pick}' 진짜 너무 예쁘다!! 벌써 '${rep.rank.emoji} ${rep.rank.name}'(${rep.score}점)이라니 나도 놀러 가고 싶어!! 🏡✨`;
+    return `우와~ 하롱이네 '${pick}' 진짜 너무 예쁘다!! 벌써 '${rep.rank.emoji} ${rep.rank.name}'(${rep.score}점)이라니 나도 놀러 가고 싶어!! 🏡✨`;
   }
 
   function canGiveGift(nbId) {
@@ -222,7 +222,7 @@ window.DalsuGame = window.DalsuGame || {};
       return {
         gifted: false,
         hearts,
-        line: `헤헤~ 아까 선물 맛있게 받았지? 언제든 또 놀러 와 달수야! 화이팅!! 💕`
+        line: `헤헤~ 아까 선물 맛있게 받았지? 언제든 또 놀러 와 하롱이야! 화이팅!! 💕`
       };
     }
     sessionGifted[nb.id] = true;
@@ -235,7 +235,7 @@ window.DalsuGame = window.DalsuGame || {};
       s.money += coins;
       msg = hasLegend
         ? `👑 레전드 VIP 영웅 응원 용돈 +${coins}원 챙겨가세요!! 레전드 키오스크에서 써 봐요! 🪙✨`
-        : `달수야 반가워! 이웃 응원 용돈 +${coins}원 챙겨가~ 예쁜 옷이나 가구 사! 🪙✨`;
+        : `하롱이야 반가워! 이웃 응원 용돈 +${coins}원 챙겨가~ 예쁜 옷이나 가구 사! 🪙✨`;
     } else if (roll < 0.80) {
       const normalIngs = G.Data.INGREDIENTS.filter((x) => !x.legendOnly);
       const ing = normalIngs[Math.floor(Math.random() * normalIngs.length)];

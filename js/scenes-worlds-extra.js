@@ -168,7 +168,7 @@ window.DalsuGame = window.DalsuGame || {};
         { badge: '✦', cls: 'hint-action', label: '무기 발사 (X)' },
         { badge: '♥', cls: 'hint-special', label: '구급상자 (C)' }
       ]);
-      G.UI.toast(`🛷 ${this.stage.name} 출발! 반짝 별사탕 길을 따라 신나게 썰매 타요!`);
+      G.UI.toast(`🛷 별사탕을 따라 달려 봐!`);
     },
 
     spawnSnowSpray(x, y, count = 4, boost = 1) {
@@ -533,7 +533,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       // ---- KID/EASY MODE AUTO-LAUNCH SNOW RAMP TRIGGER! ----
       // In Easy (어린이 추천) mode, riding onto a sculpted snow ramp before any gap or low spike
-      // automatically launches Dalsu's sled cleanly over the obstacle through the star-candy arc!
+      // automatically launches Harong's sled cleanly over the obstacle through the star-candy arc!
       if (isEasyKidsMode && !this.finished && !this.ambulanceRescue && this.playerY >= RUNNER_GROUND_Y - 14) {
         let autoLaunch = false;
         for (const g of this.gaps) {
@@ -978,6 +978,7 @@ window.DalsuGame = window.DalsuGame || {};
       sky.addColorStop(1, isAurora ? '#6366f1' : '#e0f2fe');
       ctx.fillStyle = sky; ctx.fillRect(-160, -160, W + 320, H + 320);
 
+      G.Art.drawScenery(ctx, 'ice', -85, -75, W+170, H+30, isAurora ? .36 : 1);
       if (isAurora) {
         ctx.save(); ctx.globalAlpha = 0.45;
         for (let k = 0; k < 3; k++) {
@@ -992,15 +993,6 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.stroke();
         }
         ctx.restore();
-      }
-
-      // Parallax Snowy Crystal Mountains!
-      for (let i = 0; i < 8; i++) {
-        const mx = ((i * 260 - this.distance * 0.18) % (W + 420) + (W + 420)) % (W + 420) - 210;
-        ctx.fillStyle = isAurora ? '#4338ca' : '#bae6fd';
-        ctx.beginPath(); ctx.moveTo(mx - 155, RUNNER_GROUND_Y + 40); ctx.lineTo(mx, 270 + (i % 2) * 50); ctx.lineTo(mx + 155, RUNNER_GROUND_Y + 40); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.moveTo(mx - 44, 355 + (i % 2) * 36); ctx.lineTo(mx, 270 + (i % 2) * 50); ctx.lineTo(mx + 44, 355 + (i % 2) * 36); ctx.closePath(); ctx.fill();
       }
 
       // Fast Midground Snow-Dusted Pine Trees rushing past for vivid sledding speed!
@@ -1182,7 +1174,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       }
 
-      // ---- DRAW DALSU RIDING THE CANDY-RED & GOLD SNOW SLED! ----
+      // ---- DRAW HARONG RIDING THE CANDY-RED & GOLD SNOW SLED! ----
       if (!(this.invuln > 0 && this.superTimer <= 0 && Math.floor(t * 18) % 2 === 0)) {
         const isSuper = this.superTimer > 0;
         const expr = this.finished ? 'cheer' : isSuper ? 'aha' : this.hurtTimer > 0 ? 'hurt' : 'excited';
@@ -1199,7 +1191,7 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.rotate(airPitch);
         }
 
-        // Draw Dalsu seated proudly inside the sled (crouches LOW inside when tucking!)
+        // Draw Harong seated proudly inside the sled (crouches LOW inside when tucking!)
         ctx.save();
         ctx.translate(-4, -14 + tuck * 11);
         ctx.rotate(tuck * 0.28);
@@ -1213,7 +1205,7 @@ window.DalsuGame = window.DalsuGame || {};
         });
         ctx.restore();
 
-        // Draw Candy-Red & Gold Snow Sled around Dalsu's seat!
+        // Draw Candy-Red & Gold Snow Sled around Harong's seat!
         this.drawSnowSled(ctx, t, { isSuper, tuck });
         ctx.restore();
       }
@@ -1517,7 +1509,7 @@ window.DalsuGame = window.DalsuGame || {};
         { badge: '✦', cls: 'hint-action', label: '추가 무기 발사 (X)' },
         { badge: '♥', cls: 'hint-special', label: '구급상자 (C)' }
       ]);
-      G.UI.toast(`⛵ ${this.stage.name} 시작! 화면 어디든 드래그하거나 스틱으로 360° 자유롭게 항해해요!! ✨`);
+      G.UI.toast(`⛵ 손가락으로 배를 움직여 봐!`);
     },
 
     addPop(x, y, text, color = '#fef08a') {
@@ -1707,7 +1699,7 @@ window.DalsuGame = window.DalsuGame || {};
         return;
       }
 
-      // Smooth looming pursuit toward Dalsu!
+      // Smooth looming pursuit toward Harong!
       const moveSpd = kr.spd * (kr.phase2 ? 1.18 : 1.0);
       if (dist > 140) {
         kr.x = Math.max(130, Math.min(ARENA_W - 130, kr.x + (dx / dist) * moveSpd * dt));
@@ -2744,7 +2736,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      // 360° White Foamy Water Wake Trail streaming behind Dalsu's Boat!
+      // 360° White Foamy Water Wake Trail streaming behind Harong's Boat!
       for (const wk of this.wake) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, wk.life * 1.45);
@@ -2754,7 +2746,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       }
 
-      // Dalsu's Adventure Boat (subtle 360° pitch/lean + glowing golden 360° heading arrow!)
+      // Harong's Adventure Boat (subtle 360° pitch/lean + glowing golden 360° heading arrow!)
       if (!(this.invuln > 0 && this.superTimer <= 0 && Math.floor(t * 18) % 2 === 0)) {
         const isSuper = this.superTimer > 0;
         const expr = this.finished ? 'cheer' : isSuper ? 'aha' : this.hurtTimer > 0 ? 'hurt' : 'excited';
@@ -2850,7 +2842,7 @@ window.DalsuGame = window.DalsuGame || {};
       }
       for (const tx of this.popTexts) {
         ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, tx.life));
-        ctx.font = '900 19px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.font = '900 23px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
         ctx.lineWidth = 4; ctx.strokeStyle = '#1e293b'; ctx.strokeText(tx.text, tx.x, tx.y);
         ctx.fillStyle = tx.color; ctx.fillText(tx.text, tx.x, tx.y); ctx.restore();
       }
@@ -2868,8 +2860,8 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.save();
           ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3;
           G.Art.drawRoundedRect(ctx, ix - 68, iy - 20, 136, 40, 20); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#92400e'; ctx.font = '900 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('📘 박사책 여기!', ix, iy + 6);
+          ctx.fillStyle = '#92400e'; ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('📘 박사책', ix, iy + 6);
           ctx.restore();
         }
       }
@@ -2883,8 +2875,8 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.save();
           ctx.fillStyle = '#be123c'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3;
           G.Art.drawRoundedRect(ctx, ix - 74, iy - 20, 148, 40, 20); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#ffffff'; ctx.font = '900 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('🐙 크라켄 방향!', ix, iy + 6);
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('🐙 크라켄', ix, iy + 6);
           ctx.restore();
         }
       }
@@ -2896,8 +2888,8 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.save();
       ctx.fillStyle = 'rgba(15, 23, 42, 0.82)'; ctx.strokeStyle = inFinalKraken ? '#f472b6' : '#fde047'; ctx.lineWidth = 3;
       G.Art.drawRoundedRect(ctx, 496, 12, 450, 56, 18); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffffff'; ctx.font = '900 19px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(inFinalKraken ? `⛵ LV.${this.level}   🐙 FINAL BOSS!   💥 ${this.kills}마리` : `⛵ LV.${this.level}   ⏱️ ${remSec}초 남음   💥 ${this.kills}마리 격파!`, 721, 36);
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 23px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(inFinalKraken ? `⛵ LV.${this.level}   🐙 대장   💥 ${this.kills}마리` : `⛵ LV.${this.level}   ⏱️ ${remSec}초   💥 ${this.kills}마리`, 721, 36);
       // EXP progress strip
       ctx.fillStyle = '#1e293b';
       G.Art.drawRoundedRect(ctx, 515, 46, 412, 14, 7); ctx.fill();
@@ -2917,7 +2909,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.strokeStyle = kr.phase2 ? '#ef4444' : '#c084fc'; ctx.lineWidth = 3.5;
         G.Art.drawRoundedRect(ctx, 365, 76, 550, 44, 16); ctx.fill(); ctx.stroke();
         ctx.fillStyle = kr.phase2 ? '#fca5a5' : '#f5d0fe';
-        ctx.font = '900 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(kr.phase2 ? `🔥 분노의 ${kr.name} [PHASE 2] (${Math.ceil(kr.hp)}/${kr.maxHp})` : `🐙 ${kr.name} (${Math.ceil(kr.hp)}/${kr.maxHp})`, 640, 95);
         ctx.fillStyle = '#1e293b';
         G.Art.drawRoundedRect(ctx, 384, 102, 512, 12, 6); ctx.fill();
@@ -2982,7 +2974,7 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.fillStyle = card.color;
           G.Art.drawRoundedRect(ctx, bx + 54, by + 106 - (sel ? 10 : 0), bw - 108, 30, 15);
           ctx.fill();
-          ctx.fillStyle = '#0f172a'; ctx.font = '900 14px "Malgun Gothic", sans-serif';
+          ctx.fillStyle = '#0f172a'; ctx.font = '900 20px "Malgun Gothic", sans-serif';
           ctx.fillText(card.id === 'ocean_peach' ? '즉시 회복!' : `Lv.${curLv} → Lv.${curLv + 1}`, bx + bw / 2, by + 126 - (sel ? 10 : 0));
 
           ctx.fillStyle = '#1e293b'; ctx.font = '900 21px "Malgun Gothic", sans-serif';
@@ -2990,22 +2982,22 @@ window.DalsuGame = window.DalsuGame || {};
 
           // Highlight exact dramatic next-level evolution right on the card!
           const tierTxt = (card.tiers && card.tiers[Math.min(curLv, card.tiers.length - 1)]) || card.desc;
-          ctx.fillStyle = '#be185d'; ctx.font = '900 15.5px "Malgun Gothic", sans-serif';
+          ctx.fillStyle = '#be185d'; ctx.font = '900 20px "Malgun Gothic", sans-serif';
           const mid = Math.floor(tierTxt.length / 2);
           const sp = tierTxt.indexOf(' ', mid - 4);
           const cut = tierTxt.length > 17 && sp > 0 ? sp : (tierTxt.length > 19 ? mid : -1);
           if (cut > 0) {
-            ctx.fillText(tierTxt.slice(0, cut), bx + bw / 2, by + 205 - (sel ? 10 : 0));
-            ctx.fillText(tierTxt.slice(cut).trim(), bx + bw / 2, by + 229 - (sel ? 10 : 0));
+            ctx.fillText(tierTxt.slice(0, cut), bx + bw / 2, by + 205 - (sel ? 10 : 0), bw - 16);
+            ctx.fillText(tierTxt.slice(cut).trim(), bx + bw / 2, by + 229 - (sel ? 10 : 0), bw - 16);
           } else {
-            ctx.fillText(tierTxt, bx + bw / 2, by + 216 - (sel ? 10 : 0));
+            ctx.fillText(tierTxt, bx + bw / 2, by + 216 - (sel ? 10 : 0), bw - 16);
           }
 
           ctx.fillStyle = sel ? '#fb7185' : '#e2e8f0';
           G.Art.drawRoundedRect(ctx, bx + 38, by + 252 - (sel ? 10 : 0), bw - 76, 44, 22);
           ctx.fill();
-          ctx.fillStyle = sel ? '#ffffff' : '#334155'; ctx.font = '900 17px "Malgun Gothic", sans-serif';
-          ctx.fillText(sel ? '✨ 선택! (★ / 터치)' : '터치로 선택', bx + bw / 2, by + 280 - (sel ? 10 : 0));
+          ctx.fillStyle = sel ? '#ffffff' : '#334155'; ctx.font = '900 23px "Malgun Gothic", sans-serif';
+          ctx.fillText(sel ? '✨ 선택' : '터치로 선택', bx + bw / 2, by + 280 - (sel ? 10 : 0));
         });
         ctx.restore();
       }

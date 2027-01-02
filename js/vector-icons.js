@@ -1,7 +1,7 @@
 window.DalsuGame = window.DalsuGame || {};
 
 /**
- * Dalsu's Adventure — 100% Original Commercial Storybook Vector Icon & Canvas Sprite Engine
+ * Harong's Adventure — 100% Original Commercial Storybook Vector Icon & Canvas Sprite Engine
  *
  * Single source of truth for BOTH DOM inline SVGs (<svg class="gi">) AND offscreen-cached
  * HTML5 Canvas 2D sprites. Guarantees identical, crisp storybook vector art across Android,

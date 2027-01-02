@@ -25,7 +25,7 @@ window.DalsuGame = window.DalsuGame || {};
       promptSub: '반짝이는 수정 동굴 아지트에서 보글보글 버섯 치즈 전골 먹고 푹 쉴까요?',
       cookLine: '보글보글~ 수정 동굴 모닥불에 버섯 전골이랑 마시멜로 굽는 중! 🔥',
       eatLine: '으음~ 치즈가 쭉 늘어나고 마시멜로가 달콤해!! 🍄✨',
-      sleepLine: '수정 불빛이 은은해서 너무 포근해… 잘 자요 달수… 💤',
+      sleepLine: '수정 불빛이 은은해서 너무 포근해… 잘 자요 하롱이… 💤',
       morningLine: '반짝이는 아침! 에너지 풀 충전 완료! 동굴 탐험 출발!! ⛰️',
       bagColor: '#c084fc',
       bagTrim: '#f5d0fe',
@@ -81,7 +81,7 @@ window.DalsuGame = window.DalsuGame || {};
     ocean: {
       world: 4,
       title: '🌊 달빛 야자수 해변 캠핑',
-      shelterName: '야자수 해변 텐트 & 달수 배',
+      shelterName: '야자수 해변 텐트 & 하롱이 배',
       dishId: 'ocean_shrimp',
       dishEmoji: '🦐',
       dishName: '해변 모닥불 버터 새우구이 & 파인애플 주스',
@@ -319,7 +319,7 @@ window.DalsuGame = window.DalsuGame || {};
       });
       this.sparkles = this.sparkles.filter((sp) => sp.life > 0);
 
-      // Cute floating Zzz bubbles while Dalsu sleeps peacefully!
+      // Cute floating Zzz bubbles while Harong sleeps peacefully!
       if (this.phase === 'sleep') {
         if (Math.floor(this.phaseTimer * 1.4) !== Math.floor((this.phaseTimer - dt) * 1.4)) {
           this.zzzBubbles.push({ x: 478, y: 505, vy: -34, scale: 0.7, life: 2.1 });
@@ -480,7 +480,7 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.restore();
         });
       } else if (th.world === 2) {
-        // WORLD 2: Silhouette Pine Mountain Forest & Dalsu's Camper Car!
+        // WORLD 2: Silhouette Pine Mountain Forest & Harong's Camper Car!
         ctx.fillStyle = this.phase === 'morning' ? '#16a34a' : '#14532d';
         ctx.beginPath();
         ctx.moveTo(0, 510); ctx.lineTo(210, 240); ctx.lineTo(440, 510);
@@ -601,7 +601,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fill(); ctx.stroke();
         ctx.restore();
 
-        // Parked Dalsu Car (World 2) or Moored Boat (World 4) on Left!
+        // Parked Harong Car (World 2) or Moored Boat (World 4) on Left!
         if (th.world === 2 && G.WorldArt && G.WorldArt.drawDalsuCar) {
           ctx.save();
           ctx.translate(215, 558);
@@ -716,7 +716,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = '#fef3c7';
       G.Art.drawRoundedRect(ctx, -74, 0, 148, 22, 10); ctx.fill(); ctx.stroke();
 
-      // Main Plate + Custom Illustrated Theme Dish (never covers Dalsu!)
+      // Main Plate + Custom Illustrated Theme Dish (never covers Harong!)
       ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(-10, -4, 42, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
@@ -762,7 +762,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = '#fffdf7'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
       G.Art.drawRoundedRect(ctx, -98, -28, 74, 44, 18); ctx.fill(); ctx.stroke();
 
-      // Cute sleeping bag tucked snugly over Dalsu!
+      // Cute sleeping bag tucked snugly over Harong!
       ctx.fillStyle = th.bagColor; ctx.strokeStyle = '#334155'; ctx.lineWidth = 4.5;
       G.Art.drawRoundedRect(ctx, -38, -32 - breath * 0.5, 148, 56 + breath * 0.5, 26);
       ctx.fill(); ctx.stroke();
@@ -773,13 +773,13 @@ window.DalsuGame = window.DalsuGame || {};
       G.Art.drawStar(ctx, 25, -4, 5, 11, 5, '#fef08a');
       G.Art.drawStar(ctx, 68, -2, 5, 9, 4, '#ffffff');
 
-      // Dalsu's adorable peaceful sleeping head resting on the pillow!
+      // Harong's adorable peaceful sleeping head resting on the pillow!
       ctx.save();
       ctx.translate(-62, -14);
       // Tiny angel wing peeking gently out!
       ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.ellipse(18, -22, 18, 11, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      // Floating golden halo above sleeping Dalsu!
+      // Floating golden halo above sleeping Harong!
       ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.ellipse(-18, -36 + Math.sin(t * 2) * 2, 18, 7, -0.2, 0, Math.PI * 2); ctx.stroke();
       // Round fluffy head
@@ -812,11 +812,11 @@ window.DalsuGame = window.DalsuGame || {};
         this.drawCampfire(ctx, 640, 565, t, this.phase === 'sleep');
       }
 
-      // Draw Dalsu & Props according to current Act!
+      // Draw Harong & Props according to current Act!
       if (this.phase === 'prompt') {
         G.Art.drawDalsu(ctx, 455, 608, { time: t, scale: 1.45, facing: 1, expression: 'excited' });
 
-        // ---- CAMPING CHOICE MODAL CARD (cleanly framed above Dalsu, Campfire & Tent!) ----
+        // ---- CAMPING CHOICE MODAL CARD (cleanly framed above Harong, Campfire & Tent!) ----
         ctx.save();
         ctx.fillStyle = 'rgba(255, 253, 247, 0.96)';
         ctx.strokeStyle = '#f59e0b';
@@ -834,12 +834,12 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fillText('오늘은 시간이 늦어 캠핑하고 가시겠습니까?', 640, 186);
 
         ctx.fillStyle = '#475569';
-        ctx.font = '800 18px "Malgun Gothic", sans-serif';
-        ctx.fillText(th.promptSub, 640, 226);
+        ctx.font = '800 23px "Malgun Gothic", sans-serif';
+        ctx.fillText(th.promptSub, 640, 226, 745);
 
         ctx.fillStyle = '#0f766e';
-        ctx.font = '900 17px "Malgun Gothic", sans-serif';
-        ctx.fillText(`✨ 오늘의 특식: ${th.dishEmoji} ${th.dishName}  ·  ❤️ 에너지 풀 회복 + 🪙 +10원!`, 640, 266);
+        ctx.font = '900 24px "Malgun Gothic", sans-serif';
+        ctx.fillText(`${th.dishEmoji} ${th.dishName}  ·  ❤️ 가득 🪙 +10원!`, 640, 266);
         ctx.restore();
 
         // Two Big Tactile Choice Buttons cleanly inside bottom of Card!
@@ -859,7 +859,7 @@ window.DalsuGame = window.DalsuGame || {};
         drawChoiceBtn(268, '🏕️ 네! 캠핑하고 갈래요!', this.selChoice === 0, '#fb7185', '#be185d');
         drawChoiceBtn(660, '🏃 아니요, 바로 출발!', this.selChoice === 1, '#3b82f6', '#1d4ed8');
       } else if (this.phase === 'cook') {
-        // Act 1: Dalsu happily cooking beside the crackling campfire!
+        // Act 1: Harong happily cooking beside the crackling campfire!
         const hop = Math.abs(Math.sin(t * 7)) * -8;
         G.Art.drawDalsu(ctx, 480, 580 + hop, { time: t, scale: 1.48, facing: 1, expression: 'excited' });
         // Cute chef roasting skewer in hand!
@@ -874,7 +874,7 @@ window.DalsuGame = window.DalsuGame || {};
           bg: '#fffbeb', border: '#f59e0b', color: '#92400e', fontSize: 22
         });
       } else if (this.phase === 'eat') {
-        // Act 2: Dalsu eating the themed camp dinner joyfully right beside the camp table!
+        // Act 2: Harong eating the themed camp dinner joyfully right beside the camp table!
         const chew = Math.abs(Math.sin(t * 11)) * -6;
         G.Art.drawDalsu(ctx, 448, 582 + chew, { time: t, scale: 1.5, facing: 1, expression: 'cheer' });
         this.drawThemedDinnerTable(ctx, 560, 535, t);
@@ -887,7 +887,7 @@ window.DalsuGame = window.DalsuGame || {};
           bg: '#fff1f2', border: '#ec4899', color: '#be185d', fontSize: 22
         });
       } else if (this.phase === 'sleep') {
-        // Act 3: Adorable Dalsu tucked into sleeping bag under starry night sky!
+        // Act 3: Adorable Harong tucked into sleeping bag under starry night sky!
         this.drawSleepingDalsu(ctx, 470, 578, t);
         // Floating Zzz bubbles!
         for (const z of this.zzzBubbles) {
@@ -944,7 +944,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.save();
         ctx.fillStyle = 'rgba(15, 23, 42, 0.78)'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
         G.Art.drawRoundedRect(ctx, 500, 14, 570, 44, 22); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffffff'; ctx.font = '900 17px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 24px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(stepLabels[this.phase] || th.title, 785, 42);
         ctx.restore();
       }

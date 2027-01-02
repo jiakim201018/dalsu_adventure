@@ -1218,9 +1218,9 @@ window.DalsuGame = window.DalsuGame || {};
     G.Art.drawStar(ctx, 28, -132 + Math.sin(time * 3) * 3, 4, 7, 3, '#ffffff');
     G.Art.drawHeart(ctx, -16, -92, 7, '#f472b6');
     G.Art.drawHeart(ctx, 14, -92, 7, '#f472b6');
-    ctx.fillStyle = '#fef08a'; G.Art.drawRoundedRect(ctx, -56, -226, 112, 32, 12); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#92400e'; ctx.font = '900 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('✨ 내 옷장', 0, -204);
+    ctx.fillStyle = '#fef08a'; G.Art.drawRoundedRect(ctx, -60, -246, 120, 50, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#92400e'; ctx.font = '900 32px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('옷장', 0, -210);
     ctx.restore();
   }
 
@@ -1239,9 +1239,9 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fillStyle = '#f59e0b';
     ctx.beginPath(); ctx.arc(24, -64, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffffff';
-    G.Art.drawRoundedRect(ctx, -46, -180, 92, 26, 10); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#1e293b'; ctx.font = '900 13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(label, 0, -162);
+    G.Art.drawRoundedRect(ctx, -65, -185, 130, 40, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1e293b'; ctx.font = '900 26px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(label, 0, -156);
     ctx.restore();
   }
 
@@ -1268,14 +1268,15 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = '#fef08a'; ctx.font = '900 22px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('🔒', 0, -38);
     }
-    // Floating Room Sign Pill above archway!
+    // Shift signs inside the room clip. Prices live in the expansion prompt.
+    ctx.translate(side === 'left' ? 42 : -42, 0);
     ctx.fillStyle = locked ? '#fffbeb' : '#dcfce7';
     ctx.strokeStyle = locked ? '#d97706' : '#16a34a';
     ctx.lineWidth = 2.6;
-    G.Art.drawRoundedRect(ctx, -64, -h - 26, 128, 30, 12); ctx.fill(); ctx.stroke();
+    G.Art.drawRoundedRect(ctx, -70, -h - 38, 140, 42, 12); ctx.fill(); ctx.stroke();
     ctx.fillStyle = locked ? '#92400e' : '#166534';
-    ctx.font = '900 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(locked ? `🏗️ ${label} (${price}원)` : label, 0, -h - 7);
+    ctx.font = '900 26px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(label, 0, -h - 7);
     ctx.restore();
   }
 
@@ -1303,9 +1304,9 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fillStyle = 'rgba(224,242,254,0.75)';
     ctx.beginPath(); ctx.arc(36, -84, 22, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(36, -92, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fef08a'; G.Art.drawRoundedRect(ctx, -46, -152, 92, 28, 10); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#92400e'; ctx.font = '900 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('🍳 요리 주방', 0, -133);
+    ctx.fillStyle = '#fef08a'; G.Art.drawRoundedRect(ctx, -60, -165, 120, 42, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#92400e'; ctx.font = '900 26px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🍳 요리', 0, -133);
     ctx.restore();
   }
 
@@ -1329,8 +1330,8 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.beginPath(); ctx.ellipse(0, 0, 44, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fbcfe8';
     ctx.beginPath(); ctx.ellipse(0, -2, 30, 14, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#92400e'; ctx.font = '900 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(petId && petId !== 'none' ? '🐾 펫 쿠션' : '🐾 펫 자리', 0, 34);
+    ctx.fillStyle = '#92400e'; ctx.font = '900 26px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(petId && petId !== 'none' ? '🐾 쿠션' : '🐾 쿠션', 0, 44);
     ctx.restore();
   }
 
@@ -1351,9 +1352,9 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillText(ing.emoji, ix, iy);
     });
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#dcfce7'; G.Art.drawRoundedRect(ctx, -56, -168, 112, 26, 10); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#166534'; ctx.font = '900 13px "Malgun Gothic", sans-serif';
-    ctx.fillText('🍓 재료 창고', 0, -150);
+    ctx.fillStyle = '#dcfce7'; G.Art.drawRoundedRect(ctx, -60, -180, 120, 40, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#166534'; ctx.font = '900 26px "Malgun Gothic", sans-serif';
+    ctx.fillText('🍓 재료', 0, -150);
     ctx.restore();
   }
 
@@ -1374,9 +1375,9 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillText(g.emoji, gx, -54 + (has ? Math.sin(time * 4 + i) * 3 : 0));
     });
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#fef08a'; G.Art.drawRoundedRect(ctx, -74, -154, 148, 28, 12); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#92400e'; ctx.font = '900 13.5px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(`💎 4세계 보물 전시 (${owned.length}/4)`, 0, -135);
+    ctx.fillStyle = '#fef08a'; G.Art.drawRoundedRect(ctx, -88, -166, 176, 40, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#92400e'; ctx.font = '900 26px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`💎 보물 (${owned.length}/4)`, 0, -135);
     ctx.restore();
   }
 
@@ -1420,11 +1421,11 @@ window.DalsuGame = window.DalsuGame || {};
     const isSouth = dir === 'south';
     // Glowing archway mat on floor
     ctx.fillStyle = locked ? 'rgba(226,232,240,0.92)' : 'rgba(254,240,138,0.92)';
-    G.Art.drawRoundedRect(ctx, -78, isSouth ? -18 : -10, 156, 34, 16); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = locked ? '#64748b' : '#10b981';
-    ctx.font = '900 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+    G.Art.drawRoundedRect(ctx, -90, isSouth ? -26 : -14, 180, 42, 16); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = locked ? '#304661' : '#016257';
+    ctx.font = '900 26px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
     const arrow = isSouth ? '⬇' : '⬆';
-    const txt = locked ? `🔒 ${label} (${price}원)` : `${arrow} ${label}`;
+    const txt = locked ? `🔒 ${label}` : `${arrow} ${label}`;
     ctx.fillText(txt, 0, isSouth ? 4 + Math.sin(time * 5) * 2 : 12 + Math.sin(time * 5) * 2);
     ctx.restore();
   }
@@ -1474,17 +1475,17 @@ window.DalsuGame = window.DalsuGame || {};
       hotspots.push({ id: 'pet_bed', x: 265, y: 582, radius: 66, label: (G.state && G.state.pet && G.state.pet !== 'none') ? '펫 쓰다듬기 · 간식 🐾' : '반려 펫 구경하기 🐾' });
 
       // === 1-HOP HUB DOORS: WEST (주방) · EAST (놀이방) · SOUTH (하늘 정원)! ===
-      props.push({ id: 'arch_west', x: 108, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 108, 502, 'left', '🍳 햇살 주방', !kitchenUnlocked, 320, t) });
+      props.push({ id: 'arch_west', x: 108, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 108, 502, 'left', '주방', !kitchenUnlocked, 320, t) });
       hotspots.push({ id: 'arch_west', x: 148, y: 502, radius: 74, label: kitchenUnlocked ? '← 🍳 햇살 주방' : '🏗️ 햇살 주방 열기 (320원)', targetRoom: 'kitchen', spawnSide: 'east' });
 
-      props.push({ id: 'arch_east', x: 1172, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 1172, 502, 'right', '🧸 별빛 놀이방', !playUnlocked, 620, t) });
+      props.push({ id: 'arch_east', x: 1172, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 1172, 502, 'right', '놀이방', !playUnlocked, 620, t) });
       hotspots.push({ id: 'arch_east', x: 1132, y: 502, radius: 74, label: playUnlocked ? '🧸 별빛 놀이방 →' : '🏗️ 별빛 놀이방 열기 (620원)', targetRoom: 'playroom', spawnSide: 'west' });
 
-      props.push({ id: 'arch_south', x: 640, y: 650, r: 52, solid: false, draw: (ctx, t) => drawNorthSouthArchway(ctx, 640, 650, 'south', '🌸 하늘 정원', !gardenUnlocked, 1000, t) });
+      props.push({ id: 'arch_south', x: 640, y: 650, r: 52, solid: false, draw: (ctx, t) => drawNorthSouthArchway(ctx, 640, 650, 'south', '정원', !gardenUnlocked, 1000, t) });
       hotspots.push({ id: 'arch_south', x: 640, y: 626, radius: 76, label: gardenUnlocked ? '⬇ 🌸 하늘 정원' : '🏗️ 하늘 정원 열기 (1,000원)', targetRoom: 'garden', spawnSide: 'north' });
     } else if (rid === 'kitchen') {
       // West Wing: East Door goes 1-hop directly back to Living Room!
-      props.push({ id: 'arch_east', x: 1172, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 1172, 502, 'right', '🛏️ 침실·거실', false, 0, t) });
+      props.push({ id: 'arch_east', x: 1172, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 1172, 502, 'right', '거실', false, 0, t) });
       hotspots.push({ id: 'arch_east', x: 1132, y: 502, radius: 74, label: '🛏️ 거실로 돌아가기 →', targetRoom: 'living', spawnSide: 'west' });
 
       props.push({ id: 'kitchen', x: 350, y: 318, r: 74, solid: true, hw: 74, hh: 30, draw: (ctx, t) => drawKitchenCounter(ctx, 350, 318, t, 1.05) });
@@ -1500,7 +1501,7 @@ window.DalsuGame = window.DalsuGame || {};
       hotspots.push({ id: 'decor', x: 250, y: 575, radius: 76, label: '주방 소품 구경하기 ✨' });
     } else if (rid === 'playroom') {
       // East Wing: West Door goes 1-hop directly back to Living Room!
-      props.push({ id: 'arch_west', x: 108, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 108, 502, 'left', '🛏️ 침실·거실', false, 0, t) });
+      props.push({ id: 'arch_west', x: 108, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 108, 502, 'left', '거실', false, 0, t) });
       hotspots.push({ id: 'arch_west', x: 148, y: 502, radius: 74, label: '← 🛏️ 거실로 돌아가기', targetRoom: 'living', spawnSide: 'east' });
 
       props.push({ id: 'tent', x: 295, y: 326, r: 64, solid: true, hw: 62, hh: 26, draw: (ctx, t) => drawPlayTent(ctx, 295, 326, t) });
@@ -1516,7 +1517,7 @@ window.DalsuGame = window.DalsuGame || {};
       hotspots.push({ id: 'furniture', x: 640, y: 516, radius: 98, label: '놀이방 가구 즐기기 🎮' });
     } else {
       // South Terrace (Room 4): North Door goes 1-hop straight up back to Living Room!
-      props.push({ id: 'arch_north', x: 640, y: 296, r: 52, solid: false, draw: (ctx, t) => drawNorthSouthArchway(ctx, 640, 296, 'north', '🛏️ 침실·거실', false, 0, t) });
+      props.push({ id: 'arch_north', x: 640, y: 296, r: 52, solid: false, draw: (ctx, t) => drawNorthSouthArchway(ctx, 640, 296, 'north', '거실', false, 0, t) });
       hotspots.push({ id: 'arch_north', x: 640, y: 324, radius: 76, label: '⬆ 🛏️ 거실로 돌아가기', targetRoom: 'living', spawnSide: 'south' });
 
       props.push({ id: 'swing', x: 300, y: 336, r: 66, solid: true, hw: 66, hh: 26, draw: (ctx, t) => drawGardenSwing(ctx, 300, 336, t) });
@@ -1643,11 +1644,11 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 2.6;
     if (id === 'family_frame') {
-      // Left: Happy Dalsu Family Portrait! Right: Golden Sun Frame!
+      // Left: Happy Harong Family Portrait! Right: Golden Sun Frame!
       ctx.save(); ctx.translate(leftX, y);
       ctx.fillStyle = '#fde68a'; G.Art.drawRoundedRect(ctx, -40, -30, 80, 60, 10); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-33, -23, 66, 46);
-      // Mini Mom, Dalsu, Dad silhouettes!
+      // Mini Mom, Harong, Dad silhouettes!
       ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(-16, -2, 10, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(16, -2, 10, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fffdf7'; ctx.beginPath(); ctx.arc(0, 4, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -1740,7 +1741,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   /**
-   * Renders an ultra-cozy 2.5D/2D Multi-Room Interior with Y-sorted actors (Dalsu, Pet, Neighbors)!
+   * Renders an ultra-cozy 2.5D/2D Multi-Room Interior with Y-sorted actors (Harong, Pet, Neighbors)!
    */
   function drawHouseRoom2D(ctx, house, roomId, time, actors = [], opts = {}) {
     const W = 1280;
@@ -1809,7 +1810,14 @@ window.DalsuGame = window.DalsuGame || {};
 
     drawWallArt(ctx, cfg.wallart || 'heart_clock', 415, 865, ry + 86, time);
 
-    // 4. Y-SORTED 2D PROPS + ACTORS (Dalsu, Pet, Visiting Neighbors!)
+    const light = ctx.createRadialGradient(550, 290, 120, 640, 320, 630);
+    light.addColorStop(0, 'rgba(255,251,216,.09)');
+    light.addColorStop(.74, 'rgba(165,80,48,.03)');
+    light.addColorStop(1, 'rgba(77,34,80,.23)');
+    ctx.fillStyle = light;
+    ctx.fillRect(rx, ry, rw, wallH + floorH);
+
+    // 4. Y-SORTED 2D PROPS + ACTORS (Harong, Pet, Visiting Neighbors!)
     const drawables = [];
     for (const p of layout.props) {
       drawables.push({ y: p.y, render: () => p.draw(ctx, time) });
