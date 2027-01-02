@@ -110,7 +110,8 @@ window.DalsuGame = window.DalsuGame || {};
     const mapBtn = document.getElementById('btn-map');
     const homeBar = document.getElementById('home-hud-bar');
     const isMenuOnlyScene = sceneName === 'title' || sceneName === 'ending';
-    const hideLeft = isMenuOnlyScene;
+    const isHospitalMenuOpen = sceneName === 'hospital' && G.Scenes && G.Scenes.hospital && !G.Scenes.hospital.anim;
+    const hideLeft = isMenuOnlyScene || isHospitalMenuOpen;
     const hideRight = sceneName === 'ending';
     if (leftHud) leftHud.classList.toggle('hud-hidden', hideLeft);
     if (rightHud) rightHud.classList.toggle('hud-hidden', hideRight);
@@ -235,6 +236,7 @@ window.DalsuGame = window.DalsuGame || {};
     hideOverlay,
     setFocusMode,
     isFocusMode: isFocusModeActive,
+    syncHud: () => syncHudVisibility(currentSceneName),
     FOCUS_MODE_SCENES
   };
 
