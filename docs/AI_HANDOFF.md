@@ -1,6 +1,6 @@
 # 📘 Harong's Adventure (`하롱이의 모험`) — Complete AI Context Handoff
 
-> **Snapshot Version**: `v4.7` (Commercial Edition)
+> **Snapshot Version**: `v4.8` (Commercial Edition)
 > **Target**: Commercial Google Play Release + Live Web/PWA (`https://jiakim201018.github.io/dalsu_adventure/`)  
 > **Audience**: Any AI coding engine or human developer resuming development in a fresh session.
 
@@ -9,7 +9,7 @@
 ## 1. Executive Summary & Origin
 **하롱이의 모험 (Harong's Adventure)** began as a collaborative game designed from hand-drawn sketches by an 8-year-old child (protagonist **하롱이**, a cute winged creature with dynamic face bandages when injured, an iconic `으앙!` cave entrance, a giant capsule reward machine, a 2-room hospital with cooking nurses, and a dress-up shop) and evolved into a full-featured, zero-dependency HTML5 Canvas + PWA adventure game preparing for **commercial Google Play release**.
 
-As of **`v4.7`**, the game has completed:
+As of **`v4.8`**, the game has completed:
 - All 4 adventure worlds (8 stages) + 60 kid-friendly gatekeeper riddles + random camping events + multi-playthrough true ending & Legend VIP Kiosks
 - Full cozy village life (5 themed buildings, 5 strolling neighbors, 4-room expandable house with live right-drawer decorator, Mimi recommendations with a shared preview and in-home checkout, kitchen cooking & parties, Designer Mimi studio, 2-room hospital split-stage, pet adoption & dress-up)
 - **Zero-scroll left visual preview + pinned right-bottom purchase action dock** across Shop, Interior catalog, and Wardrobe, plus scrollable Legend locked info and unclipped Hospital top dock
@@ -29,16 +29,16 @@ As of **`v4.7`**, the game has completed:
 - Camping uses `#camp-panel` for choices and captions. Skip from the question leaves rewards untouched. Rest grants full energy and 10 coins once. Mountain ramps show a rising arrow.
 - Ocean upgrades use a responsive DOM menu. Each card has a 24 fps preview of the next level. Freeze combat time and restore the same choices after pause. Test both sea stages, capped upgrades and the peach fallback.
 
-### Stars and illustrated journeys
+### Bedtime book and illustrated journeys
 
 - The title and village use the same 2D valley, home and roof. Harong stands on the ground on the title screen. Keep each village name at feet + 9 and clear both edge pads.
-- Each world contributes one permanent star through `G.Data.isWorldCleared` including older completed runs. Stage one opens a photo, stage two lights the star after the guardian. Tap the roof or living-room frame to choose a photo or open the map. Temporary focus ends on close or scene change.
+- Each world contributes one permanent bookmark on the shared sun-and-moon book roof through `G.Data.isWorldCleared` including older completed runs. Stage one opens a photo, stage two adds a ribbon after the guardian. Tap the roof or living-room frame to choose a photo or open the map. Temporary focus ends on close or scene change.
 - Save `memories` with `pinned` (0 for automatic, 1–4 for an available world), `stunt`, `aurora` and `reunion`. Only retain positive achievements. Photos are drawn from these flags and current cosmetics. No pixels or personal images are stored.
-- Ramp height and pickups share a distance curve. Check all three stars under boost and one trick per jump. Test manual jumps separately. Keep the two 3600-unit aurora stretches clear of ground obstacles. Verify upward hold, release, assisted easy flight, three-star whale and grounded controls after landing. In both seas, approach the calf and follow the arrow. Reaching the mother emits a single wave and adds 20 coins to pending earnings. Never gate survival, upgrades or boss victory on rescue.
+- Ramp height and pickups share a distance curve. Check all three stars under boost and one trick per jump. Test manual jumps separately. Keep the two 3600-unit aurora stretches clear of ground obstacles. Verify upward hold, release, assisted easy flight, three-star snow blossom and grounded controls after landing. The two flight launches use a shared quadratic for the sled and snow surface. In both seas, test escorting the calf through the eight-second mark and starting the rescue after it. Approach the calf and follow the arrow. Reaching the mother emits a single wave and adds 20 coins to pending earnings. Never gate survival, upgrades or boss victory on rescue.
 
 ### Control colors
 
-- Match the early `only light` meta tag to the CSS color scheme. The touch controller uses fixed-palette canvas sprites drawn once by `G.Book.drawControls()` at boot. Keep button hit areas and labels in HTML and switch the resting and pressed canvases via the existing `active` and `lit` classes. The thumb marker follows the same 360° coordinates.
+- Match the early `only light` meta tag to the CSS color scheme. The touch controller uses fixed-palette canvas bases drawn by `G.Book.drawControls()` at boot. `G.Book.updateControls` updates symbols, touch actions and disabled states. Check data-input for the logical button and data-glyph for the pictogram. Home and village map the bottom button to a hop, with one air tap queued for landing. The landscape street pans past the end buildings to keep the walker between the thumb zones. Keep button hit areas and labels in HTML and switch the resting and pressed canvases via the existing `active` and `lit` classes. The thumb marker follows the same 360° coordinates.
 - Compare frozen village, home and quiz scenes in light, dark and automatic dark mode. Test simultaneous steering and jumping, including release. Host-level display filters need a separate device check.
 
 ### Responsive story and rewards
@@ -57,7 +57,7 @@ All scripts use classic IIFE modules attaching to `window.DalsuGame` (aliased as
 | Order | File | Global Export / Responsibility |
 |---:|---|---|
 | 1 | `js/vector-icons.js` | `G.Icons` — **MUST LOAD FIRST.** 195 bespoke storybook vector icons (`#263147` ink, 2-tone cel-shading, glossy highlights) mapping 324 emoji/symbol tokens. Provides DOM `<svg class="gi">` (`replaceHtml`, `setHtmlWithIcons`, `upgradeDomElement`, `uiGlyph`) AND Canvas 2D `128×128` offscreen sprite cache + automatic `CanvasRenderingContext2D.prototype.fillText/strokeText/measureText` rich-text hook (`installCanvasHook`, `patchContext`). |
-| 2 | `js/data.js` | `G.Data` — `APP_VERSION = '4.7'`, `SCHEMA_VERSION = 2`, 3-slot `localStorage` persistence (`dalsu_jia_game_slots_v2`) + legacy v1 migration, JSON & `HARONG2-` backup code import/export, optional local `/api/saves` LAN sync, all item/stage/riddle/recipe/interior/pet/difficulty/rank/legend catalogs, economy & progression helpers. |
+| 2 | `js/data.js` | `G.Data` — `APP_VERSION = '4.8'`, `SCHEMA_VERSION = 2`, 3-slot `localStorage` persistence (`dalsu_jia_game_slots_v2`) + legacy v1 migration, JSON & `HARONG2-` backup code import/export, optional local `/api/saves` LAN sync, all item/stage/riddle/recipe/interior/pet/difficulty/rank/legend catalogs, economy & progression helpers. |
 | 3 | `js/audio.js` | `G.Audio` — 100% procedural Web Audio API synthesizer: 2-voice hummable BGM melodies per world/scene (`village`, `shop`, `hospital`, `cave`, `mountain`, `ski`, `ocean`, `super`, `gacha`, `ending`) + crisp SFX library (`jump`, `coin`, `peach`, `hurt`, `buy`, `bookAha`, `superTransform`, `gachaPop`, `craftDone`, `riddleWrong`, `endingFanfare`, etc.) + mobile audio unlock & interrupted state auto-recovery. |
 | 4 | `js/input.js` | `G.Input` — Unified input manager: Keyboard (WASD/Arrows + Space/Enter/Z/X/C/Shift/Esc/Q/E/P + Korean IME Space fallback), Standard XInput & alternate D-Input Gamepads (analog stick radial deadzone + 8-way hat + rumble `vibrate`), True Multi-Touch Virtual Arcade Pad (`touch.identifier` per-finger tracking + generous hitboxes + `pendingPress` 1ms tap latching), and Floating 360° Canvas Drag Joystick (`set360Mode(true)` for World 4 & Home). |
 | 5 | `js/dalsu-renderer.js` | `G.Art` — Procedural Canvas vector renderer for Harong (`drawDalsu` with dynamic injury bandages/gauze based on HP ratio, all 20 outfits, 15 wings, 17 accessories, expressions, Super Doctor aura Lv.1–5, weapons), monsters, glowing peach, Doctor Book, speech bubbles (`drawSpeechBubble`), stars, rounded rects (`drawRoundedRect`). |
@@ -81,7 +81,7 @@ All scripts use classic IIFE modules attaching to `window.DalsuGame` (aliased as
 - `index.html`: 16:9 responsive stage container, single-row top-left HUD, minimal top-right controls, `#home-hud-bar`, `#ui-overlay`, `#touch-controls` (circular joystick + original 4-button `.pad-cluster`).
 - `css/style.css`: Full responsive layout system across Desktop, Short Landscape (`orientation: landscape and max-height: 500px`), Portrait (`max-width: 600px`), and Tall/Foldable screens (`max-aspect-ratio: 4/3`) + v4.0 `.gi` vector icon & tactile 3D glossy UI layer.
 - `manifest.webmanifest`: Commercial PWA manifest (`display: standalone`, `orientation: landscape`, `categories: ["games", "family", "kids"]`, PNG icons).
-- `sw.js`: Network-first with HTTP 200 same-origin offline cache (`dalsu-adventure-v4.7`), never caches `/api/` or error responses.
+- `sw.js`: Network-first with HTTP 200 same-origin offline cache (`dalsu-adventure-v4.8`), never caches `/api/` or error responses.
 - `server.js`: Optional local Node HTTP + `/api/saves` LAN dev server (enables dev test buttons in Gamepad modal only when running locally; automatically hidden on static web/store builds).
 - `art/` — WebP logo, village facade atlas, four-world backdrop atlas, clinic interior, sunset and family hug. Cache all six offline. The cover and Mimi portrait are drawn live. The older facade and ward illustrations remain reference assets. Playable buildings and both hospital rooms use Canvas paths.
 - `icons/`: `dalsu-icon.svg` (archived design), `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` (also root `apple-touch-icon.png`).
@@ -108,6 +108,10 @@ All scripts use classic IIFE modules attaching to `window.DalsuGame` (aliased as
 15. `gatekeeper` — World-end riddle guardian (`1-2`, `2-2`, `3-2`, `4-2`, 60 total riddles) + permanent World Gem reward.
 16. `camping` — Random 4-world campfire event between stages.
 17. `ending` — 7-act multi-playthrough ending (1st/2nd/3rd run variations → Rainbow Cards → optional Legend Card → morning at home).
+
+### Mobile settings
+
+Device-wide switches are stored in `harong_controls_v1` independently of player slots. Older installations use the current save’s sound setting as their initial mix. Audio has separate effect and music output gains. Difficulty belongs to the adventure. Play includes touch controls and larger buttons. Sound/display contains fullscreen when allowed and conditional vibration. Gamepad diagnostics require a connected pad or local development server. The family page owns save management. Never reset saves from a controller test.
 
 ### 8 Global Modals + Save Manager (`js/main.js` & `js/save-ui.js`)
 `openSettingsModal`, `openPauseModal`, `openDefeatAdviceModal` (appears after 2 defeats on same stage), `openIosFullscreenModal` (OS-neutral mobile fullscreen/home-screen guide), `openNewGameModal`, `openNameCreateModal`, `openInteractiveMapModal` (Village Road Map & T-Shaped House Floorplan), `openPadModal`, and `G.SaveUI.open`.
@@ -171,7 +175,7 @@ Key fields on `G.state` (`createDefaultState(name)` / `migrateState(raw)`):
 
 ## 7. Google Play Commercial Release Roadmap (Recommended Next Steps)
 
-The current web/PWA build is **v4.7**. Remaining Google Play milestones follow.
+The current web/PWA build is **v4.8**. Remaining Google Play milestones follow.
 
 1. **Android Packaging (Choose Path A or Path B)**:
    - **Path A — Capacitor Native Android Shell (Recommended for 100% Offline App)**: Wrap the existing static files (`index.html`, `css/`, `js/`, `art/`, `icons/`, `manifest.webmanifest`) into an Android Studio Gradle project (`@capacitor/android`) producing a signed `.aab` (Android App Bundle). Note: `isStandaloneApp()` ALREADY detects `window.Capacitor.isNativePlatform()` and cleanly hides browser-only fullscreen UI!
@@ -180,7 +184,7 @@ The current web/PWA build is **v4.7**. Remaining Google Play milestones follow.
    - Generate Android Adaptive Icon foreground + background layers (based on the new Harong icon), 512×512 Play Store hi-res icon, `1024×500` Feature Graphic, and 4–8 landscape gameplay screenshots (`1280×720` or `1920×1080`) covering Title, Village, Snow Sled / Cave / Ocean Boss, Hospital 2-Room, Home Live Decorator, and Giant Gacha.
 3. **Google Play Families Policy & Privacy Compliance**:
    - Review the final package, hosting, permissions, SDKs and save transfer before declaring data handling. Publish a privacy policy with a contact route and retention/deletion details in the app and Play Console. Complete Data safety, content rating and target audience forms against the actual release. Verify Families requirements. Disable development-only LAN tools in distribution builds.
-   - Settings review (v4.7) found difficulty, master sound, save management, touch controls, fullscreen where applicable, and gamepad diagnostics. Consider a parent section for privacy, support and backups, separate music and effect controls, and showing pad diagnostics when connected. Keep automatic recognition, alternate mapping and rumble testing.
+   - The family page explains saves and opens backup and deletion tools. Before submission, add the publisher’s privacy policy and support channel. The local explanation alone is insufficient.
 4. **Optional Pre-Launch Gameplay & UX Polish**:
    - Hardware Android Back Button handling (`Capacitor.Plugins.App.addListener('backButton', ...)`) mapped cleanly to closing modals / returning to village / confirming app exit on Title.
    - Lock screen orientation to `sensorLandscape` in `AndroidManifest.xml` (or verify seamless portrait/foldable transition on foldables).

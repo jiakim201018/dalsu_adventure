@@ -389,7 +389,6 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.sfx.uiOk();
       G.UI.toast(`🎮 슬롯 ${selectedSlot + 1} (${G.state.slotName}) 불러오기 완료!`);
     }
-    G.Audio.setEnabled(G.state.soundOn !== false);
     G.UI.updateHUD();
     close(true);
     G.switchScene('village', existing ? {} : {opening:true,spawnAt:'home'});

@@ -114,8 +114,7 @@ window.DalsuGame = window.DalsuGame || {};
     const touchRightZone = document.querySelector('#touch-controls .touch-right');
     const padCluster = document.querySelector('#touch-controls .pad-cluster');
     const touchBtns = Array.from(document.querySelectorAll('#touch-controls .tbtn'));
-    const btnByAction = {};
-    touchBtns.forEach((btn) => { btnByAction[btn.dataset.action] = btn; });
+
 
     // Map finger id -> currently pressed right-cluster action
     const activeRightTouches = new Map();
@@ -130,7 +129,7 @@ window.DalsuGame = window.DalsuGame || {};
         const isDown = pressedNow.has(act);
         if (isDown && !touchState[act]) latchPress(act);
         touchState[act] = isDown;
-        const el = btnByAction[act];
+        const el = touchBtns.find(b=>(b.dataset.input || b.dataset.action)===act);
         if (el) el.classList.toggle('active', isDown);
       });
     }
@@ -154,7 +153,7 @@ window.DalsuGame = window.DalsuGame || {};
           const score = isJump ? dist - 6 : dist;
           if (score < bestScore) {
             bestScore = score;
-            bestAct = btn.dataset.action;
+            bestAct = btn.classList.contains('unavailable') ? null : (btn.dataset.input || btn.dataset.action);
           }
         }
       }
@@ -728,6 +727,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   function vibrate(durationMs = 120, weak = 0.4, strong = 0.4) {
+    if(G.prefs?.vibration===false) return;
     try {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
       const gp = activeGamepadIndex >= 0 ? pads[activeGamepadIndex] : null;
@@ -738,6 +738,8 @@ window.DalsuGame = window.DalsuGame || {};
           weakMagnitude: Math.min(1, Math.max(0, weak)),
           strongMagnitude: Math.min(1, Math.max(0, strong))
         }).catch(() => {});
+      } else if(navigator.vibrate && navigator.maxTouchPoints>0) {
+        navigator.vibrate(Math.min(90,durationMs));
       }
     } catch (e) {
       // Ignore if browser does not support rumble

@@ -5,6 +5,8 @@ window.DalsuGame = window.DalsuGame || {};
   let masterGain = null;
   let sfxBus = null;
   let bgmBus = null;
+  let effectsOutput, musicOutput;
+  let musicOn=true, effectsOn=true;
   let enabled = true;
   let currentBgm = null;
   let bgmTimer = null;
@@ -82,22 +84,29 @@ window.DalsuGame = window.DalsuGame || {};
           masterGain.connect(dest);
         }
 
+        effectsOutput=ctx.createGain();
+        musicOutput=ctx.createGain();
+        effectsOutput.gain.value=effectsOn?1:0;
+        musicOutput.gain.value=musicOn?1:0;
+        effectsOutput.connect(masterGain);
+        musicOutput.connect(masterGain);
+
         // Warm low-pass filters: removes harsh high-frequency buzz on phone & PC speakers!
         if (typeof ctx.createBiquadFilter === 'function') {
           sfxBus = ctx.createBiquadFilter();
           sfxBus.type = 'lowpass';
           sfxBus.frequency.value = 3200;
           sfxBus.Q.value = 0.6;
-          sfxBus.connect(masterGain);
+          sfxBus.connect(effectsOutput);
 
           bgmBus = ctx.createBiquadFilter();
           bgmBus.type = 'lowpass';
           bgmBus.frequency.value = 1850;
           bgmBus.Q.value = 0.5;
-          bgmBus.connect(masterGain);
+          bgmBus.connect(musicOutput);
         } else {
-          sfxBus = masterGain;
-          bgmBus = masterGain;
+          sfxBus = effectsOutput;
+          bgmBus = musicOutput;
         }
       } catch (e) {
         return null;
@@ -155,6 +164,13 @@ window.DalsuGame = window.DalsuGame || {};
         playBgm(name);
       }
     }
+  }
+
+  function setMix(music,effects) {
+    musicOn=music; effectsOn=effects;
+    if(musicOutput) musicOutput.gain.setTargetAtTime(music?1:0,ctx.currentTime,.018);
+    if(effectsOutput) effectsOutput.gain.setTargetAtTime(effects?1:0,ctx.currentTime,.018);
+    if(enabled !== (music || effects)) setEnabled(music || effects);
   }
 
   function isEnabled() {
@@ -609,6 +625,7 @@ window.DalsuGame = window.DalsuGame || {};
   G.Audio = {
     unlock,
     setEnabled,
+    setMix,
     isEnabled,
     sfx: SFX,
     playBgm,

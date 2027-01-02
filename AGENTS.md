@@ -4,7 +4,7 @@
 
 ## 1. Project Identity & Current Status
 - **Title**: **하롱이의 모험 (Harong's Adventure)**
-- **Current Version**: **`v4.7` (Commercial Edition)** — `APP_VERSION = '4.7'` in `js/data.js`
+- **Current Version**: **`v4.8` (Commercial Edition)** — `APP_VERSION = '4.8'` in `js/data.js`
 - **Primary Goal**: Polish, package, and ship as a **commercial family/kids game on Google Play** (while keeping the live Web/PWA build working seamlessly on desktop, phones, and foldables).
 - **Live URL**: `https://jiakim201018.github.io/dalsu_adventure/`
 - **Repository**: `https://github.com/jiakim201018/dalsu_adventure` (`main` branch, **PUBLIC** repo!)
@@ -12,7 +12,7 @@
 
 ## 2. Read These Deep Docs Before Big Changes
 1. **`docs/AI_HANDOFF.md`** — Full architecture, all 20 JS module APIs, all 17 scenes & 8 modals, data schemas, responsive/layout contracts, vector icon engine internals, automated verification blueprint, and the **Google Play Release Roadmap**.
-2. **`docs/DEV_HISTORY.md`** — Complete chronological development log (`v1.0` → `v4.7`) explaining **WHY** every tricky layout rule, save migration, audio fix, and gameplay mechanic exists so you never regress solved bugs.
+2. **`docs/DEV_HISTORY.md`** — Complete chronological development log (`v1.0` → `v4.8`) explaining **WHY** every tricky layout rule, save migration, audio fix, and gameplay mechanic exists so you never regress solved bugs.
 
 ## 3. Non-Negotiable Engineering & Commercial Invariants
 
@@ -55,9 +55,11 @@
 13. **Visits and weather** — Keep the neutral valley separate from weather sprites. Preserve foreground colors. A village invitation sends one named friend to the living room for free. Keep guest farewell and Mimi dismissal independent.
 14. **Choices** — Start riddles with matching answers and no active choice. Camp and ocean buttons own their entire touch target. Freeze combat during ocean previews. Use the selected owned book through `G.Data.getProfessorLevel` for transformations. Keep `smartLevel` as permanent progress.
 
-15. **Control palette** — Keep `only light` in the document and CSS. `G.Book.drawControls()` paints the touch art once before input setup. Retain the DOM hitboxes, accessible labels, pressed states, and simultaneous movement and jump.
+15. **Control palette** — Keep `only light` in the document and CSS. `G.Book.drawControls()` paints button bases at boot. G.Book.updateControls changes the pictograms, accessible names and available actions per scene. Keep the green bottom button for jumping in the village, home, cave, car and sled scenes. Queue a single extra hop in the village and home. Retain the DOM hitboxes, accessible labels, pressed states, and simultaneous movement and jump.
 
-16. **Star album and journeys** — Use G.Trips.cover for the grounded village title. The roof stars follow G.Data.isWorldCleared and survive replay. A first-stage clear unlocks a photo. Keep the album free, preserve the chosen pin and retain the best memories in each save. The sled's two aurora sections are clear of ground hazards. Whale rescue is optional and its wave pays once per trip.
+16. **Storybook and journeys** — Use G.Trips.cover for the grounded village title. The title and the village share G.Trips.storyRoof with a sun, a moon and a ribbon bookmark for each world completed via G.Data.isWorldCleared. A first-stage clear unlocks a photo. Keep the album free, preserve the chosen pin and retain the best memories in each save. The sled follows two large curved launch ramps into hazard-free aurora sections. Keep whales in the ocean. Whale rescue is optional and its wave pays once per trip.
+
+17. **Settings** — Device preferences in harong_controls_v1 stay separate from save slots. Keep music and effects independent. Slot removal belongs to Save Manager. Expose gamepad diagnostics only on connection or on the development server.
 
 ### E. Version Bump, Cache Busting, Documentation Sync & Release Checklist
 Whenever you ship ANY change or new version (`vX.Y`):

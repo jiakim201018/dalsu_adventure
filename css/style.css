@@ -2244,183 +2244,6 @@ html, body {
   }
 }
 
-/* ---- Settings Modal: Big Top Hero Buttons + Compact Difficulty Bar ---- */
-.settings-hero-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.settings-hero-row.single-hero {
-  grid-template-columns: 1fr;
-}
-
-.settings-hero-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 62px;
-  padding: 12px 14px;
-  border-radius: 20px;
-  border: 3.5px solid #334155;
-  font-family: var(--font-main);
-  font-size: 16.5px;
-  font-weight: 900;
-  cursor: pointer;
-  box-shadow: 0 4px 0 rgba(51, 65, 85, 0.24);
-  transition: transform 0.1s ease;
-}
-
-.settings-hero-btn:active {
-  transform: translateY(2px);
-}
-
-.settings-hero-btn .hero-ico {
-  font-size: 24px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.settings-hero-btn.hero-home {
-  background: linear-gradient(180deg, #fef08a 0%, #fbbf24 100%);
-  border-color: #92400e;
-  color: #78350f;
-}
-
-.settings-hero-btn.hero-fs {
-  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-  border-color: #075985;
-  color: #ffffff;
-}
-
-.settings-hero-btn.hero-fs-on {
-  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
-  border-color: #065f46;
-  color: #ffffff;
-}
-
-.settings-sub-hero-btn {
-  width: 100%;
-  padding: 10px 14px;
-  border-radius: 16px;
-  border: 2.5px solid #16a34a;
-  background: #dcfce7;
-  color: #166534;
-  font-family: var(--font-main);
-  font-size: 14.5px;
-  font-weight: 900;
-  cursor: pointer;
-}
-
-.settings-diff-box {
-  background: #f8fafc;
-  border: 2.5px solid #cbd5e1;
-  border-radius: 16px;
-  padding: 10px 12px;
-}
-
-.diff-pill-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.diff-pill-btn {
-  padding: 9px 8px;
-  border-radius: 14px;
-  border: 2.5px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
-  font-family: var(--font-main);
-  font-size: 13.5px;
-  font-weight: 900;
-  cursor: pointer;
-  transition: transform 0.1s ease;
-}
-
-.diff-pill-btn.active {
-  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.14);
-}
-
-.diff-cur-desc {
-  margin-top: 7px;
-  font-size: 12px;
-  font-weight: 800;
-  color: #475569;
-  line-height: 1.35;
-}
-
-@media (max-width: 540px) {
-  .settings-hero-row {
-    grid-template-columns: 1fr;
-  }
-  .settings-hero-btn {
-    min-height: 54px;
-    font-size: 15.5px;
-  }
-}
-
-/* ---- Settings & Difficulty Cards ---- */
-.diff-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.diff-card {
-  border: 3px solid #cbd5e1;
-  border-radius: 16px;
-  background: #ffffff;
-  padding: 12px 11px;
-  text-align: left;
-  cursor: pointer;
-  font-family: var(--font-main);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  transition: transform 0.1s ease, border-color 0.12s ease;
-}
-
-.diff-card:hover,
-.diff-card.active {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.16);
-}
-
-.diff-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.diff-emoji {
-  font-size: 20px;
-}
-
-.diff-name {
-  font-size: 14.5px;
-  font-weight: 900;
-}
-
-.diff-badge {
-  margin-left: auto;
-  background: #1e293b;
-  color: #ffffff;
-  font-size: 10.5px;
-  font-weight: 900;
-  padding: 2px 7px;
-  border-radius: 999px;
-}
-
-.diff-desc {
-  font-size: 12px;
-  font-weight: 700;
-  color: #475569;
-  line-height: 1.4;
-}
-
 /* ---- Home Right-Side Live Decorator Drawer (Leaves Left 58% Live Room 100% Visible!) ---- */
 .ui-overlay:has(.home-decor-drawer) {
   justify-content: flex-end;
@@ -3113,7 +2936,7 @@ html, body {
   border-bottom: 2px solid #73bfc5;
 }
 .ui-title { font-size: var(--large); letter-spacing: -.03em; }
-.ui-card :is(.ui-tab,.ui-close-btn,.mini-consult-btn,.diff-pill-btn,.neighbor-btn,.decor-shop-btn,.hosp-cta-btn,.hosp-tile-name,.tile-name,.preview-name-pill,.diff-cur-desc,.hero-txt),
+.ui-card :is(.ui-tab,.ui-close-btn,.mini-consult-btn,.neighbor-btn,.decor-shop-btn,.hosp-cta-btn,.hosp-tile-name,.tile-name,.preview-name-pill),
 .home-pill-btn, .map-hud-btn, #home-mimi-bar button, .mini-pill {
   font-size: var(--read);
 }
@@ -3126,7 +2949,7 @@ html, body {
   color: var(--ink);
   box-shadow: 0 3px 0 #526f86;
 }
-.ui-tab.active:not(.legend-tab), .diff-pill-btn.active, .map-hud-btn {
+.ui-tab.active:not(.legend-tab), .map-hud-btn {
   background: linear-gradient(#098190,#056373);
   color: white;
   border-color: #164459;
@@ -3748,33 +3571,29 @@ html, body {
   .book-shelf .dock-info { display:none; }
 }
 
-/* Keep the row under residents' feet clear of both thumbs. */
+/* Anchor both thumb zones at the bottom, even in the village. */
+#touch-controls .unavailable {opacity:.29; filter:grayscale(.72);}
+#touch-controls .tbtn.active .symbol {top:54%;}
+#touch-controls .tbtn {transition:opacity .12s,transform .07s;}
+#touch-controls[data-scene="ski"] .joystick-base:not(.active) .pad-face {opacity:.48;}
 @media (min-aspect-ratio: 4/3) {
   #app[data-scene="village"] :is(.touch-left,.touch-right) {
-    bottom: max(env(safe-area-inset-bottom), calc(50dvh - min(10vw, 18dvh)));
-    padding: 5px;
+    padding:6px; bottom:max(5px,env(safe-area-inset-bottom));
   }
   #app[data-scene="village"] :is(.joystick-base,.pad-cluster) {
-    width: min(144px, 32dvh, 18vw);
-    height: min(144px, 32dvh, 18vw);
+    width:clamp(116px,34dvh,152px); height:clamp(116px,34dvh,152px);
   }
-  #app[data-scene="village"] .tbtn {
-    width: min(56px, 41%);
-    height: min(56px, 41%);
-  }
+  #app[data-scene="village"] .tbtn {width:38%;height:38%;}
 }
 @media (max-aspect-ratio: 4/3) and (min-aspect-ratio: 1/1) {
   #app[data-scene="village"] #stage-wrap {height:auto;}
   #app[data-scene="village"] :is(.touch-left,.touch-right) {
-    bottom:max(4px,env(safe-area-inset-bottom));
-    padding:4px;
+    bottom:max(4px,env(safe-area-inset-bottom));padding:4px;
   }
   #app[data-scene="village"] :is(.joystick-base,.pad-cluster) {
     width:min(152px,25dvh);height:min(152px,25dvh);
   }
-  #app[data-scene="village"] .tbtn {
-    width:min(56px,40%);height:min(56px,40%);
-  }
+  #app[data-scene="village"] .tbtn {width:min(56px,40%);height:min(56px,40%);}
 }
 
 .star-album {
@@ -3799,3 +3618,71 @@ html, body {
 @media (max-aspect-ratio: 6/5) {
   .star-album {display:flex;flex-direction:column;align-items:stretch;font-size:clamp(17px,4.7vw,26px);}
 }
+.chapter-mark {
+  display:inline-block; width:.65em; height:.92em; margin-right:.3em;
+  box-shadow:inset 0 0 0 2px #713b46; vertical-align:middle;
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);
+}
+
+/* Device options. Keep navigation and the close button visible at every height. */
+#ui-overlay:has(.options) {
+  background:#102c4cb8;
+  padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+}
+.ui-card.options {
+  --gap:clamp(7px,1.6dvh,16px);
+  --tap:clamp(44px,9.5dvh,64px);
+  width:min(100%,740px); height:min(100%,466px);
+  background:#fff8e9; color:#223e5a;
+  font:900 clamp(18px,2.5vw,24px)/1.2 var(--font-main);
+  border-radius:24px;
+}
+.options button {
+  background:white; border:2px solid #a4bac7; border-radius:15px;
+  color:inherit; font:inherit; cursor:pointer; min-height:var(--tap); touch-action:manipulation;
+  box-shadow:0 3px #b3c6cf; padding:4px 8px;
+}
+.options button:active {translate:0 2px;}
+.options header,.options nav,.opt-difficulty,.opt-switch,.opt-link,.opt-switch span,.opt-link span {display:flex;align-items:center;gap:var(--gap);}
+.options header {
+  justify-content:space-between; padding:var(--gap) 4%; background:linear-gradient(110deg,#c5f5e9,#b1e4fd);
+  border-bottom:2px solid #78bcc9; flex-shrink:0;
+}
+.options header strong {font-size:1.28em;}
+#settings-close {background:#fff8ed; color:#923c36; box-shadow:0 3px #ab514a; border-color:#ab514a; padding-inline:1em;}
+.options nav {padding:var(--gap) 4%;flex-shrink:0;}
+.options nav button,.opt-difficulty button {flex:1; white-space:nowrap;}
+.options nav button {background:#f4efdd; border-color:transparent;box-shadow:none;}
+.options nav button[aria-pressed="true"] {color:white;background:#146875;border-color:#144556;box-shadow:0 3px #144556;}
+.opt-body {flex:1; min-height:0; overflow:auto; padding:var(--gap) 4% calc(7px + var(--gap));}
+.opt-title {margin-bottom:var(--gap);font-size:1.03em;}
+.opt-difficulty button[aria-pressed="true"] {background:#ffdd70;border-color:#945029;color:#6a321d;box-shadow:0 3px #945029;}
+.opt-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:calc(var(--gap) + 4px) var(--gap);}
+.opt-difficulty + .opt-grid {margin-top:calc(6px + var(--gap));}
+.options .opt-switch,.options .opt-link {justify-content:space-between;padding-inline:5%;}
+.opt-link span:last-child {font-size:1.45em;color:#167481;}
+.opt-switch i {width:2.27em;height:1.3em;display:flex;align-items:center;border-radius:20px;background:#728497;padding:3px;flex-shrink:0;}
+.opt-switch i::before {content:"";width:1em;height:1em;background:#fff;border-radius:50%;box-shadow:0 1px 3px #20243c6b;}
+.opt-switch[aria-checked=true] i {background:#13836a;justify-content:flex-end;}
+.opt-switch[aria-checked=true] i::before {content:"✓";color:#117664;line-height:1;}
+.opt-version,.opt-note {font-size:max(.84em,16px);line-height:1.55;color:#50617c; margin-top:1em;word-break:keep-all;}
+.opt-version {text-align:center;}
+.opt-note {background:#fff;border-radius:13px;padding:12px;}
+@media (max-height:450px) and (orientation:landscape) {
+  .ui-card.options {--gap:6px;--tap:44px; height:min(100%,332px);}
+  .options header {padding-block:4px;}
+  .opt-body {padding-top:4px;}
+  .opt-title {display:none;}
+  .options .opt-switch,.options .opt-link {padding-inline:4%;}
+}
+@media (max-width:530px) {
+  .ui-card.options {font-size:clamp(17px,4.8vw,22px);height:min(100%,580px);--tap:clamp(46px,7.3dvh,58px);}
+  .opt-grid {grid-template-columns:1fr;}
+  .options nav button {padding-inline:2px;}
+}
+body[data-pad-size=large] #app #touch-controls :is(.pad-cluster,.joystick-base) {
+  width:min(46vw,49dvh,202px);
+  height:min(46vw,49dvh,202px);
+}
+body[data-pad-size=large] #touch-controls .tbtn {width:36%;height:36%;}
+body[data-pad-size=large] #touch-controls :is(.touch-left,.touch-right) {padding:5px;}

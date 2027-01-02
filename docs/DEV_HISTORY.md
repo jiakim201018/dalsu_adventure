@@ -1,6 +1,6 @@
-# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.7`)
+# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.8`)
 
-> Complete milestone log (`1563be8` → `v4.7`).
+> Complete milestone log (`1563be8` → `v4.8`).
 > Includes **design rationale** and **root causes of solved bugs** so future AI sessions never undo hard-won fixes.
 
 ---
@@ -129,3 +129,11 @@
 - Kept nameplates below residents and adjusted landscape controls. Each cleared guardian lights a permanent roof star. The story and family letter connect the stars to home. The roof and living room open an album that can pin any unlocked scene.
 - G.Trips shares the mountain jump arc with its collectibles and adds branching ramps, a companion, optional stunts and a rainbow crossing. Two flight stretches paint an aurora on each sled course. The optional whale reunion rewards one rescue wave per sea outing. These trips end with illustrated snapshots.
 - Verified both mountain stages at 20, 30, 60 and 120 Hz on all three difficulties, both sled paths, both seas, legacy and pinned memories, responsive controls and offline startup. Reviewed the settings menu and documented store-readiness gaps in the handoff.
+
+## Phase 11 — The bedtime book and mobile controls (v4.8)
+
+- Reproduced the ocean freeze when the escort speech timer crossed eight seconds. Read foundAt from the current whale family in the draw routine. Retested both seas before, across and after the threshold.
+- Redesigned the two airborne sled sections with curved launch ramps, snow blossoms and eased landings. Kept ordinary obstacle ramps and manual signs difficulty-specific.
+- Drew one open book with a sun and moon on the title and in the village. The opening, guardian gifts, living room album and family letter connect each world to its own ribbon bookmark. Old progress and pinned photos carry over.
+- Restored bottom thumb controls. The village camera allows walking beyond the outer houses while keeping names below the characters. Changed action pictograms and availability with the scene. Buffered one more hop when tapping in midair.
+- Split device preferences into play, sound/display and family sections. Separated audio gains and removed the reset shortcut from controller testing. Checked touch combinations, preference persistence and empty saves.

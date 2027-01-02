@@ -194,6 +194,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       this.jumpZ = 0;
       this.jumpVz = 0;
+      this.hopQueued = false;
       this.walkTarget = null;
       this.targetAction = null;
       this.petX = Math.max(FLOOR_MIN_X + 20, this.x - 54);
@@ -888,7 +889,7 @@ window.DalsuGame = window.DalsuGame || {};
         action: () => this.runHotspotAction(hs)
       }));
       if(this.roomId==='living') list.push({
-        id:'album', x:489, y:326, radius:74, label:'★ 별 사진첩', action:()=>G.Trips.album(this)
+        id:'album', x:489, y:326, radius:74, label:'모험책 펼치기', action:()=>G.Trips.album(this)
       });
       // Add Designer Mimi as a live interactive companion when visiting!
       if (this.mimiVisit) {
@@ -1428,7 +1429,9 @@ window.DalsuGame = window.DalsuGame || {};
       }
 
       // Cute playful hop in 2D!
-      if (G.Input.justPressed.cancel && this.jumpZ <= 0) {
+      if (G.Input.justPressed.cancel) this.hopQueued = true;
+      if (this.jumpZ <= 0 && (this.hopQueued || G.Input.held.cancel)) {
+        this.hopQueued = false;
         this.jumpVz = 390;
         G.Audio.sfx.flutter();
       }
@@ -1650,7 +1653,7 @@ window.DalsuGame = window.DalsuGame || {};
       if (!this.partyWelcome && !this.visitors.some(v=>v.play>0) && !this.decorOpen && !this.rankModalOpen && !this.expandModalRoom && !(this.mimiVisit?.bubbleTimer > 0) && !(this.reactTimer > 0)) {
         const near = this.getNearbyHotspot();
         if (near) {
-          G.Art.drawSpeechBubble(ctx, Math.max(170, Math.min(W - 170, near.x)), Math.max(130, near.y - (near.id === 'mimi_guide' ? 152 : 118)) + Math.sin(t * 6) * 4, `[★] ${near.label}`, {
+          G.Art.drawSpeechBubble(ctx, Math.max(170, Math.min(W - 170, near.x)), Math.max(130, near.y - (near.id === 'mimi_guide' ? 152 : 118)) + Math.sin(t * 6) * 4, near.label, {
             bg: '#fef08a', border: '#b45309', color: '#78350f', fontSize: 27
           });
         }

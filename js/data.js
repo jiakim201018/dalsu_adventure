@@ -3,7 +3,7 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '4.7';
+  const APP_VERSION = '4.8';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
   const DEFAULT_SLOT_NAMES = ['하롱이 1', '하롱이 2', '하롱이 3'];
@@ -595,7 +595,7 @@ window.DalsuGame = window.DalsuGame || {};
     },
     {
       index: 3, id: '2-2', world: 2, theme: 'mountain', mode: 'car', subTheme: 'sunset',
-      name: '2-2 구름 고개 스턴트 대격돌', desc: '공중에서 ★ 무지개 묘기!',
+      name: '2-2 구름 고개 스턴트 대격돌', desc: '공중에서 한 번 더 눌러 봐!',
       clearBonus: 50, length: 16200, speed: 475, difficulty: 3, swarmAt: 0.50, guaranteeBook: true, mapX: 525, mapY: 315
     },
     {
@@ -605,7 +605,7 @@ window.DalsuGame = window.DalsuGame || {};
     },
     {
       index: 5, id: '3-2', world: 3, theme: 'ice', mode: 'ski', subTheme: 'aurora',
-      name: '3-2 오로라 눈썰매 폭풍 질주', desc: '별 세 개로 고래를 불러 봐!',
+      name: '3-2 오로라 눈썰매 폭풍 질주', desc: '별 세 개로 눈꽃을 피워 봐!',
       clearBonus: 65, length: 25600, speed: 555, difficulty: 4, swarmAt: 0.50, guaranteeBook: true, mapX: 795, mapY: 295
     },
     {

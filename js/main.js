@@ -521,9 +521,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   function syncFullscreenUI() {
-    if (settingsModalOpen) {
-      openSettingsModal();
-    }
+    if (settingsModalOpen) renderSettings();
   }
 
   function openIosFullscreenModal() {
@@ -1038,6 +1036,121 @@ window.DalsuGame = window.DalsuGame || {};
 
   G.openInteractiveMapModal = openInteractiveMapModal;
 
+  // Device controls live outside the adventure slots. Changing sound on a new
+  // installation must never create a game or overwrite an existing family slot.
+  const preferenceKey='harong_controls_v1';
+  let settingsPage='play';
+  function loadPreferences() {
+    let stored;
+    try { stored=JSON.parse(localStorage.getItem(preferenceKey)); } catch {}
+    const touch=matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints>0;
+    const defaults={music:G.state.soundOn!==false, effects:G.state.soundOn!==false,
+      shake:true, vibration:true, touch, large:false};
+    for(const key in defaults) if(typeof stored?.[key]==='boolean') defaults[key]=stored[key];
+    G.prefs=defaults;
+    applyPreferences();
+  }
+  function applyPreferences() {
+    const p=G.prefs;
+    touchControlsPref=p.touch;
+    document.body.dataset.padSize=p.large?'large':'normal';
+    syncFocusModeUI();
+    G.Audio.setMix(p.music,p.effects);
+    G.state.soundOn=p.music||p.effects;
+  }
+  function setPreference(key) {
+    G.prefs[key]=!G.prefs[key];
+    if(key==='large' && G.prefs.large) G.prefs.touch=true;
+    try {localStorage.setItem(preferenceKey,JSON.stringify(G.prefs));} catch {}
+    applyPreferences();
+    if(key==='vibration' && G.prefs.vibration) G.Input.vibrate(75);
+  }
+
+  function renderSettings() {
+    const p=G.prefs, pad=G.Input.isGamepadConnected();
+    const choice=(id,key,icon,label)=>`
+      <button id="${id}" class="opt-switch" data-setting="${key}" role="switch" aria-checked="${p[key]}">
+        <span>${icon} ${label}</span><i aria-hidden="true"></i>
+      </button>`;
+    const nav=(id,label)=>`<button id="${id}" class="opt-link"><span>${label}</span><span aria-hidden="true">›</span></button>`;
+    const difficulties=[['easy','쉬움'],['normal','보통'],['hard','도전']];
+    const tabs=[['play','놀이'],['sound','소리·화면'],['family','보호자']];
+    const panel=id=>settingsPage===id?'':'hidden';
+    const fromGame=currentSceneName!=='title';
+    showOverlay(`<section class="ui-card options" role="dialog" aria-label="설정">
+      <header><strong>⚙️ 설정</strong><button id="settings-close">닫기</button></header>
+      <nav>${tabs.map(([id,label])=>`<button data-opt-page="${id}" aria-pressed="${settingsPage===id}">${label}</button>`).join('')}</nav>
+      <div class="opt-body">
+        <div class="opt-section ${panel('play')}">
+          <div class="opt-title">난이도</div>
+          <div class="opt-difficulty">${difficulties.map(([id,name])=>`<button data-diff="${id}" aria-pressed="${id===G.state.difficulty}">${id===G.state.difficulty?'✓ ':''}${name}</button>`).join('')}</div>
+          <div class="opt-grid">
+            ${choice('set-touch-btn','touch','📱','화면 버튼')}
+            ${choice('set-large-btn','large','🎮','큰 버튼')}
+            ${isAdventureScene(currentSceneName)?nav('set-village-btn','🏡 마을로'):''}
+            ${fromGame?nav('set-title-btn','🏠 첫 화면'):''}
+          </div>
+        </div>
+        <div class="opt-section ${panel('sound')}">
+          <div class="opt-grid">
+            ${choice('set-music-btn','music','🎵','배경음')}
+            ${choice('set-sound-btn','effects','🔊','효과음')}
+            ${choice('set-shake-btn','shake','💥','화면 흔들림')}
+            ${(navigator.vibrate || pad)?choice('set-rumble-btn','vibration','📳','진동'):''}
+            ${shouldShowFullscreenButton()?nav('set-fs-btn',isDomFullscreen()?'↙️ 전체화면 끄기':'⛶ 전체화면'):''}
+            ${(pad||localDevMode)?nav('set-pad-btn','🎮 게임패드'):''}
+          </div>
+        </div>
+        <div class="opt-section ${panel('family')}">
+          <div class="opt-grid">
+            ${nav('set-save-btn','💾 저장 기록 관리')}
+            ${nav('set-info-btn','🔒 저장과 개인정보')}
+          </div>
+          <div class="opt-note" id="opt-info" hidden>
+            모험 이름과 진행 기록은 이 기기에 저장돼요. 실명 대신 별명을 써 주세요.
+            저장 기록 관리에서 백업하거나 슬롯을 비울 수 있어요. 기기에서 지워도 따로 보관한 백업은 남아요.
+          </div>
+          <div class="opt-version">하롱이의 모험 v${G.Data.APP_VERSION}</div>
+        </div>
+      </div>
+    </section>`);
+    const bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn;};
+    bind('settings-close',()=>{G.Audio.sfx.uiBack();closeSettingsModal();});
+    document.querySelectorAll('[data-opt-page]').forEach(b=>b.onclick=()=>{
+      settingsPage=b.dataset.optPage;
+      G.Audio.sfx.uiMove();renderSettings();
+    });
+    document.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{
+      G.state.difficulty=b.dataset.diff;
+      if(G.state.difficulty==='easy') G.stageFailCounts={};
+      if(G.Data.hasAnySave()) G.Data.saveState(G.state,{silent:true});
+      updateHUD(); G.Audio.sfx.uiOk(); renderSettings();
+    });
+    document.querySelectorAll('[data-setting]').forEach(b=>b.onclick=()=>{
+      const key=b.dataset.setting;
+      setPreference(key);
+      b.setAttribute('aria-checked',String(p[key]));
+      if(key==='large') document.getElementById('set-touch-btn').setAttribute('aria-checked',String(p.touch));
+      G.Audio.sfx.uiOk();
+    });
+    bind('set-info-btn',()=>{
+      const el=document.getElementById('opt-info');
+      el.hidden=!el.hidden;
+      document.getElementById('set-info-btn').setAttribute('aria-expanded',String(!el.hidden));
+    });
+    bind('set-fs-btn',()=>{closeSettingsModal();toggleFullscreen();});
+    bind('set-pad-btn',openPadModal);
+    bind('set-save-btn',openSaveManager);
+    bind('set-village-btn',()=>{
+      G.Data.saveState(G.state);
+      switchScene('village',{spawnAt:'cave'});
+    });
+    bind('set-title-btn',()=>{
+      if(G.Data.hasAnySave()) G.Data.saveState(G.state,{silent:true});
+      switchScene('title');
+    });
+  }
+
   function openSettingsModal() {
     closePadModal(true);
     closePauseModal(true);
@@ -1047,145 +1160,9 @@ window.DalsuGame = window.DalsuGame || {};
     closeNameCreateModal(true);
     closeInteractiveMapModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
+    if (!settingsModalOpen) settingsPage='play';
     settingsModalOpen = true;
-    const curDiff = (G.state && G.state.difficulty) || 'normal';
-    const soundOn = G.Audio.isEnabled();
-    const touchShown = touchControlsPref;
-    const padConnected = G.Input && G.Input.isGamepadConnected && G.Input.isGamepadConnected();
-    const diffList = (G.Data && G.Data.DIFFICULTIES) ? G.Data.DIFFICULTIES : [];
-    const curDiffCfg = (G.Data && G.Data.getDifficultyConfig) ? G.Data.getDifficultyConfig(G.state) : (diffList[1] || { desc: '' });
-    const inAdv = isAdventureScene(currentSceneName);
-    const isFs = isDomFullscreen();
-    const onTitle = currentSceneName === 'title';
-    const showFsBtn = shouldShowFullscreenButton();
-    const showTitleBtn = !onTitle;
-    const heroBtnCount = (showTitleBtn ? 1 : 0) + (showFsBtn ? 1 : 0);
-
-    const html = `
-      <div class="ui-card" style="max-width:660px;">
-        <div class="ui-header">
-          <div class="ui-title">⚙️ 설정 <span class="shop-count-pill">v${(G.Data && G.Data.APP_VERSION) || '1.6'}</span></div>
-          <button class="ui-close-btn" id="settings-close" type="button">닫기</button>
-        </div>
-        <div style="padding:14px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;">
-          ${heroBtnCount > 0 ? `
-            <!-- 1. TOP PRIMARY HERO ACTIONS: 메인화면 돌아가기 + (브라우저 전용) 화면 최대화 -->
-            <div class="settings-hero-row ${heroBtnCount === 1 ? 'single-hero' : ''}">
-              ${showTitleBtn ? `
-                <button id="set-title-btn" class="settings-hero-btn hero-home" type="button">
-                  <span class="hero-ico">🏠</span>
-                  <span class="hero-txt">첫 화면</span>
-                </button>
-              ` : ''}
-              ${showFsBtn ? `
-                <button id="set-fs-btn" class="settings-hero-btn ${isFs ? 'hero-fs-on' : 'hero-fs'}" type="button">
-                  <span class="hero-ico">${isFs ? '↙️' : '⛶'}</span>
-                  <span class="hero-txt">${isFs ? '전체화면 끄기' : '전체화면'}</span>
-                </button>
-              ` : ''}
-            </div>
-          ` : ''}
-          ${inAdv ? `
-            <button id="set-village-btn" class="settings-sub-hero-btn" type="button">
-              🏡 마을로 가기
-            </button>
-          ` : ''}
-
-          <!-- 2. COMPACT DIFFICULTY ADJUSTMENT -->
-          <div class="settings-diff-box">
-            <div style="font-size:16px;font-weight:900;color:#334155;margin-bottom:7px;">🎯 난이도</div>
-            <div class="diff-pill-row">
-              ${diffList.map((d) => {
-                const active = d.id === curDiff;
-                const shortName = d.id === 'easy' ? '쉬움' : d.id === 'normal' ? '보통' : '도전';
-                return `
-                  <button class="diff-pill-btn ${active ? 'active' : ''}" data-diff="${d.id}" type="button"
-                    style="${active ? `border-color:${d.color};background:${d.bg};color:${d.color};` : ''}">
-                    ${active ? '✓ ' : ''}${d.emoji} ${shortName}
-                  </button>
-                `;
-              }).join('')}
-            </div>
-            <div class="diff-cur-desc">${curDiffCfg.emoji || ''} ${curDiffCfg.desc || ''}</div>
-          </div>
-
-          <!-- 3. SECONDARY UTILITIES -->
-          <div style="display:flex;flex-wrap:wrap;gap:7px;padding-top:8px;border-top:2px dashed #cbd5e1;">
-            <button id="set-sound-btn" class="ui-tab ${soundOn ? 'active' : ''}" type="button">
-              ${soundOn ? '🔊 소리: 켜짐' : '🔇 소리: 꺼짐'}
-            </button>
-            <button id="set-save-btn" class="ui-tab" type="button">💾 저장 기록</button>
-            <button id="set-touch-btn" class="ui-tab ${touchShown ? 'active' : ''}" type="button">
-              ${touchShown ? '📱 버튼 켜짐' : '📱 버튼 숨김'}
-            </button>
-            <button id="set-pad-btn" class="ui-tab ${padConnected ? 'active' : ''}" type="button">
-              ${padConnected ? '🎮 게임패드 연결됨' : '🎮 게임패드 설정'}
-            </button>
-          </div>
-          <div style="text-align:right;font-size:16px;font-weight:900;color:#64748b;">
-            🌟 하롱이의 모험 v${(G.Data && G.Data.APP_VERSION) || '1.6'}
-          </div>
-        </div>
-      </div>
-    `;
-    showOverlay(html);
-
-    document.getElementById('settings-close').onclick = () => { G.Audio.sfx.uiBack(); closeSettingsModal(); };
-    document.querySelectorAll('[data-diff]').forEach((btn) => {
-      btn.onclick = () => {
-        const nextId = btn.dataset.diff;
-        G.state.difficulty = nextId;
-        if (nextId === 'easy') G.stageFailCounts = {};
-        if (G.Data.hasAnySave()) G.Data.saveState(G.state, { manual: true });
-        updateHUD();
-        const cfg = G.Data.getDifficultyConfig(G.state);
-        G.Audio.sfx.buy();
-        toast(`${cfg.emoji} 난이도를 '${cfg.name}'으로 바꿨어요!`);
-        openSettingsModal();
-      };
-    });
-    document.getElementById('set-sound-btn').onclick = () => {
-      const next = !G.Audio.isEnabled();
-      G.Audio.setEnabled(next);
-      G.state.soundOn = next;
-      G.Data.saveState(G.state);
-      if (next) { G.Audio.unlock(); G.Audio.sfx.uiOk(); }
-      openSettingsModal();
-    };
-    const setFsBtn = document.getElementById('set-fs-btn');
-    if (setFsBtn) {
-      setFsBtn.onclick = () => {
-        G.Audio.sfx.uiOk();
-        closeSettingsModal(true);
-        toggleFullscreen();
-      };
-    }
-    document.getElementById('set-touch-btn').onclick = () => {
-      touchControlsPref = !touchControlsPref;
-      syncHudVisibility(currentSceneName);
-      G.Audio.sfx.uiOk();
-      openSettingsModal();
-    };
-    document.getElementById('set-pad-btn').onclick = () => { G.Audio.sfx.uiOk(); openPadModal(); };
-    document.getElementById('set-save-btn').onclick = () => { G.Audio.sfx.uiOk(); openSaveManager(); };
-    const vilBtn = document.getElementById('set-village-btn');
-    if (vilBtn) {
-      vilBtn.onclick = () => {
-        G.Audio.sfx.uiBack();
-        closeSettingsModal(true);
-        G.Data.saveState(G.state);
-        switchScene('village', { spawnAt: 'cave' });
-      };
-    }
-    const titleBtn = document.getElementById('set-title-btn');
-    if (titleBtn) {
-      titleBtn.onclick = () => {
-        G.Audio.sfx.uiBack();
-        closeSettingsModal(true);
-        if (G.Data.hasAnySave()) G.Data.saveState(G.state, { silent: true });
-        switchScene('title');
-      };
-    }
+    renderSettings();
   }
 
   function closeSettingsModal(silent = false) {
@@ -1218,6 +1195,7 @@ window.DalsuGame = window.DalsuGame || {};
       toastTimer = null;
       document.getElementById('toast-box').classList.add('hidden');
     }
+    G.state.soundOn=G.prefs.music || G.prefs.effects;
     currentSceneName = name;
     currentScene = next;
     syncHudVisibility(name);
@@ -1255,7 +1233,6 @@ window.DalsuGame = window.DalsuGame || {};
             ${inAdventure || currentSceneName === 'worldmap' || currentSceneName === 'gatekeeper' || currentSceneName === 'camping' ? '<button id="btn-go-village" class="ui-tab" type="button">🏡 마을로 돌아가기</button>' : ''}
             ${localDevMode ? '<button id="btn-dev-money" class="ui-tab" style="background:#fef3c7;border-color:#d97706;color:#92400e;" type="button">🧪 테스트 +5,000원</button><button id="btn-dev-hurt" class="ui-tab" style="background:#ffe4e6;border-color:#e11d48;color:#9f1239;" type="button">🩹 테스트 다치기(-4)</button><button id="btn-dev-cook" class="ui-tab" style="background:#fce7f3;border-color:#db2777;color:#9d174d;" type="button">🍓 요리 재료·레시피 채우기</button><button id="btn-dev-unlock" class="ui-tab" style="background:#dcfce7;border-color:#16a34a;color:#166534;" type="button">🗺️ 모든 스테이지·엔딩 해금</button><button id="btn-dev-craft" class="ui-tab" style="background:#f3e8ff;border-color:#9333ea;color:#6b21a8;" type="button">💎 보물재료·공방레시피 채우기</button><button id="btn-dev-clam" class="ui-tab" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" type="button">🐚 울보조개 수문장 바로가기</button><button id="btn-dev-camp" class="ui-tab" style="background:#fef9c3;border-color:#ca8a04;color:#854d0e;" type="button">🏕️ 캠핑 이벤트 바로보기</button>' : ''}
             ${localDevMode && inAdventure ? '<button id="btn-dev-super" class="ui-tab" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" type="button">⚡ 슈퍼 박사 변신 테스트</button>' : ''}
-            <button id="btn-reset-save" class="ui-close-btn" type="button" style="margin-left:auto;">🗑️ 처음부터 다시 시작</button>
           </div>
           <div class="pad-grid" id="pad-live-grid">
             <div class="pad-cell" data-act="up">▲ 위</div>
@@ -1269,7 +1246,6 @@ window.DalsuGame = window.DalsuGame || {};
             <div class="pad-cell" data-act="prevTab">LB 이전탭</div>
             <div class="pad-cell" data-act="nextTab">RB 다음탭</div>
           </div>
-          <div id="pad-raw-debug" style="margin-top:10px;font-size:16px;color:#64748b;"></div>
         </div>
       </div>
     `;
@@ -1277,6 +1253,7 @@ window.DalsuGame = window.DalsuGame || {};
 
     document.getElementById('pad-modal-close').onclick = () => closePadModal();
     document.getElementById('btn-rumble-test').onclick = () => {
+      if(!G.prefs.vibration) return toast('소리·화면에서 진동을 켜 주세요.');
       G.Input.vibrate(320, 0.6, 0.8);
       G.Audio.sfx.uiOk();
       toast('📳 게임패드 진동 신호를 보냈어요!');
@@ -1381,21 +1358,10 @@ window.DalsuGame = window.DalsuGame || {};
         }
       };
     }
-    document.getElementById('btn-reset-save').onclick = () => {
-      if (window.confirm('하롱이의 돈, 옷, 책 기록을 모두 초기화하고 처음부터 시작할까요?')) {
-        G.state = G.Data.resetState();
-        updateHUD();
-        closePadModal(true);
-        switchScene('title');
-        toast('✨ 처음부터 새로 시작합니다!');
-      }
-    };
-
     if (padModalTimer) clearInterval(padModalTimer);
     padModalTimer = setInterval(() => {
       if (!padModalOpen) return;
       const info = document.getElementById('pad-info-line');
-      const raw = G.Input.getRawPad();
       if (info) {
         setElIcons(info, G.Input.isGamepadConnected()
           ? `✅ 연결됨: ${G.Input.getGamepadName()}`
@@ -1405,11 +1371,6 @@ window.DalsuGame = window.DalsuGame || {};
         const act = cell.dataset.act;
         cell.classList.toggle('lit', !!G.Input.held[act]);
       });
-      const dbg = document.getElementById('pad-raw-debug');
-      if (dbg && raw.buttons && raw.buttons.length) {
-        const pressed = raw.buttons.map((v, i) => (v ? `B${i}` : null)).filter(Boolean);
-        dbg.textContent = `눌린 버튼 번호: ${pressed.length ? pressed.join(', ') : '없음'} | 스틱: [${(raw.axes || []).slice(0, 2).join(', ')}]`;
-      }
     }, 60);
   }
 
@@ -1447,12 +1408,6 @@ window.DalsuGame = window.DalsuGame || {};
     const mapBtn = document.getElementById('btn-map');
     const pauseBtn = document.getElementById('btn-pause');
     const settingsBtn = document.getElementById('btn-settings');
-    const saveBtn = document.getElementById('btn-save');
-    const soundBtn = document.getElementById('btn-sound');
-    const padBtn = document.getElementById('btn-pad-test');
-    const touchBtn = document.getElementById('btn-touch-toggle');
-    const touchEl = document.getElementById('touch-controls');
-
     bindHudTap(mapBtn, () => {
       if (mapModalOpen) closeInteractiveMapModal();
       else openInteractiveMapModal();
@@ -1468,60 +1423,11 @@ window.DalsuGame = window.DalsuGame || {};
       else openSettingsModal();
     });
 
-    bindHudTap(saveBtn, () => {
-      if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close();
-      else openSaveManager();
-    });
-
-    const syncSoundIcon = () => {
-      if (soundBtn) setElIcons(soundBtn, G.Audio.isEnabled() ? '🔊' : '🔇');
-    };
-    G.Audio.setEnabled(G.state.soundOn !== false);
-    syncSoundIcon();
-
-    if (soundBtn) {
-      soundBtn.onclick = () => {
-        const next = !G.Audio.isEnabled();
-        G.Audio.setEnabled(next);
-        G.state.soundOn = next;
-        G.Data.saveState(G.state);
-        syncSoundIcon();
-        if (next) {
-          G.Audio.unlock();
-          G.Audio.sfx.uiOk();
-        }
-        toast(next ? '🔊 소리가 켜졌어요!' : '🔇 소리가 꺼졌어요!');
-      };
-    }
-
-    if (padBtn) {
-      padBtn.onclick = () => {
-        G.Audio.unlock();
-        if (padModalOpen) closePadModal();
-        else openPadModal();
-      };
-    }
-
-    // Auto-enable touch controls preference on mobile/tablet touch devices (hidden on Title/Ending!)
-    const isTouchDevice = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0);
-    touchControlsPref = !!isTouchDevice;
-    if (touchBtn && touchEl) {
-      touchBtn.onclick = () => {
-        touchControlsPref = !touchControlsPref;
-        syncHudVisibility(currentSceneName);
-        toast(touchControlsPref ? '📱 화면 버튼 켜짐!' : '📱 화면 버튼 숨김!');
-      };
-    }
+    loadPreferences();
   }
 
   function updateGamepadStatusChip(connected, name) {
-    const chip = document.getElementById('gamepad-status');
-    const txt = document.getElementById('gamepad-status-text');
-    if (chip && txt) {
-      chip.classList.toggle('connected', connected);
-      chip.classList.toggle('disconnected', !connected);
-      setElIcons(txt, connected ? '🎮 게임패드 연결됨' : '키보드 / 터치');
-    }
+    if(settingsModalOpen) renderSettings();
     if (connected) {
       toast(`🎮 게임패드가 연결되었어요! (${name.slice(0, 22)})`);
     } else {
@@ -1573,6 +1479,9 @@ window.DalsuGame = window.DalsuGame || {};
 
     if (ctx && currentScene && typeof currentScene.draw === 'function') {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (touchControlsPref && !isFocusModeActive() && !modalBlocking) {
+        G.Book.updateControls(currentSceneName,currentScene);
+      }
       currentScene.draw(ctx);
     }
 

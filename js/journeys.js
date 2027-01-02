@@ -224,17 +224,34 @@
   const colors=['#c4a0ff','#ff9d82','#80f5e5','#6dcaff'];
   const lit=i=>G.Data.isWorldCleared(G.state,i);
   const discovered=i=>lit(i)||G.state.adventure.clearedStages.includes(i+'-1');
-  function stars(c,x,y,t,k=1) {
-    c.save(); c.translate(x,y); c.scale(k,k);
-    const {box,oval}=G.Book.pen(c);
-    box(-116,-26,232,52,23,'#733448','#522f44',4);
-    for(let i=0;i<4;i++){
-      const dx=(i-1.5)*55, on=lit(i+1);
-      oval(dx,0,22,22,on?'#fffad9':'#492f4b',colors[i],3);
-      G.Art.drawStar(c,dx,1,5,19,10,on?'#ffde41':'#8f687f',on?'#b56027':'#39253a');
-      if(on) G.Art.drawStar(c,dx+12,-13,4,8+4*Math.sin(t*4+i),3,'white');
+  // The book Mom opens at bedtime. A ribbon marks each finished chapter.
+  function storyRoof(c,t) {
+    const {path,stroke,oval}=G.Book.pen(c,ink,5);
+    path('M-164 -260 Q-67 -282 0 -242 Q69 -282 164 -260 L163 -161 Q95 -174 18 -149 Q0 -138 -18 -149 Q-95 -174 -163 -161Z','#b53558');
+    for(const side of [-1,1]) {
+      c.save(); c.scale(side,1);
+      path('M0 -237 Q64 -276 150 -267 V-175 Q75 -185 0 -156Z','#f9c57a');
+      path('M0 -243 Q53 -284 142 -275 L142 -190 Q54 -198 0 -166Z','#fff5cd','#754130',4);
+      stroke('M14 -237 Q61 -264 122 -263','#fff',6);
+      stroke('M18 -180 Q61 -201 126 -201','#e4af72',4);
+      c.restore();
     }
+    // Day and night live on opposite pages.
+    c.save(); c.translate(-74,-229);
+    for(let i=0;i<8;i++){c.rotate(Math.PI/4);stroke('M0 -24 V-30','#fc9036',5);}
+    oval(0,0,19,19,'#ffcd40','#cb6822',4);
     c.restore();
+    path('M87 -254 Q66 -218 104 -218 C79 -185 39 -227 71 -250 Q78 -254 87 -254Z','#8791ff','#504086',4);
+    oval(106,-242,5,5,'#e99a3a',null);
+    G.Art.drawHeart(c,0,-171,18+Math.cos(t*3)*1.6,'#fa456d');
+    for(let i=0;i<4;i++) {
+      if(!lit(i+1)) continue;
+      c.save(); c.translate([-112,-58,58,112][i],-190);
+      c.rotate(.06*Math.sin(t*2+i));
+      path('M-13 0 H13 V48 L0 38 L-13 48Z',colors[i],ink,3.5);
+      stroke('M-7 5 V28','#ffffffb0',3);
+      c.restore();
+    }
   }
 
   // A moving book cover set in the same street where the first page opens.
@@ -281,7 +298,7 @@
     }
   }
 
-  // A calf in the lights points ahead to the ocean chapter.
+  // The whale family belongs to the ocean chapter.
   function whale(c,x,y,k,t,happy=false) {
     c.save(); c.translate(x,y+5*Math.sin(t*4)); c.scale(k,k);
     const {path,oval,stroke}=G.Book.pen(c,ink,4);
@@ -301,9 +318,9 @@
 
   const aurora=['#81ffdb','#75e4ff','#c5a4ff','#ffb8ec'];
   function snowSky(s,x,ground) {
-    s.glideX=x; s.snowFloor=ground; s.flight=null; s.paint=[];
+    s.glideX=x; s.snowFloor=ground; s.flight=null; s.ramp=null; s.paint=[];
     s.skies=[2780,Math.round(s.goalDist*.62)].map((start,index)=>({
-      start,end:start+3600,count:0,reverse:index===1,
+      start,foot:start-450,end:start+3600,count:0,reverse:index===1,
       lights:Array.from({length:7},(_,i)=>({d:start+540+i*410,got:false}))
     }));
   }
@@ -311,8 +328,59 @@
     const p=(d-a.start)/(a.end-a.start);
     return 367+99*Math.cos(p*Math.PI*4)*(a.reverse?-1:1);
   }
+  // Both the ski surface and the runners follow this same quadratic.
+  function slope(s,a,d) {
+    const p=clamp((d-a.foot)/(a.start-a.foot),0,1);
+    return s.snowFloor-142*p*p;
+  }
+  function launchRamp(c,s,a,origin) {
+    const x=origin+a.foot;
+    if(x>1350 || x < -490) return;
+    c.save(); c.translate(x,s.snowFloor);
+    const {path,stroke,box}=G.Book.pen(c,ink,5);
+    const edge='M0 0 Q225 0 450 -142';
+    path(edge+' V14 H0Z','#408ccd');
+    stroke(edge,'#246189',26);
+    stroke(edge,'#d7ffff',18);
+    stroke(edge,'#fff',8);
+    for(let i=0;i<3;i++) {
+      const offset=210+84*i;
+      c.save(); c.translate(offset,slope(s,a,a.foot+offset)-s.snowFloor-45);
+      c.rotate(-Math.atan(284*offset/(450*450)));
+      path('M-24 -17 L1 -17 L21 0 L1 17 H-24 L-6 0Z','#ffdc4d','#663959',4);
+      c.restore();
+    }
+    box(420,-116,18,124,8,'#95dff8');
+    path('M437 -165 V-255 L378 -230 L437 -207','#ff5880');
+    stroke('M437 -154 V-254',ink,5);
+    c.restore();
+  }
+  function snowBloom(c,x,y,t) {
+    c.save(); c.translate(x,y); c.rotate(t*.8);
+    const {stroke}=G.Book.pen(c);
+    for(let i=0;i<6;i++) {
+      c.rotate(Math.PI/3);
+      for(const [color,width] of [['#417abc',10],['#e4ffff',5]])
+        stroke('M0 0 V-46 M-11 -36 L0 -24 L11 -36',color,width);
+    }
+    c.restore();
+  }
   function glide(s,dt) {
     const d=s.distance, x=s.glideX;
+    const ramp=s.skies.find(v=>d>=v.foot && d<v.start);
+    s.ramp=ramp || null;
+    if(ramp) {
+      // Carry any existing jump down to the snow without snapping onto the ramp.
+      const y=slope(s,ramp,d);
+      s.jumpBuf=0; s.sliding=false;
+      s.vy+=1780*dt;
+      s.playerY+=s.vy*dt;
+      if(s.playerY>=y) {
+        s.playerY=y; s.vy=0; s.spinTimer=0;
+        s.spawnSnowSpray(x-28,y,1,.6);
+      }
+      return true;
+    }
     const a=s.skies.find(v=>d>=v.start && d<v.end);
     if(!a) {
       if(s.flight) {
@@ -322,18 +390,26 @@
       return false;
     }
     if(!s.flight) {
-      s.flight=a; s.spinTimer=0; s.jumpBuf=0; s.sliding=false; s.vy=0;
+      s.flight=a; s.spinTimer=0; s.jumpBuf=0; s.sliding=false;
+      s.vy=-340;
+      s.spawnBurst(x-40,s.playerY,'#d2fcff',15);
       G.Audio.sfx.flutter();
     }
     const held=G.Input.held;
     const target=skyHeight(a,d);
     const climb=held.confirm||held.up;
     const dive=held.cancel||held.down;
-    const speed=climb?-340:dive?400:G.state.difficulty==='easy'?clamp((target-s.playerY)*9,-310,310):220;
+    const speed=d-a.start<150?-340:climb?-340:dive?400:G.state.difficulty==='easy'?clamp((target-s.playerY)*9,-310,310):220;
     s.vy+=(speed-s.vy)*Math.min(1,dt*10);
-    s.playerY=clamp(s.playerY+s.vy*dt,216,Math.max(505,s.snowFloor-(d-a.start)*.45));
-    if(a.end-d<420) {
-      s.playerY+=(s.snowFloor-s.playerY)*Math.min(1,dt*850/(a.end-d));
+    const remaining=a.end-d;
+    if(remaining>=420) {
+      s.playerY=clamp(s.playerY+s.vy*dt,216,505);
+      a.landingFrom=s.playerY;
+    } else {
+      const p=1-remaining/420;
+      const start=a.landingFrom ?? s.playerY;
+      s.playerY=start+(s.snowFloor-start)*p*p*(3-2*p);
+      s.vy=900*p*(1-p);
     }
     s.paint.push([d,s.playerY]);
     while(d-s.paint[0][0]>400) s.paint.shift();
@@ -345,7 +421,7 @@
       s.coinsEarned+=big?10:2;
       s.spawnBurst(x+30,s.playerY-40,'#fff488',big?16:6);
       if(big) {
-        G.Audio.sfx.craftDone(); s.addPop(x+70,s.playerY+75,'고래야! +10원','#fff597');
+        G.Audio.sfx.craftDone(); s.addPop(x+70,s.playerY+75,'눈꽃 활짝! +10원','#fff597');
       } else G.Audio.sfx.starCandy();
     }
     return true;
@@ -353,9 +429,10 @@
   function drawFlight(c,s,t) {
     const origin=s.glideX-s.distance;
     for(const a of s.skies) {
+      launchRamp(c,s,a,origin);
       if(origin+a.start>1350||origin+a.end<0) continue;
       const points=[];
-      for(let d=Math.max(a.start,s.distance-340);d<Math.min(a.end,s.distance+1140);d+=22)
+      for(let d=Math.max(a.start+230,s.distance-340);d<Math.min(a.end,s.distance+1140);d+=22)
         points.push([origin+d,skyHeight(a,d)-42]);
       c.save();
       c.globalAlpha=.74;
@@ -370,8 +447,8 @@
       }
       if(s.flight===a) {
         ribbon(c,s.paint.map(([d,y])=>[origin+d-24,y-14]),aurora,8);
-        if(a.count>=3) whale(c,445,209,.86,t,true);
-        if(a.end-s.distance>540) G.Art.drawSpeechBubble(c,715,185,'★ 꾹 올라가요 · 떼면 내려요',{fontSize:32,bg:'#fffbea',border:ink,color:ink});
+        if(a.count>=3) snowBloom(c,421,159,t);
+        if(a.end-s.distance>540) G.Art.drawSpeechBubble(c,715,185,'꾹 누르면 위로!',{fontSize:32,bg:'#fffbea',border:ink,color:ink});
       }
     }
   }
@@ -402,7 +479,7 @@
     baby.y+=((follow?s.py+60:mom.y+34)-baby.y)*Math.min(1,dt*6);
   }
   function drawSea(c,s,t) {
-    const {phase,baby,mom}=s.whales, {oval,path}=G.Book.pen(c);
+    const {phase,baby,mom,foundAt}=s.whales, {oval,path}=G.Book.pen(c);
     if(phase<2) {
       const goal=phase?mom:baby;
       const dx=goal.x-s.px,dy=goal.y-s.py,dist=Math.hypot(dx,dy);
@@ -421,7 +498,7 @@
     if(phase) whale(c,mom.x,mom.y,1.16,t,phase===2);
     if(phase===2) G.Art.drawHeart(c,mom.x+79,mom.y-70+Math.sin(t*4)*12,26,'#ff679a');
     else if(baby.x>s.camX && baby.x<s.camX+1280 && baby.y>s.camY+168 &&
-        (s.elapsed<8 || (phase===1 && s.elapsed-w.foundAt<3))) {
+        (s.elapsed<8 || (phase===1 && s.elapsed-foundAt<3))) {
       G.Art.drawSpeechBubble(c,baby.x,baby.y-91,phase?'엄마한테 가자!':'도와줘!',{viewLeft:s.camX,fontSize:32,bg:'white',border:ink,color:ink});
     }
   }
@@ -430,7 +507,7 @@
   function caption(i,m) {
     return ['어두워도 한 발 더!',
       m.stunt?'토리와 무지개 묘기!':'토리와 달렸어!',
-      m.aurora?'별빛 고래를 그렸어!':'눈꽃 위를 날았어!',
+      m.aurora?'하늘에 눈꽃이 활짝!':'눈꽃 위를 날았어!',
       m.reunion?'아기 고래가 엄마 품에!':'큰 파도를 넘었어!'][i-1];
   }
   function photo(c,i,m) {
@@ -449,7 +526,7 @@
       wing(c,328,182,1.3,t);
     } else if(i===3) {
       ribbon(c,[[0,176],[172,148],[401,67],[640,73]],aurora,13);
-      if(m.aurora) whale(c,463,152,1.18,t,true);
+      if(m.aurora) snowBloom(c,452,147,t);
       c.translate(m.aurora?238:322,236); c.scale(1.83,1.83);
       G.Art.drawDalsu(c,0,-9,{time:t,noShadow:true,expression:'cheer'});
       G.Scenes.ski.drawSnowSled(c,t);
@@ -497,7 +574,8 @@
       G.Art.drawDalsu(c,0,22,{scale:.68,time:t,noShadow:true});
       for(const x of [-46,46]) G.Art.drawStar(c,x,-10,4,16,7,'#ffde62','#c68646');
     }
-    stars(c,0,44,t,.71);
+    box(-42,26,84,35,14,'#ce444f','#702d45',3);
+    c.save(); c.scale(.19,.19); c.translate(0,452); storyRoof(c,t); c.restore();
     G.Art.drawStar(c,82,-47,4,16+Math.sin(t*4)*4,6,'#fff197','#aa5522');
     c.restore();
   }
@@ -510,22 +588,22 @@
     const ready=discovered(i), m=G.state.memories;
     const count=chapters.filter((_,j)=>lit(j+1)).length;
     const next=G.state.adventure.highestUnlocked;
-    const intro=count===4?'지아야, 내일도 함께 놀자!':'집에 별을 켜자! '+count+' / 4';
-    const goal=i*2-2>next?'먼저 '+chapters[Math.floor(next/2)]+'으로 가자!':'수문장을 만나 별을 켜자!';
+    const intro=count===4?'지아야, 내일도 함께 놀자!':'하롱이의 모험책  '+count+' / 4';
+    const goal=i*2-2>next?'먼저 '+chapters[Math.floor(next/2)]+'으로 가자!':'수문장이 책갈피를 준대!';
     G.UI.showOverlay(`<section class="star-album">
       <header><strong>${intro}</strong><button id="album-close">닫기</button></header>
       <canvas width="640" height="300" id="album-photo" aria-label="${chapters[i-1]} 사진"></canvas>
-      <div class="album-choices">${chapters.map((chapter,j)=>`<button data-page="${j+1}" aria-pressed="${j+1===i}">${lit(j+1)?'★ ':''}${chapter}</button>`).join('')}</div>
+      <div class="album-choices">${chapters.map((chapter,j)=>`<button data-page="${j+1}" aria-pressed="${j+1===i}">${lit(j+1)?'<i class="chapter-mark" style="background:'+colors[j]+'"></i>':''}${chapter}</button>`).join('')}</div>
       <div class="album-caption">${ready?caption(i,m):goal}</div>
       <div class="album-actions">${ready?'<button id="album-pin">집에 걸기</button>':''}
-        <button id="album-go">${ready&&!lit(i)?'별 켜러 가기':'모험 가기'}</button></div>
+        <button id="album-go">${ready&&!lit(i)?'책갈피 받기':'모험 가기'}</button></div>
     </section>`);
     const c=document.getElementById('album-photo').getContext('2d');
     if(ready) photo(c,i,m);
     else {
       G.Art.drawScenery(c,G.Data.STAGES[(i-1)*2].theme,0,0,640,300);
       G.WorldArt.drawTreasureChest(c,320,247,0,0,1.52);
-      G.Art.drawStar(c,320,80,5,57,30,'#fff1a4',ink);
+      c.save(); c.translate(320,166); c.scale(.43,.43); storyRoof(c,0); c.restore();
     }
     document.querySelectorAll('.album-choices button').forEach(b=>b.onclick=()=>album(home,+b.dataset.page));
     document.getElementById('album-close').onclick=()=>{
@@ -539,5 +617,5 @@
     document.getElementById('album-go').onclick=()=>G.switchScene('worldmap',{focusIndex:Math.min(next,i*2-(ready?1:2))});
   }
 
-  G.Trips={ frame,album,finish,snapshot,snowSky,glide,drawFlight,wing,rescue,sail,drawSea,stars,cover,prepareRoad,launch,updateRoad,drawRoad,drive };
+  G.Trips={ frame,album,finish,snapshot,snowSky,glide,drawFlight,wing,rescue,sail,drawSea,storyRoof,cover,prepareRoad,launch,updateRoad,drawRoad,drive };
 })(window.DalsuGame);

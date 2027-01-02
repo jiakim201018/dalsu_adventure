@@ -21,6 +21,28 @@
 
   // Some mobile readers recolor CSS backgrounds and SVG fills independently.
   // Paint both pad states once. Input still owns the same DOM boxes and classes.
+  const glyphs = {
+    jump:['점프','M0 -17 L16 -1 H7 V10 H-7 V-1 H-16Z M-9 14 H9 V17 H-9Z'],
+    down:['숙이기','M-6 -14 H6 V-3 H15 L0 11 L-15 -3 H-6Z M-14 14 H14 V17 H-14Z'],
+    dive:['내려가기','M-7 -14 H7 V-3 H16 L0 14 L-16 -3 H-7Z'],
+    wing:['날개 펴기','M-1 12 Q-18 10 -17 -13 L-1 -5 Q2 -10 17 -13 Q17 11 -1 12Z'],
+    trick:['공중 묘기','M1 -16 L15 -11 L7 2 L5 -5 A8 8 0 1 0 7 6 L14 6 A15 15 0 1 1 2 -14Z'],
+    heal:['회복','M-6 -16 H6 V-6 H16 V6 H6 V16 H-6 V6 H-16 V-6 H-6Z'],
+    shoot:['공격','M-15 -10 H9 V-7 H17 V0 H8 L4 5 H-4 L-6 14 H-16 L-12 0 H-15Z'],
+    house:['우리 집','M-17 -1 L0 -16 L17 -1 H13 V13 H4 V3 H-4 V13 H-13 V-1Z'],
+    pose:['인사하기','M-15 0 Q-18 -5 -13 -5 L-8 0 L-11 -10 Q-12 -15 -7 -13 L-4 -5 L-5 -14 Q-4 -19 0 -15 L2 -5 L3 -13 Q6 -17 8 -12 V-3 L11 -9 Q16 -13 15 -6 L12 8 Q5 21 -6 12Z'],
+    chat:['대화','M-16 -6 Q-16 -13 -8 -13 H8 Q16 -13 16 -5 V3 Q16 10 7 10 H-2 L-11 16 V9 Q-16 8 -16 3Z'],
+    enter:['들어가기','M-5 -16 H15 V16 H-5 V11 H9 V-11 H-5Z M-17 -3 H-7 V-9 L4 0 L-7 9 V3 H-17Z'],
+    decor:['꾸미기','M-16 -11 H-11 V-15 H10 V-11 H15 V0 H3 V4 H-3 V-5 H10 V-7 H-11 V-9 H-16Z M-5 2 H5 V16 H-5Z'],
+    mimi:['미미 부르기','M-9 -8 Q-18 -15 -18 2 Q-18 13 -12 7 Q-11 14 0 14 Q11 14 12 7 Q18 13 18 2 Q18 -15 9 -8 Q0 -15 -9 -8Z'],
+    use:['살펴보기','M-15 0 L-10 -5 L-4 2 L11 -13 L17 -7 L-4 14Z'],
+    none:['사용 안 함','M-10 -3 H10 V3 H-10Z']
+  };
+
+  // Only repaint a button when its meaning changes. Never replace an input target.
+  let syncControls = ()=>{};
+  function updateControls(name,s) { syncControls(name,s); }
+
   function drawControls() {
     const controls = document.getElementById('touch-controls');
     const stick = controls.querySelector('.joystick-base');
@@ -78,21 +100,84 @@
           oval(0,0,28,28,'#fff4da',ink,3.3);
           oval(0,0,23.4,23.4,color,null);
           path('M-22 8 Q0 30 22 8 C15 29 -15 29 -22 8Z','#38234044',null);
-          c.shadowColor = '#38234088';
-          c.shadowOffsetY = 5;
-          if (action === 'cancel') {
-            stroke('M7 7 C14 7 14 -2 7 -2 H-10 M-5 -7 L-11 -2 L-5 4', '#fff', 3.6);
-          } else {
-            const mark = {
-              special:'M0 11 C-23 -3 -9 -17 0 -8 C9 -17 23 -3 0 11Z',
-              action:'M0 -13 L4 -4 L13 0 L4 4 L0 13 L-4 4 L-13 0 L-4 -4Z',
-              confirm:'M0 -12 L4 -4 L13 -3 L6 3 L8 12 L0 8 L-8 12 L-6 3 L-13 -3 L-4 -4Z'
-            };
-            path(mark[action], '#fff', '#26314788', 1.4);
-          }
         });
       }
     }
+    const buttons=Array.from(cluster.querySelectorAll('.tbtn'));
+    function setButton(btn,kind,enabled) {
+      const active=!!enabled && kind!=='none';
+      const key=kind+(active?'1':'0');
+      if(btn.dataset.state===key) return;
+      btn.dataset.state=key;
+      btn.dataset.glyph=kind;
+      btn.setAttribute('aria-label',glyphs[kind][0]);
+      btn.setAttribute('aria-disabled',String(!active));
+      btn.classList.toggle('unavailable',!active);
+      for (const cv of btn.querySelectorAll('.symbol')) cv.remove();
+      sprite(btn,'symbol',60,({path,oval,stroke})=>{
+        path(glyphs[kind][1],'#fffcf0','#253657',2.2);
+        if(kind==='chat') for(const x of [-9,0,9]) oval(x,-1,2.4,2.4,ink,null);
+        if(kind==='mimi'){
+          oval(-2,-10,12,5,'#ff4b6e',ink,1.7,-.22);
+          for(const x of [-5,5]) oval(x,2,2,2.8,ink,null);
+          stroke('M-2 7 q2 3 4 0',ink,1.5);
+        }
+        if(kind==='decor') path('M-12 -16 H8 V-7 H-12Z','#ffca54',ink,2);
+      });
+    }
+    syncControls=(name,s)=>{
+      const state=G.state;
+      const social=name==='village'||name==='home';
+      if(controls.dataset.scene!==name) {
+        controls.dataset.scene=name;
+        // The green bottom button always jumps, regardless of keyboard bindings.
+        for(const b of buttons) {
+          const a=b.dataset.action;
+          b.dataset.input=social && a==='confirm'?'cancel':social && a==='cancel'?'confirm':a;
+        }
+        for(const el of stick.querySelectorAll('.joy-arrow')) {
+          const horizontal=['left','right'].includes(el.dataset.dir);
+          const used=horizontal?!['ride','ski'].includes(name):!['village','cave'].includes(name);
+          el.classList.toggle('unavailable',!used);
+        }
+      }
+      let action='shoot',special='heal',confirm='jump',cancel='none';
+      let canUse=true, canHop=true, canAct=true, canSpecial=true;
+      if(name==='village') {
+        action='pose'; special='house'; cancel='jump';
+        const friend=s.getNearbyNeighbor(), place=s.getNearbyLandmark();
+        confirm=friend && (!place || Math.abs(friend.x-s.x)<=Math.abs(place.x-s.x))?'chat':'enter';
+        canUse=!!(friend||place);
+      } else if(name==='home') {
+        action='mimi'; special='decor'; cancel='jump';
+        const near=s.getNearbyHotspot();
+        confirm=near?.id?.startsWith('visitor_')?'chat':'use';
+        canUse=!!near || (state.pet && state.pet!=='none' && Math.hypot(s.x-s.petX,s.y-s.petY)<92);
+      } else {
+        canSpecial=state.medkits>0 && state.energy<state.maxEnergy;
+        canAct=state.starAmmo>0 || state.arrows>0;
+        if(name==='boat') confirm='none';
+        if(name==='cave') {
+          cancel='wing'; canHop=!s.player.onGround && s.player.canDoubleJump;
+        }
+        if(name==='ski') {
+          cancel=s.flight?'dive':'down';
+          canHop=canUse=!s.ramp && (!s.flight || s.flight.end-s.distance>420);
+        }
+        if(name==='ride' && s.road?.flight) {
+          confirm='trick'; canUse=!s.road.flight.trick && s.road.flight.p<.94;
+        }
+      }
+      const blocked=s.finished || s.seatbeltCutin || s.cutin || s.ambulanceRescue || s.krakenDying;
+      for(const btn of buttons) {
+        switch(btn.dataset.input) {
+          case 'confirm':setButton(btn,confirm,canUse&&!blocked);break;
+          case 'cancel':setButton(btn,cancel,canHop&&!blocked);break;
+          case 'special':setButton(btn,special,canSpecial&&!blocked);break;
+          case 'action':setButton(btn,action,canAct&&!blocked);break;
+        }
+      }
+    };
     sprite(stick, 'pad-face', 66, pen => {
       const {oval, path} = pen;
       oval(0,0,23,21,'#fffdf3',ink,3);
@@ -175,14 +260,8 @@
     box(-152,-13,304,20,10,'#fff3cc');
     box(-137,-183,274,43,14,'#73305326',null);
     if (home) {
-      box(66,-263,42,72,7,'#cf5753');
-      box(60,-272,54,20,7,'#ffe1a2');
-      path('M-159 -178 Q-165 -195 -142 -208 L-24 -279 Q0 -291 24 -279 L148 -206 Q179 -184 152 -164 L-149 -164Z',roof);
-      stroke('M-145 -187 L-8 -264 Q0 -269 10 -264 L144 -187',snow?'white':'#ffcac0',10);
-      G.Trips.stars(c,0,-189,t);
-      if(G.Data.isWorldCleared(G.state,4)) {
-        G.Art.drawHeart(c,87,-291+6*Math.sin(t*3),18,'#ff567a');
-      }
+      G.Trips.storyRoof(c,t);
+      if(snow) stroke('M-135 -276 Q-76 -281 -33 -263 M31 -263 Q75 -281 132 -276','#fff',9);
     } else {
       box(-148,-250,296,98,35,roof);
       stroke('M-127 -220 Q-126 -239 -104 -239 H105',snow?'white':'#ffffff90',10);
@@ -728,5 +807,5 @@
   }
 
 
-  G.Book = { drawControls, dream, playdate, costume, ward, exchange, houses, facade, valley, weather, precipitation, outfit, pen, mimi };
+  G.Book = { drawControls, updateControls, dream, playdate, costume, ward, exchange, houses, facade, valley, weather, precipitation, outfit, pen, mimi };
 })(window.DalsuGame);

@@ -126,7 +126,7 @@ window.DalsuGame = window.DalsuGame || {};
         const label = !ready ? '선물 받는 중…' : this.isFinalLoopClear ? '💎 보물섬으로' : '🎁 보상 뽑기';
         G.UI.showOverlay(`
           <section class="quiz-panel quiz-success" role="status">
-            ${gift ? `<div>${heading} · 집에 별 ${[1,2,3,4].filter(i=>G.Data.isWorldCleared(G.state,i)).length}개! <b>+${this.totalRewardCoins}원</b></div>
+            ${gift ? `<div>${heading} · 책갈피 ${[1,2,3,4].filter(i=>G.Data.isWorldCleared(G.state,i)).length}개! <b>+${this.totalRewardCoins}원</b></div>
               <button class="story-btn" id="quiz-reward" ${ready ? '' : 'disabled'}>${label}</button>`
               : '✨ 정답! 한 문제 남았어!'}
           </section>`);

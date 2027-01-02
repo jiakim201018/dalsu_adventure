@@ -211,7 +211,7 @@ window.DalsuGame = window.DalsuGame || {};
       const isAurora = this.stage && this.stage.id === '3-2';
       while (this.patternCursor < this.distance + W + 1100 && this.patternCursor < this.goalDist - 950) {
         const wx = this.patternCursor;
-        const sky=this.skies.find(a=>wx>a.start-840 && wx<a.end+620);
+        const sky=this.skies.find(a=>wx>a.foot-890 && wx<a.end+620);
         if(sky) {
           this.patternCursor=sky.end+620;
           continue;
@@ -971,7 +971,7 @@ window.DalsuGame = window.DalsuGame || {};
       const t = this.time;
       const isAurora = this.stage && this.stage.id === '3-2';
       ctx.save();
-      if (this.shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 7);
+      if (G.prefs.shake && this.shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 7);
 
       // Subtle exhilarating downhill slope tilt (+3°) so the player feels like racing DOWN a snow mountain!
       ctx.translate(W * 0.5, H * 0.52);
@@ -1186,7 +1186,8 @@ window.DalsuGame = window.DalsuGame || {};
       if (!(this.invuln > 0 && this.superTimer <= 0 && Math.floor(t * 18) % 2 === 0)) {
         const isSuper = this.superTimer > 0;
         const expr = this.finished ? 'cheer' : isSuper ? 'aha' : this.hurtTimer > 0 ? 'hurt' : 'excited';
-        const airPitch = this.playerY < RUNNER_GROUND_Y - 3
+        const airPitch = this.ramp ? -Math.atan(284*(this.distance-this.ramp.foot)/(450*450))
+          : this.playerY < RUNNER_GROUND_Y - 3
           ? Math.max(-0.34, Math.min(0.24, this.vy * 0.00045))
           : Math.sin(t * 24) * 0.018;
         const tuck = this.tuckBlend || (this.sliding ? 1 : 0);
@@ -2637,7 +2638,7 @@ window.DalsuGame = window.DalsuGame || {};
       const t = this.time;
       const isSunset = this.stage && this.stage.id === '4-2';
       ctx.save();
-      if (this.shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 7);
+      if (G.prefs.shake && this.shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 7);
 
       // Deep sparkling ocean floor gradient
       const bg = ctx.createLinearGradient(0, 0, 0, H);

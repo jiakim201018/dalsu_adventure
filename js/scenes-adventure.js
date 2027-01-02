@@ -1413,8 +1413,8 @@ window.DalsuGame = window.DalsuGame || {};
       }
 
       ctx.save();
-      const shX = this.shakeTimer > 0 ? (Math.random() - 0.5) * 10 : 0;
-      const shY = this.shakeTimer > 0 ? (Math.random() - 0.5) * 8 : 0;
+      const shX = G.prefs.shake && this.shakeTimer > 0 ? (Math.random() - 0.5) * 10 : 0;
+      const shY = G.prefs.shake && this.shakeTimer > 0 ? (Math.random() - 0.5) * 8 : 0;
       ctx.translate(-this.camX + shX, shY);
 
       // Platforms
@@ -2808,7 +2808,7 @@ window.DalsuGame = window.DalsuGame || {};
       const t = this.time;
       const mode = this.stage ? this.stage.mode : 'ski';
       ctx.save();
-      if (this.shakeTimer > 0) {
+      if (G.prefs.shake && this.shakeTimer > 0) {
         ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 7);
       }
       this.drawThemeBackground(ctx, t);
@@ -3029,7 +3029,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       if(this.finished) G.Trips.snapshot(ctx,this);
       if(mode==='car' && this.road.flight && !this.road.flight.trick) {
-        G.Art.drawSpeechBubble(ctx,644,206,'★ 무지개 묘기!',{fontSize:36,bg:'#fff9db',border:'#6e3941',color:'#542539'});
+        G.Art.drawSpeechBubble(ctx,644,206,'무지개 묘기!',{fontSize:36,bg:'#fff9db',border:'#6e3941',color:'#542539'});
       }
       if (this.seatbeltCutin) {
         G.WorldArt.drawSeatbeltCutin(ctx, this.seatbeltCutin.timer / this.seatbeltCutin.duration, G.state);
@@ -3522,7 +3522,7 @@ window.DalsuGame = window.DalsuGame || {};
       }
 
       // ---- 2. DELUXE 3D GIANT CAPSULE MACHINE (Photo #2 Upgraded!) ----
-      const shakeAmt = this.phase === 'spinning' ? 10 + this.phaseTimer * 5 : 0;
+      const shakeAmt = G.prefs.shake && this.phase === 'spinning' ? 10 + this.phaseTimer * 5 : 0;
       const shakeX = shakeAmt ? (Math.random() - 0.5) * shakeAmt : 0;
       const shakeY = shakeAmt ? (Math.random() - 0.5) * shakeAmt * 0.7 : 0;
 

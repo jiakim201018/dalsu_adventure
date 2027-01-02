@@ -212,6 +212,8 @@ window.DalsuGame = window.DalsuGame || {};
       this.time = 0;
       this.y = 590;
       this.vy = 0;
+      this.hopQueued = false;
+      this.padBounds = null;
       this.walkTarget = null;
       this.targetAction = null;
       this.chatNeighbor = null;
@@ -239,7 +241,7 @@ window.DalsuGame = window.DalsuGame || {};
       else if (opts.spawnAt === 'hospital') this.x = 1790;
       this.petX = Math.max(70, this.x - 68);
       this.petFacing = this.facing;
-      this.camX = Math.max(0, Math.min(VILLAGE_W - W, this.x - W / 2));
+      this.camX = this.cameraTarget();
       G.UI.hideOverlay();
       G.Audio.playBgm('village');
       G.UI.setHints([
@@ -265,7 +267,7 @@ window.DalsuGame = window.DalsuGame || {};
         ['지아','엄마, 아직 자기 싫어!'],
         ['지아','하루가 더 길면 좋겠어.'],
         ['엄마','하롱이 책, 한 장 더 읽어 줄게.'],
-        ['엄마','하롱이가 집에 별 네 개를 켰대.'],
+        ['엄마','책을 펼치니 하롱이 집이 나왔어!'],
         ['지아','내가 왜 하롱이가 됐지?'],
         ['하롱이','모험 동굴로 가서 보물을 찾자!']
       ];
@@ -317,7 +319,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.chatText = {sun:'같이 공놀이할까?',rain:'물웅덩이에 폴짝!',snow:'눈싸움할까?',breeze:'꽃바람 따라 춤추자!'}[this.weather];
       const adv=G.state.adventure;
       if(!adv.endingSeen) {
-        const trail=['모험 동굴에 별이 떨어졌어!', '수문장을 만나 집에 별을 켜자!', '산길에 자동차가 기다려!', '구름 너머로 달려 봐!',
+        const trail=['모험 동굴에서 첫 장을 열어 봐!', '수문장이 책갈피를 준대!', '산길에 자동차가 기다려!', '구름 너머로 달려 봐!',
           '눈꽃 썰매를 타 보자!', '눈길 끝에 바다가 보여!', '고래가 엄마를 찾고 있어!', '문어 뒤에 보물이 있어!'];
         this.chatText=trail[adv.highestUnlocked] || this.chatText;
       }
@@ -404,6 +406,13 @@ window.DalsuGame = window.DalsuGame || {};
           this.runNeighborAction(this.chatSel);
         };
       });
+    },
+    cameraTarget() {
+      // Let the street scroll past the last house so the player and their
+      // neighbors remain reachable in the space between bottom thumb zones.
+      const margin=G.UI.usesTouchPad() && innerWidth>innerHeight*4/3 ? 444 : 0;
+      const center=this.x<W/2 ? Math.min(0,this.x-610) : Math.max(0,this.x-W/2);
+      return Math.max(-margin, Math.min(VILLAGE_W-W+margin,center));
     },
     getNearbyLandmark() {
       let best = null;
@@ -534,7 +543,7 @@ window.DalsuGame = window.DalsuGame || {};
       }
 
       this.x = Math.max(85, Math.min(VILLAGE_W - 85, this.x));
-      const targetCam = Math.max(0, Math.min(VILLAGE_W - W, this.x - W / 2));
+      const targetCam = this.cameraTarget();
       this.camX += (targetCam - this.camX) * Math.min(1, dt * 8);
 
       // Adopted Pet Companion happily trots behind Harong in the Village!
@@ -547,8 +556,10 @@ window.DalsuGame = window.DalsuGame || {};
         this.petFacing = this.facing;
       }
 
-      // Cute hop on Circle button
-      if (G.Input.justPressed.cancel && this.y >= 590) {
+      // One tap in the air queues exactly one hop. Holding repeats while walking.
+      if (G.Input.justPressed.cancel) this.hopQueued = true;
+      if (this.y >= 590 && (this.hopQueued || G.Input.held.cancel)) {
+        this.hopQueued = false;
         this.vy = -440;
         G.Audio.sfx.flutter();
       }
@@ -590,7 +601,7 @@ window.DalsuGame = window.DalsuGame || {};
       if (this.chatNeighbor) return;
 
       const worldX = cx + this.camX;
-      if (Math.abs(worldX-620)<124 && Math.abs(cy-351)<36) {
+      if (Math.abs(worldX-620)<160 && Math.abs(cy-324)<59) {
         G.switchScene('home',{roomId:'living',album:true});
         return;
       }
@@ -609,7 +620,7 @@ window.DalsuGame = window.DalsuGame || {};
       }
       // Tap directly on any Village Neighbor to walk over and chat!
       for (const n of this.neighbors) {
-        if (Math.abs(worldX - n.x) < 52 && cy > 470 && cy < 660) {
+        if (Math.abs(worldX - n.x) < 55 && cy > 470 && cy < 660) {
           if (Math.abs(this.x - n.x) < 95) {
             this.openNeighborChat(n);
           } else {
@@ -740,7 +751,7 @@ window.DalsuGame = window.DalsuGame || {};
     draw(ctx) {
       const t = this.time;
       if(this.opening) return G.Book.dream(ctx,this.opening.page,this.opening.age,t);
-      G.Book.valley(ctx, this.camX);
+      G.Book.valley(ctx, Math.max(0,Math.min(this.camX,VILLAGE_W-W)));
       G.Book.weather(ctx, this.weather, t, this.camX);
 
       // ---- SCROLLING VILLAGE WORLD ----
@@ -752,12 +763,12 @@ window.DalsuGame = window.DalsuGame || {};
       lawn.addColorStop(.6, '#80cc55');
       lawn.addColorStop(1, '#258875');
       ctx.fillStyle = lawn;
-      ctx.fillRect(0,520,VILLAGE_W,200);
+      ctx.fillRect(-460,520,VILLAGE_W+920,200);
       ctx.fillStyle = '#cc863f';
-      ctx.fillRect(0,557,VILLAGE_W,104);
+      ctx.fillRect(-460,557,VILLAGE_W+920,104);
       for (let row = 0; row < 3; row++) {
-        for (let i = -1; i < 28; i++) {
-          ctx.fillStyle = ['#ffe2a0','#ffe9ae','#ffda94','#ffd491'][(i * 7 + row + 8) % 4];
+        for (let i = -7; i < 34; i++) {
+          ctx.fillStyle = ['#ffe2a0','#ffe9ae','#ffda94','#ffd491'][(i * 7 + row + 52) % 4];
           G.Art.drawRoundedRect(ctx, i * 78 + row % 2 * 39, 559 + row * 33, 77, 32, 9);
           ctx.fill();
         }
@@ -853,10 +864,29 @@ window.DalsuGame = window.DalsuGame || {};
         const y=327+Math.sin(4*t)*7;
         G.Art.drawStar(ctx,1040,y,5,34,17,'#ffe94f','#7b3c24');
       }
+      // Recalculate the visible street after resizing, changing button size or closing a menu.
+      const usingPad=G.UI.usesTouchPad() && document.getElementById('ui-overlay').classList.contains('hidden');
+      const layoutKey=[innerWidth,innerHeight,usingPad,document.body.dataset.padSize].join('/');
+      if(this.padBounds?.key!==layoutKey) {
+        const view=ctx.canvas.getBoundingClientRect();
+        const left=document.querySelector('.joystick-base').getBoundingClientRect();
+        const right=document.querySelector('.pad-cluster').getBoundingClientRect();
+        const overlap=usingPad && view.width && left.width && left.top<view.top+view.height*.92;
+        this.padBounds={key:layoutKey,
+          min:overlap?(left.right-view.left+6)*W/view.width:0,
+          max:overlap?(right.left-view.left-6)*W/view.width:W};
+      }
       // Draw Strolling Friendly Village Neighbors!
       const nearNb = this.getNearbyNeighbor();
       if (G.Neighbors) {
         for (const n of this.neighbors) {
+          const sx=n.x-this.camX;
+          const {min,max}=this.padBounds;
+          const clearance=Math.min(sx-min,max-sx);
+          // Fade both the actor and the name into the edge together.
+          if(clearance<44) continue;
+          ctx.save();
+          ctx.globalAlpha=Math.min(1,(clearance-44)/31);
           G.Neighbors.drawNeighbor(ctx, n.nb.id, n.x, n.y, {
             time: t, scale: 1.08, facing: n.facing, walking: n.walking,
             happy: n.happyTimer > 0 || this.chatNeighbor === n
@@ -867,7 +897,6 @@ window.DalsuGame = window.DalsuGame || {};
           const labelY = n.y + 9;
           const half = narrow ? 63 : 51;
           const height = narrow ? 56 : 44;
-          ctx.save();
           ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
           G.Art.drawRoundedRect(ctx, n.x - half, labelY, half * 2, height, height / 2); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#1e293b'; ctx.font = `900 ${narrow ? 43 : 31}px "Malgun Gothic", sans-serif`; ctx.textAlign = 'center';
@@ -883,13 +912,13 @@ window.DalsuGame = window.DalsuGame || {};
       if (!this.chatNeighbor && this.poseTimer <= 0) {
         if (nearNb && (!near || Math.abs(this.x - nearNb.x) <= Math.abs(this.x - near.x))) {
           const floatY = Math.sin(t * 6) * 5;
-          G.Art.drawSpeechBubble(ctx, nearNb.x, nearNb.y - (this.weather === 'rain' ? 196 : 155) + floatY, `★ ${nearNb.nb.name}랑 대화`, {
+          G.Art.drawSpeechBubble(ctx, nearNb.x, nearNb.y - (this.weather === 'rain' ? 196 : 155) + floatY, `${nearNb.nb.name}랑 대화`, {
             bg: '#fce7f3', border: '#ec4899', color: '#9d174d', viewLeft: this.camX, fontSize: 29
           });
         } else if (near) {
           const floatY = Math.sin(t * 6) * 5;
           const promptY = near.id === 'cave' ? 364 : 422;
-          G.Art.drawSpeechBubble(ctx, near.x, promptY + floatY, `★ 들어가기`, {
+          G.Art.drawSpeechBubble(ctx, near.x, promptY + floatY, `들어가기`, {
             bg: '#fef08a',
             border: '#b45309',
             color: '#78350f',
