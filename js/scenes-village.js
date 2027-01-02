@@ -1162,7 +1162,8 @@ window.DalsuGame = window.DalsuGame || {};
       ]);
     },
     getStageShiftY() {
-      return this.anim ? 36 : 150;
+      // PERMANENTLY LOCKED so Left Room (달수 침대) & Right Room (간호사방) NEVER jump vertically!
+      return 150;
     },
     getAllTreatments() {
       const list = G.Data.TREATMENTS.slice();
@@ -1424,35 +1425,157 @@ window.DalsuGame = window.DalsuGame || {};
         G.switchScene('village', { spawnAt: 'hospital' });
       }
     },
+    drawHospitalRooftop(ctx, t) {
+      // ---- COMPLETE STORYBOOK HOSPITAL ROOFTOP & EXTERIOR FACADE (y: 0..236) ----
+      // Ensures the Hospital looks 100% complete & charming both when top menu hides AND in Portrait mode!
+      const sky = ctx.createLinearGradient(0, 0, 0, 240);
+      sky.addColorStop(0, '#7dd3fc');
+      sky.addColorStop(0.58, '#bae6fd');
+      sky.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, 245);
+
+      // Gentle drifting storybook clouds across upper sky
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      for (let i = 0; i < 4; i++) {
+        const cx = ((i * 360 + t * (10 + i * 2.5)) % (W + 220)) - 110;
+        const cy = 44 + (i % 2) * 28;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+        ctx.arc(cx + 24, cy - 8, 28, 0, Math.PI * 2);
+        ctx.arc(cx + 48, cy, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Pastel Mint & Cream Storybook Hospital Facade Parapet connecting seamlessly above BOTH rooms!
+      ctx.save();
+      ctx.fillStyle = '#fffdf7';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      G.Art.drawRoundedRect(ctx, 42, 134, 1196, 108, 28);
+      ctx.fill(); ctx.stroke();
+
+      // Soft mint upper trim band
+      ctx.fillStyle = '#d1fae5';
+      G.Art.drawRoundedRect(ctx, 50, 142, 1180, 48, 20);
+      ctx.fill();
+
+      // Cozy rooftop potted plants & warm lamps flanking the hospital signboard!
+      [130, 255, 1025, 1150].forEach((px, idx) => {
+        ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.6;
+        G.Art.drawRoundedRect(ctx, px - 16, 120, 32, 18, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = idx % 2 === 0 ? '#34d399' : '#4ade80';
+        ctx.beginPath();
+        ctx.arc(px, 112, 16, 0, Math.PI * 2);
+        ctx.arc(px - 12, 117, 11, 0, Math.PI * 2);
+        ctx.arc(px + 12, 117, 11, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        G.Art.drawHeart(ctx, px, 106, 5.5, '#fb7185');
+      });
+
+      // Cute Alternating Pastel Coral & Cream Scalloped Hospital Awning right above Left & Right Rooms!
+      const awningY = 196;
+      const stripeW = 46;
+      for (let i = 0; i < 26; i++) {
+        const ax = 42 + i * stripeW;
+        if (ax + stripeW > 1238) break;
+        ctx.fillStyle = i % 2 === 0 ? '#fda4af' : '#ffffff';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(ax, awningY);
+        ctx.lineTo(ax + stripeW, awningY);
+        ctx.lineTo(ax + stripeW, awningY + 24);
+        ctx.arc(ax + stripeW / 2, awningY + 24, stripeW / 2, 0, Math.PI);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+
+      // ---- CENTERPIECE ROOFTOP RED-CROSS DOME & SIGNBOARD / LIVE TREATMENT MARQUEE ----
+      // Rounded clinic roof dome with glowing Red Cross emblem (strictly in safe-zone below top HUD!)
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(640, 112, 42, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Glowing Red Cross inside dome
+      const pulse = this.anim ? (1 + Math.sin(t * 9) * 0.08) : 1;
+      ctx.save();
+      ctx.translate(640, 92);
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = '#ef4444';
+      G.Art.drawRoundedRect(ctx, -6, -16, 12, 32, 4); ctx.fill();
+      G.Art.drawRoundedRect(ctx, -16, -6, 32, 12, 4); ctx.fill();
+      ctx.restore();
+
+      if (this.anim) {
+        // LIVE ANIMATED TREATMENT SHOW MARQUEE BANNER!
+        const tr = this.anim.treat;
+        const prog = Math.min(1, this.anim.timer / this.anim.duration);
+        const mg = ctx.createLinearGradient(375, 112, 905, 186);
+        mg.addColorStop(0, '#fff1f2'); mg.addColorStop(0.5, '#fefce8'); mg.addColorStop(1, '#ecfdf5');
+        ctx.fillStyle = mg;
+        ctx.strokeStyle = this.anim.healed ? '#10b981' : '#ec4899';
+        ctx.lineWidth = 4.5;
+        G.Art.drawRoundedRect(ctx, 375, 110, 530, 74, 24);
+        ctx.fill(); ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = this.anim.healed ? '#047857' : '#be185d';
+        ctx.font = '900 22px "Malgun Gothic", sans-serif';
+        const titleTxt = this.anim.healed
+          ? `💖 ${tr.emoji} ${tr.name} 회복 완료!! ✨`
+          : `✨ ${tr.emoji} ${tr.name} 진행 중!! ✨`;
+        ctx.fillText(titleTxt, 640, 141);
+
+        // Live smooth emerald-pink healing progress strip!
+        ctx.fillStyle = '#e2e8f0';
+        G.Art.drawRoundedRect(ctx, 415, 154, 450, 16, 8);
+        ctx.fill();
+        const pg = ctx.createLinearGradient(415, 0, 865, 0);
+        pg.addColorStop(0, '#fb7185'); pg.addColorStop(0.5, '#facc15'); pg.addColorStop(1, '#10b981');
+        ctx.fillStyle = pg;
+        G.Art.drawRoundedRect(ctx, 415, 154, Math.max(24, 450 * prog), 16, 8);
+        ctx.fill();
+
+        G.Art.drawStar(ctx, 396, 146, 5, 11, 5, '#facc15', '#b45309');
+        G.Art.drawStar(ctx, 884, 146, 5, 11, 5, '#facc15', '#b45309');
+      } else {
+        // IDLE COMPLETE HOSPITAL ROOFTOP SIGNBOARD (visible in Portrait mode & behind menu!)
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 4;
+        G.Art.drawRoundedRect(ctx, 445, 112, 390, 62, 24);
+        ctx.fill(); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0369a1';
+        ctx.font = '900 26px "Malgun Gothic", sans-serif';
+        ctx.fillText('🏥 튼튼 달수 병원 +', 640, 152);
+        G.Art.drawStar(ctx, 472, 143, 4, 8, 3.5, '#facc15');
+        G.Art.drawStar(ctx, 808, 143, 4, 8, 3.5, '#facc15');
+      }
+      ctx.restore();
+    },
+
     draw(ctx) {
       const t = this.time;
       const list = this.getTreatmentsList();
       const selTreat = list[this.selectedIdx] || list[0];
       const stageShiftY = this.getStageShiftY();
 
-      // Clean sunny pastel hospital background
-      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      // Lower clean pastel hospital building backdrop
+      const bg = ctx.createLinearGradient(0, 220, 0, H);
       bg.addColorStop(0, '#ecfdf5');
       bg.addColorStop(0.55, '#f0f9ff');
-      bg.addColorStop(1, '#e0f2fe');
+      bg.addColorStop(1, '#dbeafe');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // Top Safe-Zone Signboard ("병원 +") shown during full-screen treatment show!
-      if (this.anim) {
-        ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 4;
-        G.Art.drawRoundedRect(ctx, 525, 14, 230, 46, 20);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#1e293b';
-        ctx.font = '900 25px "Malgun Gothic", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('병  원', 620, 45);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(686, 23, 9, 26);
-        ctx.fillRect(677.5, 31.5, 26, 9);
-      }
+      // Complete Illustrated Storybook Hospital Rooftop Facade & Live Treatment Marquee (y: 0..236)
+      this.drawHospitalRooftop(ctx, t);
 
       // =====================================================================
       // LIVE 2-ROOM HOSPITAL STAGE: LEFT = 달수 침대 | RIGHT = 간호사방
