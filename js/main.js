@@ -788,8 +788,7 @@ window.DalsuGame = window.DalsuGame || {};
       updateHUD();
       G.Audio.sfx.buy();
       closeNameCreateModal(true);
-      switchScene('village');
-      toast(`✨ '${chosen}'의 새 모험이 시작되었어요!`);
+      switchScene('village',{opening:true,spawnAt:'home'});
     };
 
     document.getElementById('name-create-back').onclick = () => {

@@ -1823,17 +1823,20 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.arc(0, -21, 18, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    // Cute `> ▽ <` happy expression from Photo #3!
-    ctx.beginPath();
-    ctx.moveTo(-10, -25); ctx.lineTo(-5, -22); ctx.lineTo(-10, -19);
-    ctx.moveTo(10, -25); ctx.lineTo(5, -22); ctx.lineTo(10, -19);
-    ctx.stroke();
+    const surprised = opts.wave && Math.sin(time * 6) > .45;
+    if (surprised) {
+      ctx.fillStyle = OUTLINE;
+      for (const x of [-8, 8]) { ctx.beginPath(); ctx.arc(x, -23, 2.7, 0, 2*Math.PI); ctx.fill(); }
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(-10, -25); ctx.lineTo(-5, -22); ctx.lineTo(-10, -19);
+      ctx.moveTo(10, -25); ctx.lineTo(5, -22); ctx.lineTo(10, -19);
+      ctx.stroke();
+    }
     ctx.fillStyle = '#fb7185';
     ctx.beginPath();
-    ctx.arc(0, -15, 5, 0, Math.PI);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    ctx.arc(0, -15, surprised ? 3 : 5, 0, surprised ? 2*Math.PI : Math.PI);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffa29a';
     for (const x of [-12, 12]) { ctx.beginPath(); ctx.ellipse(x, -15, 3.5, 2, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.fillStyle = '#ffffff';

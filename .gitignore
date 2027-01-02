@@ -3,3 +3,6 @@ saves.json
 saves.json.tmp
 .DS_Store
 Thumbs.db
+
+# Local portrait reference only
+/jia_picture.jpg

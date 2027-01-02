@@ -12,16 +12,13 @@ window.DalsuGame = window.DalsuGame || {};
     id: 'treasure',
     world: 5,
     name: '💎 전설의 보물섬 (최종 엔딩)',
-    desc: '8개 스테이지를 모두 돌파했어요! 전설의 보물 상자와 감동 엔딩을 다시 볼 수 있어요!',
-    mapX: 1178,
-    mapY: 400
+    desc: '보물 상자를 열어 봐!'
   };
 
   const WorldMapScene = {
     time: 0,
     selIdx: 0,
-    dalsuX: 135,
-    dalsuY: 445,
+
 
     enter(opts = {}) {
       this.time = 0;
@@ -33,11 +30,7 @@ window.DalsuGame = window.DalsuGame || {};
       } else {
         this.selIdx = Math.max(0, Math.min(7, adv.highestUnlocked));
       }
-      const node = this.getNode(this.selIdx);
-      this.dalsuX = node.mapX;
-      this.dalsuY = node.mapY;
-
-      G.UI.hideOverlay();
+      this.renderOverlay();
       G.Audio.playBgm('village');
       G.UI.setHints([
         { badge: '◀▶', cls: 'hint-pad', label: '스테이지 선택 (한 칸씩 이동)' },
@@ -100,297 +93,156 @@ window.DalsuGame = window.DalsuGame || {};
       }
     },
 
-    onCanvasClick(cx, cy) {
-      // Bottom action buttons
-      if (cy >= 618 && cy <= 682) {
-        if (cx >= 795 && cx <= 1035) {
-          this.launchSelected();
-          return;
-        }
-        if (cx >= 1050 && cx <= 1245) {
-          G.Audio.sfx.uiBack();
-          G.switchScene('village', { spawnAt: 'cave' });
-          return;
-        }
-      }
-      // Click directly on any map node!
-      const nodes = this.getAllNodes();
-      for (const nd of nodes) {
-        if (Math.hypot(cx - nd.mapX, cy - nd.mapY) < 48) {
-          if (this.selIdx === nd.index) {
-            this.launchSelected();
-          } else {
-            this.selIdx = nd.index;
-            G.Audio.sfx.uiMove();
-          }
-          return;
-        }
-      }
+    select(idx) {
+      if (idx === this.selIdx) return this.launchSelected();
+      this.selIdx = idx;
+      G.Audio.sfx.uiMove();
+      this.renderOverlay();
     },
-
+    renderOverlay() {
+      const worlds = ['수정 동굴','구름 산길','눈꽃 썰매','산호 바다'];
+      const node = this.getNode(this.selIdx);
+      const quest=['별을 따라가자!', '구름 위로!', '눈길도 씽씽!', '보물섬이 보여!', '보물은 뭘까?'][Math.floor(this.selIdx/2)];
+      const button = idx => {
+        const locked = !this.isUnlocked(idx), clear = this.isCleared(idx);
+        const label = idx === 8 ? '보물섬' : G.Data.STAGES[idx].id;
+        return `<button data-route="${idx}" aria-pressed="${this.selIdx===idx}"
+          aria-label="${label} ${locked?'잠김':clear?'완료':'출발 가능'}">${locked?'🔒':clear?'★':this.selIdx===idx?'▶':''} ${label}</button>`;
+      };
+      const ready = this.isUnlocked(this.selIdx);
+      const hint = ready ? (this.selIdx===8 ? '보물 상자를 열어 봐!' : node.desc) : '앞길부터 가 보자!';
+      G.UI.showOverlay(`<section class="dream-map">
+        <header><b>${quest}</b>${button(8)}</header>
+        <div class="map-worlds">${worlds.map((name,i)=>`
+          <article class="${Math.floor(this.selIdx/2)===i?'here':''}">
+            <b>${name}</b>
+            <button class="route-picture" aria-label="${name} 선택" data-world="${i}">
+              <canvas width="380" height="300"></canvas>
+            </button>
+            <div>${button(i*2)}${button(i*2+1)}</div>
+          </article>`).join('')}</div>
+        <footer><button id="map-home" class="story-btn">마을로</button>
+          <b>${hint}</b><button id="map-go" class="story-btn">${ready ? (this.selIdx===8?'상자 열기':node.id+' 출발!') : '갈 곳 찾기'}</button>
+        </footer></section>`);
+      for (const b of document.querySelectorAll('[data-route]')) b.onclick = () => this.select(Number(b.dataset.route));
+      for (const b of document.querySelectorAll('[data-world]')) b.onclick = () => {
+        const start = Number(b.dataset.world)*2;
+        const next = this.isCleared(start) && !this.isCleared(start+1) ? start+1 : start;
+        if (Math.floor(this.selIdx/2) !== start/2) this.select(next);
+        else this.launchSelected();
+      };
+      document.getElementById('map-home').onclick = () => G.switchScene('village',{spawnAt:'cave'});
+      document.getElementById('map-go').onclick = () => ready ? this.launchSelected() : this.select(Math.min(7,G.state.adventure.highestUnlocked));
+      this.pictures = [...document.querySelectorAll('.route-picture canvas')].map(cv=>cv.getContext('2d'));
+      this.lastPaint = -1;
+    },
     update(dt) {
       this.time += dt;
-      const nodes = this.getAllNodes();
-      if (G.Input.menuDir.left) {
-        this.selIdx = Math.max(0, this.selIdx - 1);
-        G.Audio.sfx.uiMove();
-      } else if (G.Input.menuDir.right) {
-        this.selIdx = Math.min(nodes.length - 1, this.selIdx + 1);
-        G.Audio.sfx.uiMove();
-      } else if (G.Input.justPressed.confirm) {
-        this.launchSelected();
-      } else if (G.Input.justPressed.cancel) {
-        G.Audio.sfx.uiBack();
-        G.switchScene('village', { spawnAt: 'cave' });
-      }
-
-      const target = this.getNode(this.selIdx);
-      this.dalsuX += (target.mapX - this.dalsuX) * Math.min(1, dt * 11);
-      this.dalsuY += (target.mapY - this.dalsuY) * Math.min(1, dt * 11);
+      const dir = G.Input.menuDir;
+      const step = dir.left ? -1 : dir.right ? 1 : dir.up ? -2 : dir.down ? 2 : 0;
+      if (step) {
+        const next = Math.max(0,Math.min(8,this.selIdx+step));
+        if (next!==this.selIdx) this.select(next);
+      } else if (G.Input.justPressed.confirm) this.launchSelected();
+      else if (G.Input.justPressed.cancel) G.switchScene('village',{spawnAt:'cave'});
     },
-
     draw(ctx) {
-      const t = this.time;
-      const adv = G.state.adventure;
-
-      // ---- 4-WORLD PANORAMIC ILLUSTRATED TREASURE MAP ----
-      ctx.fillStyle = '#18385a';
-      ctx.fillRect(0, 0, W, H);
-      // Cropped vistas share one atlas with the playable routes.
-      const edges = [0, 320, 600, 875, W];
-      G.Data.WORLDS.forEach(({ key }, i) => {
-        const x = edges[i], width = edges[i+1] - x;
-        ctx.save();
-        ctx.beginPath(); ctx.rect(x + 2, 0, width - 4, H); ctx.clip();
-        G.Art.drawScenery(ctx, key, x + width / 2 - 640, -55, W, H, .88);
-        const fade = ctx.createLinearGradient(0, 180, 0, 655);
-        fade.addColorStop(0, '#102c4c00');
-        fade.addColorStop(1, '#102c4c99');
-        ctx.fillStyle = fade;
-        ctx.fillRect(x, 0, width, H);
-        ctx.restore();
-      });
-      // Golden Sandy Treasure Island!
-      ctx.fillStyle = '#fde68a';
-      ctx.strokeStyle = '#d97706';
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.ellipse(1178, 418, 92, 62, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      // Cute Palm Tree on Treasure Island
-      ctx.strokeStyle = '#92400e'; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(1224, 386); ctx.quadraticCurveTo(1234, 336, 1218, 304); ctx.stroke();
-      ctx.fillStyle = '#22c55e';
-      [-0.8, -0.2, 0.4, 1.0].forEach((a) => {
-        ctx.beginPath(); ctx.ellipse(1218 + Math.cos(a) * 18, 304 + Math.sin(a) * 8, 22, 8, a, 0, Math.PI * 2); ctx.fill();
-      });
-      // Mini Gleaming Treasure Chest on Treasure Island!
-      G.WorldArt.drawTreasureChest(ctx, 1178, 388, adv.clearedStages.includes('4-2') ? 0.7 : 0, t, 0.42);
-
-      // World Theme Labels across top of each region!
-      const labels = [
-        { x: 165, text: '1. ⛰️ 동굴', bg: '#e0e7ff', col: '#3730a3' },
-        { x: 460, text: '2. 🚗 산길', bg: '#dcfce7', col: '#166534' },
-        { x: 740, text: '3. 🛷 얼음 왕국', bg: '#e0f2fe', col: '#075985' },
-        { x: 1065, text: '4. ⛵ 바다', bg: '#fef3c7', col: '#92400e' }
-      ];
-      labels.forEach((lb) => {
-        ctx.save();
-        ctx.fillStyle = lb.bg;
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 3;
-        G.Art.drawRoundedRect(ctx, lb.x - 108, 102, 216, 36, 18);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = lb.col;
-        ctx.font = '900 23px "Malgun Gothic", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(lb.text, lb.x, 129);
-        ctx.restore();
-      });
-
-      // ---- WINDING STEPPING-STONE TRAIL CONNECTING ALL 8 STAGES -> TREASURE ISLAND ----
-      const nodes = this.getAllNodes();
-      for (let i = 0; i < nodes.length - 1; i++) {
-        const a = nodes[i];
-        const b = nodes[i + 1];
-        const lit = this.isCleared(i);
-        ctx.save();
-        ctx.strokeStyle = lit ? '#facc15' : 'rgba(255,255,255,0.75)';
-        ctx.lineWidth = lit ? 9 : 6;
-        ctx.setLineDash([12, 10]);
-        ctx.beginPath();
-        ctx.moveTo(a.mapX, a.mapY);
-        ctx.lineTo(b.mapX, b.mapY);
-        ctx.stroke();
-        ctx.restore();
+      ctx.fillStyle='#93e1ed'; ctx.fillRect(0,0,W,H);
+      if(this.time-this.lastPaint<1/24) return;
+      this.lastPaint=this.time;
+      this.pictures.forEach((c,i)=>this.drawWorld(c,i));
+    },
+    drawWorld(c,i) {
+      const t=this.time, bob=Math.sin(t*3+i)*7;
+      // Extend sky and foreground on tall cards, keep vehicles at their natural proportions.
+      const cv=c.canvas;
+      const height=Math.max(300,Math.round(380*cv.clientHeight/Math.max(1,cv.clientWidth)));
+      if (cv.height!==height) cv.height=height;
+      c.save();
+      const {path,oval,stroke} = G.Book.pen(c,'#313553',5);
+      c.fillStyle=['#403e89','#9cdefe','#6e8ed6','#8becff'][i];
+      const pad = (height-300)/2;
+      c.fillRect(0,0,380,height);
+      c.fillStyle=['#957abe','#d38f64','#ecfcff','#4464bc'][i];
+      c.fillRect(0,pad+290,380,pad+10);
+      if(pad>28) {
+        // Continue each landscape into the tall phone cards.
+        for(let k=0;k<7;k++) {
+          const x=22+k*55,y=height-18-(k*47)%Math.max(32,pad-13);
+          if(i===0) G.Art.drawStar(c,x,y,4,10+4*Math.sin(t+k),4,'#ffec97');
+          else if(i===1) oval(x,y,14,6,'#edb984',null,0,-.25);
+          else if(i===2) oval(x,y,19,5,'#afe2ff',null,0,.15);
+          else {
+            oval(x,y,6+k%3*4,6+k%3*4,'#93eeff66','#bcedff',2);
+            oval(x-2,y-3,3,3,'white',null);
+          }
+        }
+        if(i===1||i===3){
+          for(const x of [65,270]) {
+            const y=pad*.45+Math.sin(x+t)*8;
+            oval(x,y,54,16,'#fff',null);
+            oval(x+6,y-10,30,24,'#fff',null);
+          }
+        }
+        if(i===2) for(let k=0;k<20;k++) oval(k*73%380,(k*37+t*32)%pad,5,5,'#fff',null);
+      }
+      c.translate(0, pad);
+      c.beginPath(); c.rect(0,-pad,380,290+pad); c.clip();
+      if(i===0){
+        c.fillStyle='#7276c3'; c.fillRect(0,-pad,380,pad);
+        for(let j=0;j<5;j++) G.Art.drawStar(c,40+j*74,-pad*.56+Math.sin(t+j)*8,4,14,6,'#b7e9ff');
       }
 
-      // ---- DRAW ALL 9 NODES (8 STAGES + TREASURE ISLAND) ----
-      nodes.forEach((nd) => {
-        const unlocked = this.isUnlocked(nd.index);
-        const cleared = this.isCleared(nd.index);
-        const selected = this.selIdx === nd.index;
-        const pulse = selected ? (1 + Math.sin(t * 7) * 0.08) : 1;
 
-        ctx.save();
-        ctx.translate(nd.mapX, nd.mapY);
-        ctx.scale(pulse, pulse);
-
-        if (selected) {
-          ctx.fillStyle = 'rgba(236, 72, 153, 0.35)';
-          ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.fill();
+      if (i===0) {
+        for(let j=0;j<7;j++) {
+          c.save(); c.translate(j*64,0);
+          path(`M-32 -1 L0 ${60+34*Math.sin(j*3)} L32 -1`,'#7276c3');
+          c.restore();
         }
-
-        ctx.fillStyle = cleared ? '#fde047' : unlocked ? '#ffffff' : '#cbd5e1';
-        ctx.strokeStyle = selected ? '#ec4899' : cleared ? '#b45309' : '#334155';
-        ctx.lineWidth = selected ? 5.5 : 4;
-        ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        if (!unlocked) {
-          ctx.font = '24px sans-serif';
-          ctx.fillText('🔒', 0, 2);
-        } else if (nd.index === 8) {
-          ctx.font = '26px sans-serif';
-          ctx.fillText('💎', 0, 2);
+        oval(190,252,150,205,'#302653');
+        oval(190,260,125,173,'#1c1c44');
+        path('M-6 273 Q150 183 386 236 V312 H-6Z','#957abe');
+        for(const x of [30,88,288,342]){
+          c.save();c.translate(x,254);c.rotate(x<150?-.22:.22);
+          if(x===88||x===288)c.scale(.6,.6);
+          path('M-30 0 L-35 -92 L0 -153 L33 -94 L28 0Z','#51c9ed');
+          path('M0 -148 L0 -76 L-31 -92Z','#dfffff',null);
+          path('M0 -75 L31 -92 L25 -3 L0 -3Z','#7684ed',null); c.restore();
+        }
+        G.Art.drawDalsu(c,185,225+bob,{time:t,expression:'excited',scale:1.48,jumping:true});
+        G.Art.drawStar(c,247,95+bob,5,30,16,'#ffe453','#bc621e');
+      } else if (i===1 || i===2) {
+        oval(280,68,43,43,i===1?'#ffe16e':'#fef6dc',null);
+        for(const x of [65,210,347]){
+          c.save();c.translate(x,x===210?28:65);
+          path('M-150 170 L-15 9 Q0 -12 15 9 L150 170Z',i===1?'#6bb49f':'#a6bafa');
+          path('M-66 70 L-15 9 Q0 -12 15 9 L69 74 L35 61 L13 80 L-17 52 L-38 69Z','#fff');
+          c.restore();
+        }
+        path('M-20 148 Q167 206 400 168 L400 318 H-20Z',i===1?'#8bd96a':'#ecfcff');
+        if(i===1) {
+          path('M-6 208 Q100 171 386 214 V302 H-6Z','#d38f64');
+          stroke('M0 248 Q186 210 386 252','#ffe6a5',10);
+          G.WorldArt.drawDalsuCar(c,192,192+bob,t,{scale:1.7});
         } else {
-          ctx.fillStyle = cleared ? '#78350f' : '#1e293b';
-          ctx.font = '900 24px "Malgun Gothic", sans-serif';
-          ctx.fillText(nd.id, 0, 2);
+          c.translate(180,182+bob);c.rotate(.18);
+          path('M-210 59 H-38 L-106 74 H-210Z','#74cee9',null);
+          stroke('M-78 17 V49 M60 17 V49 M-107 52 H91 Q139 52 135 14','#453456',11);
+          path('M-110 -3 H89 Q118 -3 116 -32 Q138 -36 133 -9 Q127 20 88 20 H-110Z','#ff625b');
+          G.Art.drawDalsu(c,0,-7,{time:t,expression:'cheer',scale:1.68,noShadow:true});
         }
-
-        // Gold Star crown above cleared stages!
-        if (cleared) {
-          G.Art.drawStar(ctx, 22, -22, 5, 12, 5, '#facc15', '#b45309');
-        }
-        ctx.restore();
-      });
-
-      // ---- HOPPING MINI HARONG ON SELECTED STAGE NODE! ----
-      const hop = Math.abs(Math.sin(t * 6)) * -9;
-      G.Art.drawDalsu(ctx, this.dalsuX, this.dalsuY - 12 + hop, {
-        time: t, scale: 0.92, facing: 1, expression: 'excited'
-      });
-
-      // ---- TOP-RIGHT-SHIFTED TREASURE HUNT PROGRESS + LOOP/LEGEND BADGE (Zero overlap with left Energy Bar & right ⚙️!) ----
-      const clearedCnt = adv.clearedStages.length;
-      const rCards = adv.rainbowCards || 0;
-      const hasLegend = !!adv.legendCard;
-      ctx.save();
-      ctx.fillStyle = 'rgba(255, 253, 247, 0.96)';
-      ctx.strokeStyle = hasLegend ? '#f59e0b' : '#334155';
-      ctx.lineWidth = 3.5;
-      G.Art.drawRoundedRect(ctx, 496, 12, 634, 50, 25);
-      ctx.fill(); ctx.stroke();
-
-      // Stage progress meter (left half)
-      ctx.fillStyle = '#fef3c7';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 2.4;
-      G.Art.drawRoundedRect(ctx, 510, 23, 152, 28, 14);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f59e0b';
-      G.Art.drawRoundedRect(ctx, 513, 26, Math.max(12, 146 * (clearedCnt / 8)), 22, 11);
-      ctx.fill();
-      ctx.fillStyle = '#1e293b';
-      ctx.font = '900 22px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(`🗺️ ${clearedCnt}/8`, 672, 43);
-
-      // Playthrough & Rainbow Card / Legend Card Badge (right half!)
-      if (hasLegend) {
-        const lg = ctx.createLinearGradient(762, 19, 1116, 53);
-        lg.addColorStop(0, '#fef08a'); lg.addColorStop(0.5, '#f472b6'); lg.addColorStop(1, '#38bdf8');
-        ctx.fillStyle = lg;
-        ctx.strokeStyle = '#b45309';
-        ctx.lineWidth = 2.6;
-        G.Art.drawRoundedRect(ctx, 762, 19, 354, 36, 18);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#1e1b4b';
-        ctx.font = '900 23px "Malgun Gothic", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('👑 레전드 자유 탐험', 939, 42);
       } else {
-        const loopNum = Math.min(3, rCards + 1);
-        ctx.fillStyle = rCards > 0 ? '#fdf2f8' : '#eef2ff';
-        ctx.strokeStyle = rCards > 0 ? '#ec4899' : '#6366f1';
-        ctx.lineWidth = 2.4;
-        G.Art.drawRoundedRect(ctx, 762, 19, 354, 36, 18);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = rCards > 0 ? '#be185d' : '#3730a3';
-        ctx.font = '900 22px "Malgun Gothic", sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(rCards > 0 ? `🌈 ${loopNum}회차 모험` : '🌟 1회차 모험', 778, 42);
-        // 3 mini Rainbow Card slots!
-        for (let i = 0; i < 3; i++) {
-          const px = 944 + i * 54;
-          const got = i < rCards;
-          ctx.fillStyle = got ? '#fde047' : '#e2e8f0';
-          ctx.strokeStyle = got ? '#d97706' : '#94a3b8';
-          ctx.lineWidth = 2;
-          G.Art.drawRoundedRect(ctx, px, 24, 46, 26, 9);
-          ctx.fill(); ctx.stroke();
-          ctx.fillStyle = got ? '#92400e' : '#64748b';
-          ctx.font = '900 13px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(got ? '🌈' : '🔒', px + 23, 42);
+        oval(84,64,44,44,'#ffe085',null);
+        for(let j=0;j<3;j++) {
+          c.save(); c.translate(0,154+j*62);
+          path(`M-8 0 Q72 ${bob-42} 166 0 T395 -3 V103 H-8Z`,['#2fbba9','#369de2','#4464bc'][j]);
+          c.restore();
         }
+        G.WorldArt.drawDalsuBoat(c,180,190,t,{scale:1.5});
+        for(let j=0;j<6;j++) oval(38+j*63,268+Math.sin(j+t)*8,16,5,'#a0edff',null);
       }
-      ctx.restore();
-
-      // ---- BOTTOM SELECTED STAGE INFO & ACTION BAR ----
-      const selNode = this.getNode(this.selIdx);
-      const selUnlocked = this.isUnlocked(this.selIdx);
-      const selCleared = this.isCleared(this.selIdx);
-      const worldObj = G.Data.WORLDS.find((w) => w.id === selNode.world);
-
-      ctx.save();
-      ctx.fillStyle = 'rgba(255, 253, 247, 0.96)';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, 36, 560, 1208, 136, 24);
-      ctx.fill(); ctx.stroke();
-
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#be185d';
-      ctx.font = '900 26px "Malgun Gothic", sans-serif';
-      const titleLine = worldObj
-        ? `${worldObj.emoji} ${selNode.name}  [${worldObj.vehicleEmoji} ${worldObj.vehicleName}]`
-        : selNode.name;
-      ctx.fillText(titleLine, 68, 608);
-
-      ctx.fillStyle = '#334155';
-      ctx.font = '800 25px "Malgun Gothic", sans-serif';
-      let nodeDesc = selNode.desc;
-      if (selNode.index === 8) {
-        nodeDesc = hasLegend ? '👑 전설의 카드를 다시 볼까?'
-          : selUnlocked ? '💎 보물 상자를 열어 봐!' : '🌈 바다를 건너 보물섬에 가자!';
-      }
-      const statusTxt = !selUnlocked
-        ? '🔒 앞의 모험부터 끝내자!'
-        : selCleared && selNode.index !== 8
-          ? `★ ${nodeDesc}`
-          : nodeDesc;
-      ctx.fillText(statusTxt, 68, 651, 704);
-
-      // Launch Button
-      ctx.fillStyle = selUnlocked ? '#fb7185' : '#cbd5e1';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 3.5;
-      G.Art.drawRoundedRect(ctx, 800, 618, 235, 58, 29);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = selUnlocked ? '#ffffff' : '#64748b';
-      ctx.font = '900 26px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(selNode.index === 8 ? '💎 엔딩 보기' : '▶ 출발하기!', 917, 654);
-
-      // Back to Village Button
-      ctx.fillStyle = '#ffffff';
-      G.Art.drawRoundedRect(ctx, 1052, 618, 172, 58, 29);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#1e293b';
-      ctx.font = '900 24px "Malgun Gothic", sans-serif';
-      ctx.fillText('🏡 마을로', 1138, 654);
-      ctx.restore();
+      c.restore();
     }
   };
 
@@ -459,16 +311,16 @@ window.DalsuGame = window.DalsuGame || {};
       if (this.act === 2) {
         const letters = [
           [
-            ['어두운 동굴을 지나 높은 산도 넘었지.', '눈길도, 넓은 바다도 잘 건너왔어.'],
-            ['엄마 아빠가 찾은 가장 빛나는 보물은', '바로 너야. 정말 많이 사랑해!']
+            ['하루가 더 길면 좋겠다고 했지?', '꿈속에서 우리 한참 더 놀았네.'],
+            ['엄마 아빠의 보물은 바로 너야.', '눈을 떠도 꼭 안아 줄게.']
           ],
           [
             ['어머, 벌써 두 번째 보물 상자야?', '놀라서 아빠 안경이 삐뚤어졌어!'],
-            ['또 모험을 떠난 네가 참 멋져.', '우리 다음엔 어디로 가 볼까?']
+            ['한 장 더 읽어 달라던 우리 보물,', '내일도 같이 모험을 떠나자!']
           ],
           [
             ['세 번이나 이 먼 길을 왔구나.', '넘어져도 다시 일어나던 네 모습, 기억나?'],
-            ['앞으로 어떤 길을 걷더라도', '엄마 아빠는 언제나 네 편이야.']
+            ['꿈에서 깨어나도 잊지 마.', '엄마 아빠는 언제나 네 편이야.']
           ]
         ];
         const lines = letters[this.runNum - 1][this.page];
@@ -491,13 +343,13 @@ window.DalsuGame = window.DalsuGame || {};
         const prev = document.getElementById('letter-prev');
         if (prev) prev.onclick = () => this.previousPage();
       } else {
-        const labels = ['보물 상자 열기', '편지 읽기', '', '상자 속 비밀', this.rainbowCount >= 3 ? '카드 합치기' : '마을로', '상점 앞으로'];
+        const labels = ['보물 상자 열기', '편지 읽기', '', '상자 속 비밀', this.rainbowCount >= 3 ? '카드 합치기' : '눈을 뜨면', '눈을 뜨면', '꿈으로 돌아가기'];
         const captions = [
           ['드디어 보물섬이야!', '우리 다시 만났네!', '마지막 보물 상자야!'][this.runNum - 1],
           '엄마 아빠가 보낸 편지야!', '',
           ['엄마, 아빠! 나도 사랑해요!', '다음엔 우리 같이 가요!', '우리 가족이 내 최고의 보물이야!'][this.runNum - 1],
           `🌈 무지개 카드 ${this.rainbowCount} / 3`,
-          '👑 나만의 레전드 카드'
+          '👑 나만의 레전드 카드', '엄마, 오늘 밤에도 한 장 더!'
         ];
         const caption = captions[this.act];
         const bonus = this.act === 3 && this.rewardCoins ? `<b>🪙 +${this.rewardCoins}원</b>` : '';
@@ -534,6 +386,14 @@ window.DalsuGame = window.DalsuGame || {};
           life: 2.5 + Math.random() * 1.6
         });
       }
+    },
+
+    wakeUp() {
+      this.act=6;
+      this.actTimer=0;
+      this.confetti=[];
+      this.flashAlpha=1;
+      G.Audio.sfx.peach();
     },
 
     advanceAct() {
@@ -581,12 +441,13 @@ window.DalsuGame = window.DalsuGame || {};
           G.Input.vibrate(420, 0.8, 1.0);
           this.spawnCelebration(110, 260);
         } else {
-          G.Audio.sfx.uiOk();
-          G.switchScene('village', { spawnAt: 'home' });
+          this.wakeUp();
         }
       } else if (this.act === 5 && this.actTimer > 1.35) {
+        this.wakeUp();
+      } else if (this.act === 6 && this.actTimer > 1.15) {
         G.Audio.sfx.uiOk();
-        G.switchScene('village', { spawnAt: 'shop' });
+        G.switchScene('village', { spawnAt: this.rainbowCount>=3 ? 'shop' : 'home' });
       }
       if (previous !== this.act) this.renderOverlay();
     },
@@ -807,7 +668,8 @@ window.DalsuGame = window.DalsuGame || {};
 
     draw(ctx) {
       const t = this.time;
-      if (this.act === 4) this.drawAct4RainbowCard(ctx, t);
+      if (this.act === 6) G.Book.dream(ctx,6,this.actTimer,t);
+      else if (this.act === 4) this.drawAct4RainbowCard(ctx, t);
       else if (this.act === 5) this.drawAct5LegendCardDescent(ctx, t);
       else this.drawIsland(ctx, t);
 

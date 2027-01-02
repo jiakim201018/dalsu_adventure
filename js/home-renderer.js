@@ -405,6 +405,10 @@ window.DalsuGame = window.DalsuGame || {};
       G.Art.drawRoundedRect(ctx, -68, -50, 136, 100, 10); ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.arc(-20, -14, 14, 0, Math.PI * 2); ctx.arc(0, -20, 17, 0, Math.PI * 2); ctx.arc(20, -12, 13, 0, Math.PI * 2); ctx.fill();
+      const p=G.Book.pen(ctx);
+      p.oval(34,-27,14,14,'#ffdf76','#eb9c39',2);
+      p.stroke('M-47 36 l21 -21 M-34 37 l13 -13','#fff',5);
+      p.box(-83,47,166,15,6,'#ffc378');
       ctx.strokeStyle = '#b45309'; ctx.lineWidth = 7;
       G.Art.drawRoundedRect(ctx, -68, -50, 136, 100, 10); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, -50); ctx.lineTo(0, 50); ctx.moveTo(-68, 0); ctx.lineTo(68, 0); ctx.stroke();
@@ -535,6 +539,14 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = '#fef3c7'; G.Art.drawRoundedRect(ctx, -88, -44, 54, 22, 10); ctx.fill(); ctx.stroke();
     }
     ctx.fillStyle = '#78350f';
+    if (id === 'simple_bed' || id === 'berry_bed') {
+      const p=G.Book.pen(ctx);
+      p.box(-22,-34,22,47,7,'#fff7ed');
+      p.stroke('M7 5 H90','#fff4d8',3);
+      for (let x=15;x<=87;x+=32) G.Art.drawStar(ctx,x,-14,5,10,5,'#fff5a9','#9c6755');
+      p.stroke('M-81 -34 l30 0','#fff',4);
+      ctx.fillStyle='#78350f';
+    }
     ctx.fillRect(-100, 12, 14, 14);
     ctx.fillRect(86, 12, 14, 14);
     ctx.restore();
@@ -566,10 +578,23 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = '#d97706';
       ctx.fillRect(-34, -10, 9, 24); ctx.strokeRect(-34, -10, 9, 24);
       ctx.fillRect(25, -10, 9, 24); ctx.strokeRect(25, -10, 9, 24);
+      const p=G.Book.pen(ctx);
+      p.box(-53,-27,106,17,7,'#ffb05a');
+      p.stroke('M-48 -22 H46','#fff0b9',3);
+      p.oval(-31,-36,7,6,'#fff6e1');
+      for(const x of [-74,74]) {
+        p.oval(x,2,18,9,null,'#fffaf4',2);
+        G.Art.drawHeart(ctx,x,3,6,'#fa6683');
+      }
+      p.stroke('M-14 -45 q7 -5 1 -10 t3 -11','#fff',3);
       // Warm cocoa mug + flower vase on table!
       ctx.fillStyle = '#fb7185'; G.Art.drawRoundedRect(ctx, -20, -38, 16, 16, 4); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffffff'; G.Art.drawRoundedRect(ctx, 10, -40, 14, 18, 5); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(17, -45, 6, 0, Math.PI * 2); ctx.fill();
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3;
+        p.oval(17+Math.cos(a)*9,-49+Math.sin(a)*9,5,5,'#ff8781','#a43b44',1.4);
+      }
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(17, -49, 6, 0, Math.PI * 2); ctx.fill();
     } else if (id === 'berry_table') {
       ctx.fillStyle = '#fbcfe8'; ctx.fillRect(-56, -42, 112, 14); ctx.strokeRect(-56, -42, 112, 14);
       ctx.fillStyle = '#f472b6'; ctx.fillRect(-42, -28, 10, 42); ctx.strokeRect(-42, -28, 10, 42);
@@ -578,6 +603,11 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = '#fb7185'; ctx.fillRect(-26, -60, 36, 7);
       ctx.beginPath(); ctx.arc(-8, -76, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fb923c'; G.Art.drawRoundedRect(ctx, 20, -64, 16, 22, 4); ctx.fill(); ctx.stroke();
+      const p=G.Book.pen(ctx);
+      p.box(-58,-42,116,13,5,'#ff9aaf');
+      for(let x=-49;x<=49;x+=16) p.oval(x,-30,7,6,'#fff4d9',OUTLINE,2);
+      p.oval(29,-56,11,12,'#ffa564');
+      p.stroke('M30 -53 l10 -25','#ffebbd',4);
     } else if (id === 'pink_vanity') {
       ctx.fillStyle = '#fce7f3'; G.Art.drawRoundedRect(ctx, -56, -50, 112, 24, 8); ctx.fill(); ctx.stroke();
       ctx.fillRect(-46, -26, 12, 40); ctx.strokeRect(-46, -26, 12, 40);
@@ -747,6 +777,11 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.beginPath(); ctx.ellipse(-14, -44, 14, 22, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.ellipse(14, -44, 14, 22, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.ellipse(0, -54, 12, 24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const p=G.Book.pen(ctx);
+      p.box(-25,-29,50,11,4,'#ffc075');
+      p.stroke('M0 -65 V-36 M-20 -54 l8 15 M20 -54 l-8 15','#15826d',3);
+      p.oval(-8,-6,2.5,3,OUTLINE,null);p.oval(8,-6,2.5,3,OUTLINE,null);
+      p.stroke('M-4 0 Q0 6 4 0',OUTLINE,2);
     } else if (id === 'teddy') {
       ctx.fillStyle = '#b45309';
       ctx.beginPath(); ctx.ellipse(-26, 2, 16, 11, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -1523,8 +1558,10 @@ window.DalsuGame = window.DalsuGame || {};
       props.push({ id: 'swing', x: 300, y: 336, r: 66, solid: true, hw: 66, hh: 26, draw: (ctx, t) => drawGardenSwing(ctx, 300, 336, t) });
       hotspots.push({ id: 'swing', x: 300, y: 372, radius: 86, label: '꽃그네 타기 (풀 회복!) 🌸' });
 
-      props.push({ id: 'decor', x: 640, y: 500, r: 58, solid: true, hw: 58, hh: 26, draw: (ctx, t) => drawDecor(ctx, cfg.decor === 'none' ? 'star_fountain' : cfg.decor, 640, 500, t, 1.02) });
-      hotspots.push({ id: 'fountain', x: 640, y: 500, radius: 96, label: '소원 빌기 & 정원 구경 ⛲' });
+      props.push({ id: 'decor', x: 640, y: 500, r: 58, solid: true, hw: 58, hh: 26, draw: (ctx, t) => drawDecor(ctx, cfg.decor, 640, 500, t, 1.02) });
+      const fountain = cfg.decor === 'star_fountain';
+      hotspots.push({ id: fountain ? 'fountain' : 'decor', x: 640, y: 500, radius: 96,
+        label: fountain ? '소원 빌기 10원 ⛲' : '소품 구경하기' });
 
       props.push({ id: 'furniture', x: 965, y: 340, r: 68, solid: true, hw: 68, hh: 28, draw: (ctx, t) => drawFurniture(ctx, cfg.furniture, 965, 340, t, 0.96) });
       hotspots.push({ id: 'furniture', x: 965, y: 378, radius: 90, label: '테라스 티파티 즐기기 🧁' });
@@ -1938,7 +1975,7 @@ window.DalsuGame = window.DalsuGame || {};
   const mimiPortrait = new Image();
   mimiPortrait.src = 'art/mimi.webp';
 
-  // The portrait, house guest and room preview use the same character artwork.
+  // The portrait is reserved for close-ups. The walking sprite has an articulated pose.
   function drawDesigner(ctx, x, y, time, scale = 1, mood = 'welcome', walking = false) {
     const cheer = mood === 'cheer';
     const step = walking ? Math.sin(time * 11) : 0;
@@ -1959,16 +1996,44 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fill(); ctx.stroke();
     }
     const lift = walking ? Math.abs(step) * 4 : Math.sin(time * 3) * 1.5;
-    if (mimiPortrait.naturalWidth) {
-      ctx.drawImage(mimiPortrait, -61, -92 - lift, 122, 112);
-    } else {
-      G.Art.drawStar(ctx, 0, -22, 5, 36, 20, '#ffbd42', '#aa6635');
-    }
+    ctx.translate(0, -lift);
+    G.Book.mimi(ctx, time, cheer, step);
     if (cheer || mood === 'sparkle') {
       G.Art.drawStar(ctx, 51, -74 + Math.sin(time * 6) * 4, 4, 10, 4, '#ffe05a', '#b45309');
       G.Art.drawHeart(ctx, -51, -69 + Math.cos(time * 6) * 4, 8, '#f35b79');
     }
     ctx.restore();
+  }
+
+  // Fit the actual silhouette, including tall canopies and wide shelves. Only
+  // vector shapes are sampled, once per catalog id, never the live player canvas.
+  const samples = new Map();
+  function sampleProp(category, id) {
+    const key = category + '/' + id;
+    if (samples.has(key)) return samples.get(key);
+    const surface = document.createElement('canvas');
+    surface.width = 512; surface.height = 412;
+    const c = surface.getContext('2d', {willReadFrequently:true});
+    const t = 1.35;
+    if (category === 'light') drawCeilingLight(c,id,72,110,368,t);
+    else if (category === 'wallart') drawWallArt(c,id,160,352,202,t);
+    else if (category === 'window') drawWindow(c,id,256,206,t);
+    else ({bed:drawBed, furniture:drawFurniture, decor:drawDecor})[category](c,id,256,339,t,1);
+    const {width:w,height:h} = surface;
+    const pixels = c.getImageData(0,0,w,h).data;
+    let left=w, right=0, top=h, bottom=0;
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      if(pixels[(y*w+x)*4+3]<28) continue;
+      left=Math.min(left,x); top=Math.min(top,y); right=Math.max(right,x); bottom=Math.max(bottom,y);
+    }
+    const tile=document.createElement('canvas'); tile.width=240;tile.height=180;
+    const tw=right-left+1,th=bottom-top+1;
+    if(tw>0 && th>0){
+      const z=Math.min(224/tw,166/th);
+      tile.getContext('2d').drawImage(surface,left,top,tw,th,(240-tw*z)/2,(180-th*z)/2,tw*z,th*z);
+    }
+    samples.set(key,tile);
+    return tile;
   }
 
   function drawInteriorThumb(ctx, catId, item, time = 0) {
@@ -1981,34 +2046,13 @@ window.DalsuGame = window.DalsuGame || {};
       drawWallpaper(ctx, item.id, 0, 0, w, h, time);
       ctx.strokeStyle = OUTLINE; ctx.lineWidth = 3; ctx.strokeRect(2, 2, w - 4, h - 4);
     } else if (catId === 'floor') {
-      drawFloor(ctx, item.id, 0, 0, w, h, time);
+      ctx.save();
+      ctx.scale(w / 760,h / 420);
+      drawFloor(ctx,item.id,0,0,760,420,time);
+      ctx.restore();
       ctx.strokeStyle = OUTLINE; ctx.lineWidth = 3; ctx.strokeRect(2, 2, w - 4, h - 4);
-    } else if (catId === 'bed') {
-      ctx.scale(0.54, 0.54);
-      drawBed(ctx, item.id, w * 0.92, h * 1.48, time, 1.0);
-    } else if (catId === 'window') {
-      ctx.scale(0.56, 0.56);
-      drawWindow(ctx, item.id, w * 0.9, h * 0.94, time);
-    } else if (catId === 'furniture') {
-      if (item.id === 'none') {
-        G.Art.drawStar(ctx, w / 2, h / 2, 5, 22, 9, '#fde047', '#b45309');
-      } else {
-        ctx.scale(0.60, 0.60);
-        drawFurniture(ctx, item.id, w * 0.83, h * 1.56, time, 1.0);
-      }
-    } else if (catId === 'decor') {
-      if (item.id === 'none') {
-        G.Art.drawStar(ctx, w / 2, h / 2, 5, 22, 9, '#fde047', '#b45309');
-      } else {
-        ctx.scale(0.58, 0.58);
-        drawDecor(ctx, item.id, w * 0.86, h * 1.62, time, 1.0);
-      }
-    } else if (catId === 'light') {
-      ctx.scale(0.42, 0.42);
-      drawCeilingLight(ctx, item.id, 10, 86, w * 2.25, time);
-    } else if (catId === 'wallart') {
-      ctx.scale(0.78, 0.78);
-      drawWallArt(ctx, item.id, w * 0.40, w * 0.90, h * 0.65, time);
+    } else if (['bed','furniture','window','decor','light','wallart'].includes(catId)) {
+      ctx.drawImage(sampleProp(catId,item.id),0,0,w,h);
     } else if (catId === 'rooms') {
       // Miniature Room Expansion Preview!
       const tempHouse = Object.assign({}, G.state ? G.state.house : {}, { activeRoom: item.id });

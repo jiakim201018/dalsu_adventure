@@ -222,7 +222,7 @@ window.DalsuGame = window.DalsuGame || {};
       return {
         gifted: false,
         hearts,
-        line: `헤헤~ 아까 선물 맛있게 받았지? 언제든 또 놀러 와 하롱이야! 화이팅!! 💕`
+        line: '힘내, 하롱이!'
       };
     }
     sessionGifted[nb.id] = true;
@@ -233,19 +233,17 @@ window.DalsuGame = window.DalsuGame || {};
     if (roll < 0.45) {
       const coins = 8 + hearts * 2 + (hasLegend ? 5 : 0);
       s.money += coins;
-      msg = hasLegend
-        ? `👑 레전드 VIP 영웅 응원 용돈 +${coins}원 챙겨가세요!! 레전드 키오스크에서 써 봐요! 🪙✨`
-        : `하롱이야 반가워! 이웃 응원 용돈 +${coins}원 챙겨가~ 예쁜 옷이나 가구 사! 🪙✨`;
+      msg = `🪙 +${coins}원!`;
     } else if (roll < 0.80) {
       const normalIngs = G.Data.INGREDIENTS.filter((x) => !x.legendOnly);
       const ing = normalIngs[Math.floor(Math.random() * normalIngs.length)];
       if (s.kitchen && s.kitchen.ingredients) {
         s.kitchen.ingredients[ing.id] = (s.kitchen.ingredients[ing.id] || 0) + 1;
       }
-      msg = `집에서 맛있는 요리 만들라고 '${ing.emoji} ${ing.name}' 하나 챙겨왔어! 맛있게 만들어 먹어! 🍳💖`;
+      msg = `${ing.emoji} ${ing.name} 선물!`;
     } else {
       s.energy = Math.min(s.maxEnergy, s.energy + 4);
-      msg = `내가 만든 따끈한 이웃 간식 먹어봐! (❤️ 에너지 +4 회복!) 힘 불끈!! 🍪✨`;
+      msg = '🍪 에너지 쑥쑥!';
     }
     G.Data.saveState(s);
     G.UI.updateHUD();

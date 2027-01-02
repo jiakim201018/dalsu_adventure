@@ -97,8 +97,8 @@ const server = http.createServer((req, res) => {
   const safePath = reqPath === '/' ? '/index.html' : reqPath;
   const fullPath = path.join(ROOT, path.normalize(safePath));
 
-  // Block direct public download of local saves.json via static file route
-  if (!fullPath.startsWith(ROOT) || path.basename(fullPath) === 'saves.json') {
+  // Keep local saves and the portrait reference off the LAN
+  if (!fullPath.startsWith(ROOT) || ['saves.json', 'saves.json.tmp', 'jia_picture.jpg'].includes(path.basename(fullPath).toLowerCase())) {
     res.writeHead(403);
     res.end('Forbidden');
     return;

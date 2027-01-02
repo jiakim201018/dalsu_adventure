@@ -3199,7 +3199,13 @@ window.DalsuGame = window.DalsuGame || {};
       const r = this.reward;
       const food = this.cookingBonus;
       const recipe = this.craftRecipeBonus;
-      const grade = r.id === 'gold_bar' ? '👑 황금 보물!' : '🎉 모험 선물!';
+      const chapter = {
+        '1-1':'별이 반짝여!', '1-2':'다음은 구름 산!',
+        '2-1':'구름 위까지!', '2-2':'눈꽃이 보여!',
+        '3-1':'눈길도 씽씽!', '3-2':'바다로 가자!',
+        '4-1':'저기 보물섬이야!', '4-2':'우리 또 만났네!'
+      };
+      const grade = r.id === 'gold_bar' ? '👑 황금 보물!' : chapter[this.clearedStage?.id] || '🎉 모험 선물!';
       const bonus = r.arrows ? `화살 +${r.arrows}개` : r.medkits ? `구급상자 +${r.medkits}개` : r.fullHeal ? '체력 가득!' : '';
       const cards = [{ emoji: r.emoji, big: bonus || `+${r.money}원`, sub: r.title, tag: bonus && r.money ? `+${r.money}원` : '모험 보상' }];
       if (food) {

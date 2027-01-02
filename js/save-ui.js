@@ -392,7 +392,7 @@ window.DalsuGame = window.DalsuGame || {};
     G.Audio.setEnabled(G.state.soundOn !== false);
     G.UI.updateHUD();
     close(true);
-    G.switchScene('village');
+    G.switchScene('village', existing ? {} : {opening:true,spawnAt:'home'});
   }
 
   function saveCurrentIntoSelected() {

@@ -3,7 +3,7 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '4.3';
+  const APP_VERSION = '4.4';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
   const DEFAULT_SLOT_NAMES = ['하롱이 1', '하롱이 2', '하롱이 3'];
@@ -283,7 +283,7 @@ window.DalsuGame = window.DalsuGame || {};
       { id: 'aurora_dome_win', name: '별빛 천문대 돔 창문', emoji: '🌠', price: 420, desc: '별똥별과 오로라가 쏟아지는 초대형 천문대 창문!' }
     ],
     furniture: [
-      { id: 'none', name: '가구 비워두기', emoji: '✨', price: 0, desc: '넓고 깔끔하게 비워둔 공간!' },
+      { id: 'none', name: '코코아 찻상', emoji: '✨', price: 0, desc: '따뜻한 코코아와 하트 방석 두 개!' },
       { id: 'berry_table', name: '딸기 티타임 테이블', emoji: '🍰', price: 100, desc: '달콤한 케이크와 주스가 놓인 아기자기한 테이블!' },
       { id: 'pink_vanity', name: '반짝 핑크 화장대', emoji: '🪞', price: 150, desc: '하트 거울과 리본이 달린 공주님 화장대!' },
       { id: 'mini_bookshelf', name: '하롱이의 미니 책장', emoji: '📚', price: 175, desc: '알록달록 동화책과 박사책이 가득 꽂힌 책장!' },
@@ -297,7 +297,7 @@ window.DalsuGame = window.DalsuGame || {};
       { id: 'legend_arcade_throne', legendOnly: true, name: '홀로그램 별빛 분수 소파', emoji: '👑', price: 300, desc: '[레전드 키오스크 전용] 앉으면 무지개 별빛 분수가 솟아나는 황금 라운지 소파! (풀 회복)' }
     ],
     decor: [
-      { id: 'none', name: '소품 비워두기', emoji: '✨', price: 0, desc: '깔끔한 방!' },
+      { id: 'none', name: '웃는 화분', emoji: '✨', price: 0, desc: '싱긋 웃는 잎사귀 친구!' },
       { id: 'teddy', name: '왕곰돌이 인형', emoji: '🧸', price: 85, desc: '안아주면 기분이 좋아지는 커다란 곰돌이 친구!' },
       { id: 'flower_pot', name: '반짝 꽃 화분 나무', emoji: '🌷', price: 110, desc: '집 안을 화사하게 밝혀주는 예쁜 꽃나무 화분!' },
       { id: 'cat_tower', name: '아기 고양이 캣타워', emoji: '🐾', price: 160, desc: '귀여운 아기 고양이가 낮잠 자는 포근한 캣타워!' },

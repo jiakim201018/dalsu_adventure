@@ -207,7 +207,9 @@ window.DalsuGame = window.DalsuGame || {};
       this.mimiVisit = null;
       this.celebrationFx = [];
       this.visitors = [];
+      this.itemEffect = null;
       this.partyActive = false;
+      this.partyWelcome = false;
       this.partyTimer = 0;
       this.partyDish = null;
 
@@ -494,6 +496,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.openExpandRoomModal(nextRoomId);
         return;
       }
+      this.itemEffect = null;
       this.roomId = nextRoomId;
       G.state.house.activeRoom = nextRoomId;
       this.walkTarget = null;
@@ -525,12 +528,16 @@ window.DalsuGame = window.DalsuGame || {};
         this.mimiVisit.bubble = roomTips[nextRoomId] || '✨ 새 방도 같이 구경하고 꾸며봐요! 🎀';
         this.syncMimiTourBar();
       }
+      this.partyDish = null;
+      this.partyWelcome = this.partyActive;
       // Bring active party guests into the new room with Harong!
       this.visitors.forEach((v, i) => {
-        v.x = 340 + (i % 5) * 145;
-        v.y = 405 + (i % 2) * 140;
-        v.targetX = v.x;
-        v.targetY = v.y;
+        // Leave the north entrance free for Harong in the garden.
+        const garden = nextRoomId === 'garden';
+        v.x = garden ? [335,460,790,910,1030][i] : 320 + i * 160;
+        v.y = garden ? [452,575,420,572,455][i] : 405 + (i % 2) * 140;
+        v.homeX = v.targetX = v.x;
+        v.homeY = v.targetY = v.y;
       });
       G.Data.saveState(G.state, { silent: true });
       G.Audio.sfx.uiOk();
@@ -584,14 +591,47 @@ window.DalsuGame = window.DalsuGame || {};
         targetY: 445,
         waitTimer: 1.4,
         walking: false,
-        line: G.Neighbors.getHousePraise(pick, G.state),
+        line: '놀러 왔어!',
         lineTimer: 4.0,
         gifted: false,
         partyHat: false
       }];
     },
 
+    partyTheme() {
+      return this.partyDish ? 'kitchen' : this.roomId;
+    },
+    inviteFriends(recipe) {
+      this.partyDish = recipe;
+      this.partyActive = true;
+      this.partyTimer = recipe ? 20 : 18;
+      this.x=642; this.y=564;
+      this.partyWelcome=true;
+      this.walkTarget=this.targetAction=null;
+      const spots = [[309,434],[480,561],[640,385],[812,560],[961,442]];
+      this.visitors = G.Neighbors.LIST.map((nb,i) => {
+        const [x,y] = spots[i];
+        G.Neighbors.addHeart(G.state,nb.id);
+        return {id:nb.id,nb,x,y,index:i,homeX:x,homeY:y,facing:x<640?1:-1,
+          targetX:x,targetY:y,waitTimer:1+i*.3,walking:false,line:'',lineTimer:0,gifted:false,partyHat:true};
+      });
+      this.reactTimer=2.5; this.reactExpr='cheer';
+      this.reactBubble={living:'파자마 파티!',kitchen:'같이 먹자!',garden:'꽃놀이하자!',playroom:'별을 잡아 봐!'}[this.partyTheme()];
+      this.spawnCelebration(640,340,46);
+      G.Data.saveState(G.state,{manual:true});
+      G.UI.updateHUD();
+      G.Audio.sfx.craftDone();
+      G.Input.vibrate(240,.5,.6);
+      this.checkAndCelebrateMilestones();
+      G.UI.toast('친구를 톡 눌러 봐!',1800);
+    },
     hostHomeParty() {
+      if (this.partyActive) {
+        this.visitors.forEach(v=>{v.play=1.75;});
+        this.spawnCelebration(640,405);
+        G.Audio.sfx.jump();
+        return;
+      }
       const COST = 120;
       if (G.state.money < COST) {
         G.Audio.sfx.error();
@@ -604,107 +644,35 @@ window.DalsuGame = window.DalsuGame || {};
       G.state.energy = G.state.maxEnergy;
 
       // Grant 2 rare gourmet cooking ingredients as party housewarming gifts!
-      const gifts = [];
+
       for (let i = 0; i < 2; i++) {
         const ing = G.Data.INGREDIENTS[Math.floor(Math.random() * G.Data.INGREDIENTS.length)];
         if (G.state.kitchen && G.state.kitchen.ingredients) {
           G.state.kitchen.ingredients[ing.id] = (G.state.kitchen.ingredients[ing.id] || 0) + 1;
         }
-        gifts.push(`${ing.emoji}${ing.name}`);
+
       }
 
-      const spots = [[280, 445], [460, 585], [640, 390], [830, 580], [990, 455]];
-      const partyLines = [
-        '와아!! 하롱이네 홈파티 최고다!! 🎉💖',
-        '케이크랑 과자 너무 맛있어!! 🍰✨',
-        '우리 집 진짜 넓고 아늑해!! 🏡🌟',
-        '신나게 춤추자!! 모두 만세!! 🥳🎶',
-        '하롱이야 초대해 줘서 고마워!! 💕🎈'
-      ];
-      this.visitors = G.Neighbors.LIST.map((nb, i) => {
-        G.Neighbors.addHeart(G.state, nb.id);
-        return {
-          id: nb.id,
-          nb,
-          x: spots[i][0],
-          y: spots[i][1],
-          facing: spots[i][0] < 640 ? 1 : -1,
-          targetX: spots[i][0],
-          targetY: spots[i][1],
-          waitTimer: 0.8 + Math.random() * 1.6,
-          walking: false,
-          line: partyLines[i % partyLines.length],
-          lineTimer: 4.5 + i * 0.4,
-          gifted: false,
-          partyHat: true
-        };
-      });
-      this.partyActive = true;
-      this.partyTimer = 18;
-      this.reactTimer = 3.2;
-      this.reactExpr = 'cheer';
-      this.reactBubble = '와아!! 친구들 모두 환영해!! 신나는 홈파티!! 🎉🍰';
-      this.spawnCelebration(640, 340, 48);
-      this.spawnCelebration(360, 420, 24);
-      this.spawnCelebration(920, 420, 24);
-      G.Data.saveState(G.state, { manual: true });
-      G.UI.updateHUD();
-      G.Audio.sfx.craftDone();
-      G.Input.vibrate(240, 0.5, 0.6);
-      this.checkAndCelebrateMilestones();
-      G.UI.toast(`🎉 주민 5명 전원 홈파티 시작! 친밀도 ♥ UP · 에너지 풀회복 · 선물 ${gifts.join(', ')}!`, 4500);
+      this.inviteFriends(null);
     },
 
     startCookingParty(recipe) {
       if (!recipe || !G.Neighbors || !G.Neighbors.LIST.length) return;
-      this.partyDish = recipe;
       G.state.partiesHosted = (G.state.partiesHosted || 0) + 1;
       G.state.energy = G.state.maxEnergy;
 
-      const spots = [[300, 445], [470, 580], [640, 395], [815, 575], [970, 455]];
-      const lines = [
-        `와아!! 하롱이가 만든 '${recipe.name}' 너무 맛있어!! ${recipe.emoji}💖`,
-        `세상에서 제일 달콤한 요리 파티야!! 🍰✨`,
-        `하롱이 셰프 최고!! 또 초대해 줘!! 🥳👩‍🍳`,
-        `냠냠~ 한 입 먹으니 행복이 팡팡 터져!! 💕🎉`,
-        `우리 마을 최고의 요리사 하롱이 만세!! 🌟🎈`
-      ];
-      this.visitors = G.Neighbors.LIST.map((nb, i) => {
-        G.Neighbors.addHeart(G.state, nb.id);
-        return {
-          id: nb.id,
-          nb,
-          x: spots[i][0],
-          y: spots[i][1],
-          facing: spots[i][0] < 640 ? 1 : -1,
-          targetX: spots[i][0],
-          targetY: spots[i][1],
-          waitTimer: 0.9 + Math.random() * 1.5,
-          walking: false,
-          line: lines[i % lines.length],
-          lineTimer: 5.0 + i * 0.4,
-          gifted: false,
-          partyHat: true
-        };
-      });
-      this.partyActive = true;
-      this.partyTimer = 20;
-      this.reactTimer = 3.6;
-      this.reactExpr = 'cheer';
-      this.reactBubble = `친구들아~ 내가 만든 '${recipe.name}' 같이 먹자!! ${recipe.emoji}🎉`;
-      this.spawnCelebration(640, 440, 50);
-      G.Data.saveState(G.state, { manual: true });
-      G.UI.updateHUD();
-      G.Audio.sfx.craftDone();
-      G.Input.vibrate(240, 0.5, 0.6);
-      this.checkAndCelebrateMilestones();
-      G.UI.toast(`🎉 「${recipe.emoji} ${recipe.name}」 요리 파티!! 이웃 5명 전원 참석 · 친밀도 ♥ UP · 에너지 만피!! ✨`, 4800);
+      this.inviteFriends(recipe);
     },
 
     interactVisitor(v) {
       if (!v || !G.Neighbors) return;
       const nb = v.nb;
       v.facing = this.x >= v.x ? 1 : -1;
+      this.visitors.forEach(guest=>{guest.lineTimer=0;guest.play=0;});
+      v.play = 1.75;
+      this.reactTimer = 1.75;
+      this.reactBubble = '';
+      this.reactExpr = this.partyTheme()==='kitchen' ? 'eating' : 'cheer';
       if (!v.gifted) {
         v.gifted = true;
         const rep = G.Data.getHouseReport(G.state.house, G.state);
@@ -715,15 +683,10 @@ window.DalsuGame = window.DalsuGame || {};
         G.UI.updateHUD();
         G.Audio.sfx.peach();
         this.spawnCelebration(v.x, v.y - 50, 20);
-        v.line = `집들이 선물이야! +${giftCoins}원! 우리 집 진짜 멋져!! 💖`;
-        v.lineTimer = 4.2;
-        G.UI.toast(`🎁 ${nb.emoji} ${nb.name}의 집들이 선물 +${giftCoins}원! (친밀도 ♥ UP!)`);
+        G.UI.toast(`${v.nb.name}의 선물 🪙 +${giftCoins}원`,1400);
       } else {
-        const lines = nb.visitLines || [G.Neighbors.getHousePraise(nb, G.state)];
-        v.line = lines[Math.floor(Math.random() * lines.length)];
-        v.lineTimer = 3.8;
-        G.Audio.sfx.uiOk();
-        this.spawnCelebration(v.x, v.y - 50, 10);
+        G.Audio.sfx.jump();
+        this.spawnCelebration(v.x,v.y-80,14);
       }
     },
 
@@ -985,7 +948,16 @@ window.DalsuGame = window.DalsuGame || {};
       }
     },
 
+    showItemEffect(category) {
+      const cfg=G.Data.getRoomConfig(G.state.house,this.roomId);
+      const item=G.Data.INTERIOR_CATALOG[category].find(it=>it.id===cfg[category]);
+      const prop=G.HomeArt.getRoomLayout(G.state.house,this.roomId).props.find(it=>it.id===category);
+      if(!item||!prop) return;
+      const icon = item.id==='none' ? (category==='decor'?'💧':'☕') : item.emoji;
+      this.itemEffect = { start:this.time, x:prop.x, y:prop.y-58, icon };
+    },
     interactBed() {
+      this.showItemEffect('bed');
       const cfg = G.Data.getRoomConfig(G.state.house, this.roomId);
       const bedId = cfg.bed;
       const healMap = {
@@ -1009,6 +981,7 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     interactFurniture() {
+      this.showItemEffect('furniture');
       const cfg = G.Data.getRoomConfig(G.state.house, this.roomId);
       const id = cfg.furniture;
       this.reactTimer = 2.8;
@@ -1019,30 +992,31 @@ window.DalsuGame = window.DalsuGame || {};
       } else if (id === 'pink_vanity') {
         this.reactExpr = 'happy'; this.reactBubble = '거울아 거울아~ 오늘 코디 어때? 🪞✨'; G.Audio.sfx.uiOk();
       } else if (id === 'cozy_fireplace') {
-        this.reactExpr = 'happy'; this.reactBubble = '타닥타닥~ 벽난로 앞이 너무 따뜻하고 아늑해! 🔥♡'; G.Audio.sfx.peach();
+        this.reactExpr = 'happy'; this.reactBubble = '타닥타닥, 따뜻해! 🔥♡'; G.Audio.sfx.peach();
       } else if (id === 'grand_piano') {
-        this.reactExpr = 'cheer'; this.reactBubble = '도레미파솔라시도~ 아름다운 피아노 연주! 🎹🎶';
+        this.reactExpr = 'cheer'; this.reactBubble = '딩동댕! 🎹🎶';
         this.spawnCelebration(this.x, this.y - 55, 18); G.Audio.sfx.craftDone();
       } else if (id === 'bubble_jacuzzi') {
         G.state.energy = G.state.maxEnergy; G.Data.saveState(G.state); G.UI.updateHUD();
-        this.reactExpr = 'cheer'; this.reactBubble = '보글보글 무지개 버블 스파! 에너지 풀 회복!! 🛁✨';
+        this.reactExpr = 'cheer'; this.reactBubble = '보글보글, 힘이 나! 🛁✨';
         this.spawnCelebration(this.x, this.y - 50, 24); G.Audio.sfx.peach();
       } else if (id === 'legend_arcade_throne') {
         G.state.energy = G.state.maxEnergy; G.Data.saveState(G.state); G.UI.updateHUD();
-        this.reactExpr = 'cheer'; this.reactBubble = '👑 홀로그램 별빛 분수 소파!! 에너지 풀 회복!! 🌈✨';
+        this.reactExpr = 'cheer'; this.reactBubble = '👑 별빛이 퐁퐁! 🌈✨';
         this.spawnCelebration(this.x, this.y - 50, 28); G.Audio.sfx.craftDone();
       } else if (id === 'cozy_beanbag') {
-        this.reactExpr = 'happy'; this.reactBubble = '곰돌이 소파에 폭~ 파묻히니까 천국이야! 🐻♡'; G.Audio.sfx.peach();
+        this.reactExpr = 'happy'; this.reactBubble = '곰돌이 품에 쏙! 🐻♡'; G.Audio.sfx.peach();
       } else if (id === 'aroma_table') {
-        this.reactExpr = 'happy'; this.reactBubble = '꽃향기 캔들 냄새가 솔솔~ 마음이 편안해져! 🕯️✨'; G.Audio.sfx.uiOk();
+        this.reactExpr = 'happy'; this.reactBubble = '꽃향기가 솔솔! 🕯️✨'; G.Audio.sfx.uiOk();
       } else if (id === 'mini_bookshelf') {
-        this.reactExpr = 'aha'; this.reactBubble = '재밌는 동화책이 가득 꽂혀 있어! 📚💡'; G.Audio.sfx.bookAha();
+        this.reactExpr = 'aha'; this.reactBubble = '엄마랑 한 장 더! 📚💡'; G.Audio.sfx.bookAha();
       } else {
-        this.reactExpr = 'happy'; this.reactBubble = '따뜻한 코코아 한 잔! 우리 집 최고야! ☕♡'; G.Audio.sfx.snack();
+        this.reactExpr = 'happy'; this.reactBubble = '따끈한 코코아! ☕♡'; G.Audio.sfx.snack();
       }
     },
 
     interactDecor() {
+      this.showItemEffect('decor');
       const cfg = G.Data.getRoomConfig(G.state.house, this.roomId);
       const id = cfg.decor;
       this.reactTimer = 2.8;
@@ -1050,17 +1024,17 @@ window.DalsuGame = window.DalsuGame || {};
       const lines = {
         teddy: '왕곰돌이 친구 꼬옥 안아줄게! 🧸♡',
         flower_pot: '꽃 향기가 솔솔~ 기분이 좋아져! 🌸',
-        cat_tower: '쉿! 아기 고양이가 낮잠 자고 있어! 🐱',
+        cat_tower: '쉿! 고양이가 자고 있어! 🐱',
         balloons: '와아 파티 풍선이 둥실둥실! 🎈✨',
         trophy_shelf: '내가 모험에서 모은 황금 보물들이야! 🏆✨',
-        music_box: '띠링띠링~ 반짝이는 오르골 멜로디 너무 예뻐! 🎵💖',
+        music_box: '띠링띠링! 🎵💖',
         lemon_tree: '상큼한 황금 레몬 향기가 방 안 가득해! 🍋✨',
         star_fountain: '반짝반짝 소원 분수 물소리가 시원해! ⛲✨',
-        carousel_horse: '이랴~ 집 안에 회전목마가 있다니 꿈만 같아! 🎠💖',
+        carousel_horse: '이랴, 달려라! 🎠💖',
         giant_aquarium: '우와~ 알록달록 물고기들이 인사해! 🐠🫧',
-        golden_tree: '황금 별빛 소원나무가 집안을 환하게 비춰줘!! 🌟👑'
+        golden_tree: '내 소원은 한 장 더! 🌟👑'
       };
-      this.reactBubble = lines[id] || '초록 화분에 물 줬어요! 쑥쑥 자라라~ 🌱✨';
+      this.reactBubble = lines[id] || '쑥쑥 자라라! 🌱✨';
       this.spawnCelebration(this.x, this.y - 50, 14);
       G.Audio.sfx.uiOk();
     },
@@ -1103,13 +1077,18 @@ window.DalsuGame = window.DalsuGame || {};
 
     applyDecorItem() {
       const tab = INT_TABS[this.decorTabIdx];
+      if (tab.id === 'bed' && this.roomId !== 'living') {
+        G.UI.toast('침대는 거실에 놓아요!');
+        return;
+      }
       const items = this.getOwnedDecorItems();
       const item = items[this.decorSelIdx];
       if (!item) return;
       G.Data.setRoomSlot(G.state.house, this.roomId, tab.id, item.id);
       G.Data.saveState(G.state);
       G.Audio.sfx.buy();
-      this.spawnCelebration(640, 380, 20);
+      const prop = G.HomeArt.getRoomLayout(G.state.house,this.roomId).props.find(o=>o.id===tab.id);
+      this.spawnCelebration(prop?.x||640,prop?.y||380,20);
       const rm = G.Data.HOUSE_ROOMS.find((r) => r.id === this.roomId);
       if (this.mimiVisit) {
         this.mimiVisit.mood = 'cheer';
@@ -1156,7 +1135,7 @@ window.DalsuGame = window.DalsuGame || {};
                 return `
                   <button class="shelf-tile ${i === this.decorSelIdx ? 'selected' : ''} ${eq ? 'state-equipped' : 'state-owned'}" data-nav-idx="${i}" type="button">
                     <div class="tile-top-row">
-                      <span class="tile-tag ${eq ? 'tag-equipped' : 'tag-owned'}">${eq ? '★ 적용 중' : '✓ 보유'}</span>
+                      <span class="tile-tag ${eq ? 'tag-equipped' : 'tag-owned'}">${eq ? '★ 놓았어' : '✓ 내 물건'}</span>
                     </div>
                     <canvas class="tile-thumb" id="home-decor-thumb-${i}" width="160" height="120"></canvas>
                     <div class="tile-name">${item.name}</div>
@@ -1249,6 +1228,7 @@ window.DalsuGame = window.DalsuGame || {};
       // Update strolling 2D Visitors (single guest or all 5 Home Party guests!)
       for (const v of this.visitors) {
         if (v.lineTimer > 0) v.lineTimer -= dt;
+        if (v.play>0) { v.play-=dt; v.walking=false; continue; }
         const dx = v.targetX - v.x;
         const dy = v.targetY - v.y;
         const dist = Math.hypot(dx, dy);
@@ -1262,8 +1242,8 @@ window.DalsuGame = window.DalsuGame || {};
           v.waitTimer -= dt;
           if (v.waitTimer <= 0) {
             v.waitTimer = 1.8 + Math.random() * 2.4;
-            v.targetX = 210 + Math.random() * 860;
-            v.targetY = 385 + Math.random() * 225;
+            v.targetX = v.partyHat ? v.homeX + Math.random()*96-48 : 210+Math.random()*860;
+            v.targetY = v.partyHat ? v.homeY + Math.random()*66-33 : 385+Math.random()*225;
           }
         }
       }
@@ -1375,6 +1355,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.walking = false;
       }
 
+      if (this.walking) this.partyWelcome=false;
       this.resolve2DCollisions();
 
       // Walking Pet Companion follows Harong smoothly in 2D!
@@ -1421,6 +1402,12 @@ window.DalsuGame = window.DalsuGame || {};
 
     onCanvasClick(cx, cy) {
       if (this.decorOpen || this.rankModalOpen || this.expandModalRoom) return;
+      const visitor = this.visitors.find(v=>Math.hypot(cx-v.x,cy-(v.y-55))<67);
+      if (visitor) {
+        this.walkTarget = this.targetAction = null;
+        this.interactVisitor(visitor);
+        return;
+      }
       // Tap directly on visiting Designer Mimi!
       if (this.mimiVisit && Math.hypot(cx - this.mimiVisit.x, cy - (this.mimiVisit.y - 62)) < 71) {
         this.interactMimi();
@@ -1483,16 +1470,14 @@ window.DalsuGame = window.DalsuGame || {};
           actors.push({
             y: v.y,
             render: () => {
-              G.Neighbors.drawNeighbor(ctx, v.id, v.x, v.y, {
-                time: t, scale: 1.0, facing: v.facing, walking: v.walking, happy: v.lineTimer > 0 || v.partyHat
+              const hop = v.play>0 ? Math.abs(Math.sin(v.play*9))*34 : 0;
+              ctx.save();ctx.translate(v.x,v.y-hop);
+              ctx.rotate(v.play>0 ? Math.sin(v.play*14)*.19 : 0);
+              G.Neighbors.drawNeighbor(ctx,v.id,0,0,{
+                time:t,scale:1.08,facing:v.facing,walking:v.walking,happy:v.play>0 || v.lineTimer>0
               });
-              if (v.partyHat) {
-                ctx.save();
-                ctx.fillStyle = '#ec4899'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.moveTo(v.x - 10, v.y - 74); ctx.lineTo(v.x, v.y - 98); ctx.lineTo(v.x + 10, v.y - 74); ctx.closePath(); ctx.fill(); ctx.stroke();
-                G.Art.drawStar(ctx, v.x, v.y - 100, 4, 6, 2.5, '#fde047');
-                ctx.restore();
-              }
+              if (v.partyHat) G.Book.costume(ctx,this.partyTheme(),v,t,v.index);
+              ctx.restore();
             }
           });
         }
@@ -1576,13 +1561,21 @@ window.DalsuGame = window.DalsuGame || {};
         });
       }
       for (const v of this.visitors) {
-        if (v.lineTimer > 0 && v.line) {
+        if(v.play>0) {
+          const kind = this.partyTheme();
+          const progress=1-v.play/1.75;
+          if (kind==='kitchen') {
+            const p=.5-.5*Math.cos(progress*Math.PI*2);
+            G.HomeArt.drawDish(ctx,this.partyDish?.id || 'pancake',v.x+(this.x-v.x)*p,
+              v.y-108+(this.y-v.y)*p-Math.sin(Math.PI*p)*64,.58,t);
+          } else G.Book.exchange(ctx,kind==='playroom'?1:kind,v.x,v.y-117,this.x,this.y-103,progress,26);
+        } else if (v.lineTimer > 0 && v.line) {
           G.Art.drawSpeechBubble(ctx, Math.max(190, Math.min(W - 190, v.x)), v.y - 112, `${v.nb.emoji} ${v.line}`, {
             bg: '#fffbeb', border: '#f59e0b', color: '#92400e', fontSize: 24
           });
         }
       }
-      if (!this.decorOpen && !this.rankModalOpen && !this.expandModalRoom && !(this.mimiVisit?.bubbleTimer > 0) && !(this.reactTimer > 0)) {
+      if (!this.partyWelcome && !this.visitors.some(v=>v.play>0) && !this.decorOpen && !this.rankModalOpen && !this.expandModalRoom && !(this.mimiVisit?.bubbleTimer > 0) && !(this.reactTimer > 0)) {
         const near = this.getNearbyHotspot();
         if (near) {
           G.Art.drawSpeechBubble(ctx, Math.max(170, Math.min(W - 170, near.x)), Math.max(130, near.y - (near.id === 'mimi_guide' ? 152 : 118)) + Math.sin(t * 6) * 4, `[★] ${near.label}`, {
@@ -1596,6 +1589,22 @@ window.DalsuGame = window.DalsuGame || {};
         });
       }
 
+      if (this.itemEffect) {
+        const {start,x,y,icon}=this.itemEffect;
+        const age=this.time-start;
+        if(age>1.7) this.itemEffect=null;
+        else {
+          ctx.save();
+          ctx.textAlign='center';
+          for(let i=-1;i<=1;i++){
+            const p=Math.max(0,Math.min(1,(age-.18*Math.abs(i))/1.5));
+            ctx.globalAlpha=Math.sin(p*Math.PI);
+            ctx.font=(i?'38':'60')+'px sans-serif';
+            ctx.fillText(i?'✨':icon,x+105*i*p,y-p*(i?86:130));
+          }
+          ctx.restore();
+        }
+      }
       // Celebration sparkles/hearts
       for (const c of this.celebrationFx) {
         ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, c.life));
@@ -1950,8 +1959,8 @@ window.DalsuGame = window.DalsuGame || {};
         else if (canBuy) tagHtml = `<span class="tile-tag tag-buy">🏗️ ${item.price}원</span>`;
         else tagHtml = `<span class="tile-tag tag-locked">🔒 ${item.price}원</span>`;
       } else {
-        if (st.equipped) tagHtml = '<span class="tile-tag tag-equipped">★ 배치 중</span>';
-        else if (st.owned) tagHtml = '<span class="tile-tag tag-owned">✓ 보유</span>';
+        if (st.equipped) tagHtml = '<span class="tile-tag tag-equipped">★ 놓았어</span>';
+        else if (st.owned) tagHtml = '<span class="tile-tag tag-owned">✓ 내 물건</span>';
         else if (canBuy) tagHtml = `<span class="tile-tag tag-buy">🪙 ${item.price}원</span>`;
         else tagHtml = `<span class="tile-tag tag-locked">🔒 ${item.price}원</span>`;
       }

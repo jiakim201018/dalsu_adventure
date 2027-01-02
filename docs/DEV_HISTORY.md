@@ -1,6 +1,6 @@
-# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.3`)
+# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.4`)
 
-> Complete milestone log (`1563be8` → `v4.3`).
+> Complete milestone log (`1563be8` → `v4.4`).
 > Includes **design rationale** and **root causes of solved bugs** so future AI sessions never undo hard-won fixes.
 
 ---
@@ -98,3 +98,13 @@
 - Added a golden machine preview and a shared DOM prize sheet for golden and adventure draws with readable counts, names, prices and actions.
 - Added the sunset treasure island, two pages of family letters per run and an illustrated reunion. Preserved card progress, replay behavior, save schema and backup imports.
 - Cached the three new illustrations and synchronized the PWA version.
+
+
+## Phase 7 — Jia’s long day (v4.4)
+
+- Added a six-page bedtime prologue to fresh games and a replay on the title screen. Continue loads directly. The cave, map chapters, gifts, letters and morning scene bring the family story back to the same book and bedroom.
+- Added the shared Canvas module `js/story-art.js`. Keep painted backgrounds and portrait close-ups. Moving Mimi, village buildings, doors, windows, weather props, hospital furniture and book scenes are drawn in 2D.
+- Village visits rotate among sun, rain, falling petals and snow. Each neighbor plays, reacts to house visits and can give the existing once-per-session gift. The bedside bell starts three free rounds, independent of the six treatment options.
+- Updated the four-color pad and joystick with Harong's halo and wings. Replaced the small map targets with four illustrated chapters and eight stage buttons, plus the treasure island.
+- Four room-specific parties use distinct props. Direct guest taps trigger play. Repeat party presses during the same visit start a group celebration without another fee. Catalog samples fit each item's silhouette and distinguish placed and owned items.
+- Checked eight viewport sizes including the short 4:3 clinic dock, all 69 catalog previews, 60 riddles, 17 scenes, three endings, legacy saves and offline startup. Excluded the private portrait from static serving and version control.

@@ -37,8 +37,9 @@ window.DalsuGame = window.DalsuGame || {};
     startContinue() {
       G.Audio.unlock();
       G.Audio.sfx.uiOk();
-      if (!G.Data.hasAnySave()) G.Data.saveState(G.state, { slotIdx: 0, silent: true });
-      G.switchScene('village');
+      const fresh = !G.Data.hasAnySave();
+      if (fresh) G.Data.saveState(G.state, { slotIdx: 0, silent: true });
+      G.switchScene('village',fresh ? {opening:true,spawnAt:'home'} : {});
     },
     startNewGame() {
       G.Audio.unlock();
@@ -53,7 +54,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.state.difficulty = curDiff;
         G.Data.saveState(G.state, { slotIdx: 0, manual: true });
         G.UI.updateHUD();
-        G.switchScene('village');
+        G.switchScene('village',{opening:true,spawnAt:'home'});
         return;
       }
       if (G.openNewGameModal) G.openNewGameModal();
@@ -105,8 +106,10 @@ window.DalsuGame = window.DalsuGame || {};
       } else {
         buttons.push({ x: 47, y: 523, w: 553, h: 92, label: '▶ 모험 시작', tone: 'sun', run: () => this.startNewGame() });
       }
+      if (saved) buttons.push({ x:47,y:642,w:248,h:58,tone:'light',label:'📖 지아의 꿈',
+        run:()=>G.switchScene('village',{opening:true,spawnAt:'home'}) });
       if (G.shouldShowFullscreenButton()) {
-        buttons.push({ x: 179, y: 642, w: 285, h: 58, tone: 'light',
+        buttons.push({ x: saved ? 315 : 179, y: 642, w: 285, h: 58, tone: 'light',
           label: G.isDomFullscreen() ? '↙️ 전체화면 끄기' : '⛶ 전체화면', run: () => G.toggleFullscreen() });
       }
       return buttons;
@@ -183,8 +186,6 @@ window.DalsuGame = window.DalsuGame || {};
   /* =====================================================================
    * 2. SUNNY VILLAGE HUB (마을: 인테리어 가게 + 하롱이의 집 + 동굴 + 상점 + 병원)
    * ===================================================================== */
-  const villageArt = new Image();
-  villageArt.src = 'art/village.webp';
   const VILLAGE_W = 2100;
   const LANDMARKS = [
     { id: 'interior', x: 240, short: '🛋️ 인테리어', label: '인테리어 가게', sub: '상담실 & 방 확장·꾸미기', action: () => G.switchScene('interior') },
@@ -222,6 +223,10 @@ window.DalsuGame = window.DalsuGame || {};
       this.chatNeighbor = null;
       this.chatText = '';
       this.chatSel = 0;
+      const skies = ['sun','rain','breeze','snow'].filter(w => w !== this.weather);
+      this.weather = skies[Math.floor(Math.random() * skies.length)];
+      this.doors = {};
+      this.windowVisit = null;
       // Initialize strolling friendly village neighbors!
       this.neighbors = (G.Neighbors && G.Neighbors.LIST ? G.Neighbors.LIST : []).map((nb) => ({
         nb,
@@ -254,6 +259,48 @@ window.DalsuGame = window.DalsuGame || {};
       if (G.Data.getInjuryLevel(G.state) > 0 && opts.fromCave) {
         G.UI.toast('🩹 하롱이가 다쳤어요! 오른쪽 병원에서 치료해 줄까요?');
       }
+      this.opening = opts.opening ? {page:0,age:0} : null;
+      if(this.opening) {
+        G.UI.setFocusMode(true);
+        this.renderOpening();
+      }
+    },
+    renderOpening() {
+      const page = this.opening.page;
+      const pages = [
+        ['지아','엄마, 아직 자기 싫어!'],
+        ['지아','하루가 더 길면 좋겠어.'],
+        ['엄마','그럼 하롱이 책을 한 장 더 읽을까?'],
+        ['지아','보물을 찾으러… 쿨쿨…'],
+        ['지아','내가 왜 하롱이가 됐지?'],
+        ['하롱이','모험 동굴로 가서 보물을 찾자!']
+      ];
+      const [who,line]=pages[page];
+      G.UI.showOverlay(`<section class="bedtime" aria-live="polite">
+        <button id="dream-skip">건너뛰기</button>
+        <div><p><b>${who}</b> ${line}</p>
+        <button class="story-btn" id="dream-next">${page===5?'마을로':'다음 ▶'}</button></div>
+      </section>`);
+      document.getElementById('dream-next').onclick=()=>this.turnPage();
+      document.getElementById('dream-skip').onclick=()=>this.finishOpening();
+    },
+    turnPage() {
+      if (!this.opening || this.opening.age<.22) return;
+      if (this.opening.page===5) return this.finishOpening();
+      this.opening.page++;
+      this.opening.age=0;
+      if(this.opening.page===4) G.Audio.sfx.bookAha();
+      else G.Audio.sfx.uiMove();
+      this.renderOpening();
+    },
+    finishOpening() {
+      this.opening = null;
+      G.UI.hideOverlay();
+      G.UI.setFocusMode(false);
+      this.poseType='cheer';
+      this.poseTimer=3.4;
+      this.poseBubble='보물을 찾으러 가자!';
+      G.Audio.sfx.jump();
     },
     getNearbyNeighbor() {
       let best = null;
@@ -271,11 +318,21 @@ window.DalsuGame = window.DalsuGame || {};
       nObj.facing = this.x >= nObj.x ? 1 : -1;
       this.facing = nObj.x >= this.x ? 1 : -1;
       nObj.happyTimer = 2.4;
-      this.chatText = G.Neighbors.getContextualGreeting(nObj.nb, G.state);
+      this.playTime = 0;
+      this.playAction = -1;
+      this.chatText = {sun:'같이 공놀이할까?',rain:'물웅덩이에 폴짝!',snow:'눈싸움할까?',breeze:'꽃바람 따라 춤추자!'}[this.weather];
+      const adv=G.state.adventure;
+      if(!adv.endingSeen) {
+        const trail=['모험 동굴에 별이 떨어졌어!', '동굴 안쪽도 가 봐!', '산길에 자동차가 기다려!', '구름 너머로 달려 봐!',
+          '눈꽃 썰매를 타 보자!', '눈길 끝에 바다가 보여!', '배를 타고 보물섬으로!', '문어 뒤에 보물이 있어!'];
+        this.chatText=trail[adv.highestUnlocked] || this.chatText;
+      }
+      G.UI.setFocusMode(true);
       G.Audio.sfx.uiOk();
       this.renderNeighborChat();
     },
     closeNeighborChat() {
+      G.UI.setFocusMode(false);
       this.chatNeighbor = null;
       G.UI.hideOverlay();
       G.UI.setHints([
@@ -291,9 +348,11 @@ window.DalsuGame = window.DalsuGame || {};
       if (!nObj || !G.Neighbors) return;
       const nb = nObj.nb;
       nObj.happyTimer = 2.6;
+      this.playAction = idx;
+      this.playTime = 0;
       if (idx === 0) {
         // Cozy chat + Friendship Heart!
-        const nextLine = nb.chats[Math.floor(Math.random() * nb.chats.length)];
+        const nextLine = {sun:'받아라!',rain:'첨벙첨벙!',snow:'눈뭉치 받아!',breeze:'빙글빙글!'}[this.weather];
         G.Neighbors.addHeart(G.state, nb.id);
         G.Data.saveState(G.state);
         this.chatText = nextLine;
@@ -303,7 +362,7 @@ window.DalsuGame = window.DalsuGame || {};
         // Brag about Harong's decorated House!
         G.Neighbors.addHeart(G.state, nb.id);
         G.Data.saveState(G.state);
-        this.chatText = G.Neighbors.getHousePraise(nb, G.state);
+        this.chatText = ['우리 집에 놀러 와!', '우와, 별이 반짝여!','다음엔 같이 꾸미자!'][Math.min(2,G.state.house.unlockedRooms.length-1)];
         G.Audio.sfx.peach();
         this.renderNeighborChat();
       } else if (idx === 2) {
@@ -319,7 +378,8 @@ window.DalsuGame = window.DalsuGame || {};
       }
     },
     renderOverlay() {
-      if (this.chatNeighbor) this.renderNeighborChat();
+      if (this.opening) this.renderOpening();
+      else if (this.chatNeighbor) this.renderNeighborChat();
     },
     renderNeighborChat() {
       const nObj = this.chatNeighbor;
@@ -329,30 +389,24 @@ window.DalsuGame = window.DalsuGame || {};
       const heartsStr = '♥'.repeat(hCount) + '♡'.repeat(5 - hCount);
       const giftReady = G.Neighbors.canGiveGift(nb.id);
       const opts = [
-        '💬 이야기',
+        {sun:'공놀이',rain:'물장구',snow:'눈싸움',breeze:'춤추기'}[this.weather],
         '🏡 집 자랑',
-        giftReady ? '🎁 선물 받기' : '💛 응원하기',
+        giftReady ? '🎁 선물' : '💛 응원',
         '👋 또 봐!'
       ];
-      const html = `
-        <div class="ui-card neighbor-chat-right">
-          <div class="ui-header">
-            <div class="ui-title">${nb.emoji} ${nb.name} <span class="shop-count-pill">${heartsStr}</span></div>
-            <button class="ui-close-btn" id="nb-close" type="button">닫기</button>
+      G.UI.showOverlay(`
+        <section class="friend-book">
+          <div class="friend-play">
+            <b>${nb.name} <span>${heartsStr}</span></b>
+            <canvas width="640" height="300" id="friend-game"></canvas>
           </div>
-          <div class="neighbor-chat-body">
-            <div style="font-size:16px;font-weight:800;color:#64748b;">✨ ${nb.role}</div>
-            <div class="neighbor-bubble">${this.chatText}</div>
-            <div class="neighbor-actions">
-              ${opts.map((label, i) => `
-                <button class="neighbor-btn ${i === this.chatSel ? 'selected' : ''}" data-nb-act="${i}" type="button">${label}</button>
-              `).join('')}
-            </div>
+          <div class="friend-menu">
+            <strong>${this.chatText}</strong>
+            <div>${opts.map((label,i)=>`<button class="story-btn ${i===this.chatSel?'chosen':''}" data-nb-act="${i}">${label}</button>`).join('')}</div>
           </div>
-        </div>
-      `;
-      G.UI.showOverlay(html);
-      document.getElementById('nb-close').onclick = () => { G.Audio.sfx.uiBack(); this.closeNeighborChat(); };
+        </section>`);
+      this.friendCtx = document.getElementById('friend-game').getContext('2d');
+      this.friendCtx.canvas.onclick = () => this.runNeighborAction(0);
       document.querySelectorAll('[data-nb-act]').forEach((btn) => {
         btn.onclick = () => {
           this.chatSel = Number(btn.dataset.nbAct);
@@ -394,8 +448,21 @@ window.DalsuGame = window.DalsuGame || {};
     },
     update(dt) {
       this.time += dt;
+      if (this.opening) {
+        const story=this.opening;
+        story.age+=dt;
+        if (G.Input.justPressed.cancel) this.finishOpening();
+        else if (G.Input.justPressed.confirm || G.Input.justPressed.action ||
+          (story.page<5 && story.age >= [3.5,3.7,4.3,3.65,4][story.page])) this.turnPage();
+        return;
+      }
       if (this.poseTimer > 0) this.poseTimer -= dt;
 
+      if (this.windowVisit && (this.windowVisit.left -= dt) <= 0) this.windowVisit = null;
+      for (const [id, x] of G.Book.houses) {
+        const value = this.doors[id] || 0;
+        this.doors[id] = Math.max(0, Math.min(1, value + dt * (Math.abs(this.x-x) < 147 || this.windowVisit?.id === id ? 4 : -3)));
+      }
       // Update strolling Village Neighbors!
       for (const n of this.neighbors) {
         if (n.happyTimer > 0) n.happyTimer -= dt;
@@ -419,6 +486,7 @@ window.DalsuGame = window.DalsuGame || {};
       }
 
       if (this.chatNeighbor) {
+        this.playTime += dt;
         // Gently frame Harong & Neighbor in the LEFT half of screen so Right-Side Chat Dock NEVER covers them!
         const midX = (this.x + this.chatNeighbor.x) * 0.5;
         const chatCam = Math.max(0, Math.min(VILLAGE_W - W, midX - W * 0.28));
@@ -527,9 +595,23 @@ window.DalsuGame = window.DalsuGame || {};
       }
     },
     onCanvasClick(cx, cy) {
+      if (this.opening) return this.turnPage();
       if (this.chatNeighbor) return;
 
       const worldX = cx + this.camX;
+      // A tap on a window invites a weather-specific greeting from the street.
+      for (const [id, x] of G.Book.houses) {
+        if (Math.abs(worldX - x - 94) < 44 && Math.abs(cy-446)<43) {
+          this.doors[id] = 1;
+          this.windowVisit = { id, left: 2 };
+          this.poseType = 'cheer';
+          this.poseTimer = 1.6;
+          this.poseBubble = {rain:'첨벙!',sun:'안녕!',snow:'눈이다!',breeze:'빙글빙글!'}[this.weather];
+          this.neighbors.forEach(n => { n.happyTimer = 2; });
+          G.Audio.sfx.peach();
+          return;
+        }
+      }
       // Tap directly on any Village Neighbor to walk over and chat!
       for (const n of this.neighbors) {
         if (Math.abs(worldX - n.x) < 52 && cy > 470 && cy < 625) {
@@ -662,6 +744,7 @@ window.DalsuGame = window.DalsuGame || {};
 
     draw(ctx) {
       const t = this.time;
+      if(this.opening) return G.Book.dream(ctx,this.opening.page,this.opening.age,t);
       if (!G.Art.drawScenery(ctx, 'mountain', -this.camX * .18, -84, 1430, 750)) {
         ctx.fillStyle = '#b6edf5';
         ctx.fillRect(0, 0, W, H);
@@ -705,17 +788,8 @@ window.DalsuGame = window.DalsuGame || {};
       const nearId = near ? near.id : null;
       const hasLegendCard = !!(G.state && G.state.adventure && G.state.adventure.legendCard);
 
-      // Four transparent facades. Leave the hand-drawn cave and its entrance clear.
-      const rooms = G.state.house.unlockedRooms.length;
-      for (const [idx, x] of [240, 620, 1420, 1790].entries()) {
-        const size = idx === 1 ? 282 + (rooms - 1) * 10 : 298;
-        ctx.fillStyle = 'rgba(63,43,52,.22)';
-        ctx.beginPath(); ctx.ellipse(x, 546, size / 2, 17, 0, 0, Math.PI * 2); ctx.fill();
-        if (villageArt.naturalWidth) {
-          const w = villageArt.naturalWidth / 2, h = villageArt.naturalHeight / 2;
-          ctx.drawImage(villageArt, idx % 2 * w, Math.floor(idx / 2) * h, w, h,
-            x - size / 2, 562 - size, size, size);
-        }
+      for (const house of G.Book.houses) {
+        G.Book.facade(ctx, house, t, this.doors[house[0]] || 0, G.state.house.unlockedRooms.length, this.weather === 'snow');
       }
 
       // ---- LANDMARK 3: JIA'S ICONIC ADVENTURE CAVE (⛰️ 모험 동굴 — Photo #1 '으앙!' 100% Unobstructed!) ----
@@ -761,6 +835,9 @@ window.DalsuGame = window.DalsuGame || {};
 
       G.Art.drawAmbulance(ctx, 1962, 556, t, 0.72, G.Data.getInjuryLevel(G.state) >= 3);
 
+      ctx.save(); ctx.translate(this.camX,0);
+      G.Book.weather(ctx,this.weather,t,this.camX);
+      ctx.restore();
       // ---- UNIFIED LARGE HIGH-CONTRAST STORYBOOK SIGNBOARDS FOR ALL BUILDINGS (Single-line labels) ----
       // (Landmark 3 '⛰️ 모험 동굴' signboard is already drawn cleanly behind Jia's cave crest above!)
       this.drawVillageSignboard(ctx, 240, 212, {
@@ -784,6 +861,10 @@ window.DalsuGame = window.DalsuGame || {};
         active: nearId === 'hospital', t
       });
 
+      if (!clearedCnt && !G.state.adventure.endingSeen) {
+        const y=327+Math.sin(4*t)*7;
+        G.Art.drawStar(ctx,1040,y,5,34,17,'#ffe94f','#7b3c24');
+      }
       // Draw Strolling Friendly Village Neighbors!
       const nearNb = this.getNearbyNeighbor();
       if (G.Neighbors) {
@@ -792,6 +873,7 @@ window.DalsuGame = window.DalsuGame || {};
             time: t, scale: 1.08, facing: n.facing, walking: n.walking,
             happy: n.happyTimer > 0 || this.chatNeighbor === n
           });
+          G.Book.outfit(ctx, this.weather, n.x, n.y, t, n.facing);
           // Keep names above the virtual pad at the two edges of a narrow stage.
           const screenX = n.x - this.camX;
           const narrow = window.innerWidth < 540;
@@ -814,10 +896,10 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      if (!this.chatNeighbor) {
+      if (!this.chatNeighbor && this.poseTimer <= 0) {
         if (nearNb && (!near || Math.abs(this.x - nearNb.x) <= Math.abs(this.x - near.x))) {
           const floatY = Math.sin(t * 6) * 5;
-          G.Art.drawSpeechBubble(ctx, nearNb.x, nearNb.y - 155 + floatY, `★ ${nearNb.nb.name}랑 대화`, {
+          G.Art.drawSpeechBubble(ctx, nearNb.x, nearNb.y - (this.weather === 'rain' ? 196 : 155) + floatY, `★ ${nearNb.nb.name}랑 대화`, {
             bg: '#fce7f3', border: '#ec4899', color: '#9d174d', viewLeft: this.camX, fontSize: 29
           });
         } else if (near) {
@@ -852,13 +934,17 @@ window.DalsuGame = window.DalsuGame || {};
         superLevel: Math.max(1, G.state.smartLevel)
       });
 
+      if (this.weather === 'rain') G.Book.outfit(ctx,'rain',this.x,this.y-7,t,this.facing);
       if (this.poseTimer > 0 && this.poseBubble) {
-        G.Art.drawSpeechBubble(ctx, this.x, this.y - 122, this.poseBubble, {
+        G.Art.drawSpeechBubble(ctx, this.x, this.y - (this.weather === 'rain' ? 184 : 122), this.poseBubble, {
           bg: '#fff1f2',
           border: '#ec4899',
           color: '#9d174d',
           viewLeft: this.camX, fontSize: 29
         });
+      }
+      if (this.chatNeighbor && this.friendCtx) {
+        G.Book.playdate(this.friendCtx,this.chatNeighbor.nb.id,this.weather,t,this.playAction,this.playTime);
       }
       ctx.restore(); // end scrolling world (Village sky stays 100% open; Map opens via crisp top-right [🗺️ 마을 지도] button!)
     }
@@ -873,8 +959,6 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'food', label: '간식' }
   ];
 
-  const clinic = new Image();
-  clinic.src = 'art/clinic.webp';
   const HospitalScene = {
     time: 0,
     tabIdx: 0,
@@ -890,6 +974,8 @@ window.DalsuGame = window.DalsuGame || {};
       this.anim = null;
       this.ambulanceHonk = 0;
       this.teddyCheer = 0;
+      this.visit = null;
+      this.gameIndex = 0;
       this.particles = [];
       G.Audio.playBgm('hospital');
       if (G.state.arrivedByAmbulance) {
@@ -902,6 +988,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.UI.setHints([
         { badge: 'LB/RB', cls: 'hint-pad', label: '코너 이동 (Q/E)' },
         { badge: '◀▶', cls: 'hint-pad', label: '치료 선택' },
+        { badge: '✦', cls: 'hint-action', label: '간호사 부르기' },
         { badge: '★', cls: 'hint-confirm', label: '치료 받기 (Enter/터치)' },
         { badge: '↩', cls: 'hint-cancel', label: '마을로 나가기 (Esc)' }
       ]);
@@ -1051,6 +1138,16 @@ window.DalsuGame = window.DalsuGame || {};
       const actTile = document.querySelector('.hosp-menu-tile.selected');
       if (actTile && actTile.scrollIntoView) actTile.scrollIntoView({ inline: 'center', block: 'nearest' });
     },
+    ringBell() {
+      if (this.anim) return;
+      if (this.visit) {
+        this.spawnSparkles(365,255);
+        this.visit.time = .85;
+        this.visit.kind = (this.visit.kind+1)%3;
+      } else this.visit = { time: 0, kind: this.gameIndex++ % 3 };
+      G.Audio.sfx.peach();
+      G.Input.vibrate(90,.15,.2);
+    },
     startTreatment() {
       if (this.anim) return;
       const list = this.getTreatmentsList();
@@ -1081,6 +1178,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       G.Input.vibrate(140, 0.25, 0.35);
 
+      this.visit = null;
       this.anim = {
         treat: tr,
         timer: 0,
@@ -1092,6 +1190,10 @@ window.DalsuGame = window.DalsuGame || {};
     onCanvasClick(cx, cy) {
       if (this.anim) return;
       const ly = cy - this.getStageShiftY();
+      if ((cx < 211 && ly > 316) || (this.visit && cx > 206 && cx < 680 && ly > 155)) {
+        this.ringBell();
+        return;
+      }
       // Tap Nurse's Room (right half) -> Friendly Nurse wave & kitchen sizzle!
       if (cx >= 646 && cx <= 1226 && ly >= 78 && ly <= 548) {
         this.teddyCheer = 2.2;
@@ -1122,6 +1224,16 @@ window.DalsuGame = window.DalsuGame || {};
       this.time += dt;
       if (this.ambulanceHonk > 0) this.ambulanceHonk -= dt;
       if (this.teddyCheer > 0) this.teddyCheer -= dt;
+      if (G.Input.justPressed.action) this.ringBell();
+      if (this.visit) {
+        const last = this.visit.time;
+        this.visit.time += dt;
+        if (last < 1.55 && this.visit.time >= 1.55) {
+          this.spawnSparkles(372,243);
+          G.Audio.sfx.jump();
+        }
+        if (this.visit.time >= 3.1) this.visit = null;
+      }
 
       this.particles.forEach((p) => {
         p.x += p.vx * dt;
@@ -1316,23 +1428,12 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.translate(0, stageShiftY);
 
       // Keep all actors in the same coordinates while the treatment dock opens and closes.
-      if (clinic.naturalWidth) {
-        ctx.drawImage(clinic, 0, 58, W, 512);
-      } else {
-        ctx.fillStyle = '#fff1d8'; ctx.fillRect(0, 58, W, 512);
-        ctx.fillStyle = '#a2e2d6'; ctx.fillRect(0, 58, W / 2, 512);
-        ctx.fillStyle = '#ffadab'; G.Art.drawRoundedRect(ctx, 156, 350, 388, 82, 26); ctx.fill();
-      }
+      const cooking = this.anim?.treat.id === 'meal' && this.anim.timer < 1.05;
+      G.Book.ward(ctx,t,this.anim ? null : !!this.visit,cooking);
       if (this.ambulanceHonk > 0) {
         G.Art.drawAmbulance(ctx, 104, 218 + Math.sin(t * 12) * 4, t, 0.88, true);
       }
-      // Animate the kitchen on the far right, leaving a path for the nurse.
-      const cooking = this.anim?.treat.id === 'meal' && this.anim.timer < 1.05;
       ctx.save();
-      ctx.textAlign = 'center';
-      ctx.font = '78px sans-serif';
-      ctx.fillText('🍲', 1060, 315 + (cooking ? Math.sin(t * 20) * 5 : 0));
-      ctx.fillText('🧃', 1198, 314);
       for (let i = 0; i < 5; i++) {
         const p = (t * (cooking ? 1.6 : .53) + i / 5) % 1;
         ctx.fillStyle = `rgba(255,255,255,${.72 * (1-p)})`;
@@ -1395,6 +1496,17 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
+      const visit = this.visit;
+      if (visit) {
+        const age = visit.time;
+        const p = Math.min(1,age/.75,(3.1-age)/.75);
+        nurseX -= 230*p*p*(3-2*p);
+        nurseProp = null;
+        dalsuExpr = age<1.45 ? 'excited' : 'cheer';
+        dalsuFloatY = age>1.35 ? -28*Math.abs(Math.sin((age-1.35)*8)) : 0;
+        dalsuRot = Math.sin(age*10)*.12;
+      }
+
       // Rainbow Laser Beam shining down from overhead Laser Pod onto Harong!
       if (this.anim && this.anim.treat.id === 'laser' && this.anim.timer < 2.2) {
         ctx.save();
@@ -1433,7 +1545,10 @@ window.DalsuGame = window.DalsuGame || {};
       const nurseBounce = this.teddyCheer > 0 ? Math.abs(Math.sin(t * 10)) * -12 : 0;
       ctx.fillStyle = 'rgba(98,50,33,.20)';
       ctx.beginPath(); ctx.ellipse(nurseX, nurseY + 79, 63, 13, 0, 0, Math.PI * 2); ctx.fill();
-      G.Art.drawNurse(ctx, nurseX, nurseY + nurseBounce, t, { scale: nurseScale, prop: nurseProp, walking: !!this.anim && this.anim.timer < .65, wave: this.teddyCheer > 0 });
+      G.Art.drawNurse(ctx, nurseX, nurseY + nurseBounce, t, { scale: nurseScale, prop: nurseProp, walking: visit ? visit.time<.75 || visit.time>2.35 : !!this.anim && this.anim.timer < .65, wave: !!visit || this.teddyCheer > 0 });
+      if (visit && visit.time>.65 && visit.time<2.45) {
+        G.Book.exchange(ctx, visit.kind, nurseX-44,276,377,207,(visit.time-.65)/1.8);
+      }
 
       if (this.anim) {
         const at = this.anim.timer;
@@ -1465,10 +1580,10 @@ window.DalsuGame = window.DalsuGame || {};
         const dock = document.querySelector('.hospital-top-dock');
         const rect = ctx.canvas.getBoundingClientRect();
         const roomTop = dock && rect.height ? (dock.getBoundingClientRect().bottom - rect.top) * H / rect.height - stageShiftY : 0;
-        if (roomTop < 105) G.Art.drawSpeechBubble(ctx, 392, 170, line, {
+        if (!visit && roomTop < 105) G.Art.drawSpeechBubble(ctx, 392, 170, line, {
           bg: '#fffdf6', border: '#a05f49', color: '#643c38', fontSize: 33
         });
-        if (this.teddyCheer > 0) {
+        if (!visit && this.teddyCheer > 0) {
           G.Art.drawSpeechBubble(ctx, 810, 217, '힘을 내, 하롱이!', {
             bg: '#fff1f2', border: '#ec4899', color: '#be185d', fontSize: 32
           });
