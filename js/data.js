@@ -3,7 +3,7 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '2.0';
+  const APP_VERSION = '2.1';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
   const DEFAULT_SLOT_NAMES = ['달수 1', '달수 2', '달수 3'];
@@ -369,29 +369,70 @@ window.DalsuGame = window.DalsuGame || {};
 
   const DESIGNER_TIPS = [
     {
-      title: '🌸 딸기 공주님 방 컨셉!',
-      line: '핑크 리본 벽지 + 하트 카펫 + 공주 침대 + 화장대 조합 어때요?',
-      themeHouse: { wallpaper: 'pink_ribbon', floor: 'pink_carpet', bed: 'princess_bed', window: 'heart_win', furniture: 'pink_vanity', decor: 'teddy' }
+      id: 'princess',
+      emoji: '🌸',
+      shortName: '딸기 공주방',
+      title: '🌸 딸기 공주방',
+      accent: '#ec4899',
+      bg: '#fdf2f8',
+      line: '핑크 리본 공주방 어때요? 완전 찰떡!! 💖',
+      cheerLine: '와아!! 반짝 공주방 완성!! 너무 예뻐요!! 👑💖',
+      themeHouse: { wallpaper: 'pink_ribbon', floor: 'pink_carpet', bed: 'princess_bed', window: 'heart_win', furniture: 'pink_vanity', decor: 'teddy', light: 'heart_garland', wallart: 'royal_mirror' }
     },
     {
-      title: '☁️ 폭신 구름 나라 컨셉!',
-      line: '뭉게구름 벽지 + 구름 카펫 + 하늘 구름 침대 + 무지개 창문 추천해요!',
-      themeHouse: { wallpaper: 'sky_cloud', floor: 'cloud_rug', bed: 'cloud_bed', window: 'rainbow_win', furniture: 'berry_table', decor: 'balloons' }
+      id: 'cloud',
+      emoji: '☁️',
+      shortName: '구름 나라',
+      title: '☁️ 폭신 구름 나라',
+      accent: '#0284c7',
+      bg: '#f0f9ff',
+      line: '둥실둥실 구름 위에서 꿀잠 자볼까요? ☁️✨',
+      cheerLine: '구름 나라 완성!! 포근포근 최고예요!! ☁️🌈',
+      themeHouse: { wallpaper: 'sky_cloud', floor: 'cloud_rug', bed: 'cloud_bed', window: 'rainbow_win', furniture: 'cozy_beanbag', decor: 'balloons', light: 'cloud_moon_light', wallart: 'plush_shelf' }
     },
     {
-      title: '🌌 반짝 우주 아지트 컨셉!',
-      line: '밤하늘 우주 벽지 + 별빛 대리석 + 초승달 창문 + 게임기 TV 최고예요!',
-      themeHouse: { wallpaper: 'star_galaxy', floor: 'star_marble', bed: 'cloud_bed', window: 'moon_lamp', furniture: 'game_tv', decor: 'trophy_shelf' }
+      id: 'space',
+      emoji: '🌌',
+      shortName: '우주 아지트',
+      title: '🌌 반짝 우주방',
+      accent: '#7c3aed',
+      bg: '#f5f3ff',
+      line: '반짝반짝 별빛 우주 아지트 출발!! 🚀🌟',
+      cheerLine: '우주 아지트 완성!! 별들이 쏟아져요!! 🌌✨',
+      themeHouse: { wallpaper: 'star_galaxy', floor: 'star_marble', bed: 'cloud_bed', window: 'moon_lamp', furniture: 'game_tv', decor: 'trophy_shelf', light: 'star_pendant', wallart: 'star_map' }
     },
     {
-      title: '🐱 포근한 고양이 인형 방!',
-      line: '민트 꽃 벽지 + 아기 고양이 침대 + 캣타워 + 미니 책장이 찰떡이에요!',
-      themeHouse: { wallpaper: 'mint_garden', floor: 'pastel_tile', bed: 'cat_sofa_bed', window: 'basic_win', furniture: 'mini_bookshelf', decor: 'cat_tower' }
+      id: 'cat',
+      emoji: '🐱',
+      shortName: '고양이 방',
+      title: '🐱 포근 고양이방',
+      accent: '#d97706',
+      bg: '#fffbeb',
+      line: '야옹~ 아기 고양이랑 노는 포근한 방!! 🐾💛',
+      cheerLine: '야옹!! 귀여운 고양이 방 완성!! 🐱💛',
+      themeHouse: { wallpaper: 'mint_garden', floor: 'pastel_tile', bed: 'cat_sofa_bed', window: 'basic_win', furniture: 'mini_bookshelf', decor: 'cat_tower', light: 'rainbow_flags', wallart: 'cat_clock' }
     },
     {
-      title: '👑 황금 궁전 멋진 방!',
-      line: '핑크 골드 궁전 벽지 + 샹들리에 + 딸기 케이크 침대 + 황금 장식장!',
-      themeHouse: { wallpaper: 'royal_gold', floor: 'star_marble', bed: 'berry_bed', window: 'chandelier', furniture: 'berry_table', decor: 'trophy_shelf' }
+      id: 'royal',
+      emoji: '👑',
+      shortName: '황금 궁전',
+      title: '👑 황금 궁전방',
+      accent: '#b45309',
+      bg: '#fefce8',
+      line: '눈부신 황금 샹들리에 궁전 어때요? 👑✨',
+      cheerLine: '우와아!! 전설의 황금 궁전 완성!! 👑🎉',
+      themeHouse: { wallpaper: 'royal_gold', floor: 'star_marble', bed: 'berry_bed', window: 'chandelier', furniture: 'aroma_table', decor: 'music_box', light: 'golden_lanterns', wallart: 'royal_mirror' }
+    },
+    {
+      id: 'sakura',
+      emoji: '🌷',
+      shortName: '벚꽃 정원',
+      title: '🌷 향긋 벚꽃방',
+      accent: '#16a34a',
+      bg: '#f0fdf4',
+      line: '꽃향기 솔솔~ 봄날 벚꽃 정원 방이에요! 🌷🌿',
+      cheerLine: '봄꽃 가득!! 향기로운 벚꽃방 완성!! 🌸✨',
+      themeHouse: { wallpaper: 'sakura_palace', floor: 'flower_lawn', bed: 'swan_carriage_bed', window: 'rainbow_win', furniture: 'dessert_bar', decor: 'lemon_tree', light: 'heart_garland', wallart: 'family_frame' }
     }
   ];
 

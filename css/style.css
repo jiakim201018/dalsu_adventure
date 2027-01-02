@@ -1709,6 +1709,159 @@ html, body {
   border-color: #d97706;
 }
 
+/* ---- Dedicated Designer Mimi Consultation Studio (Big Character, Short Bubble, Theme Cards) ---- */
+.consult-left-pane {
+  width: clamp(255px, 34%, 340px);
+  gap: 8px;
+}
+
+.consult-hero-stage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  background: linear-gradient(135deg, #fffdf7 0%, #fdf2f8 100%);
+  border: 3px solid #ec4899;
+  border-radius: 18px;
+  padding: 8px 10px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(236, 72, 153, 0.22);
+}
+
+.consult-hero-canvas {
+  width: 104px;
+  height: auto;
+  aspect-ratio: 144 / 122;
+  border-radius: 14px;
+  border: 2.5px solid #f472b6;
+  flex-shrink: 0;
+  background: #fdf2f8;
+}
+
+.consult-hero-bubble {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.consult-hero-name {
+  font-size: 12px;
+  font-weight: 900;
+  color: #be185d;
+}
+
+.consult-hero-line {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #1e293b;
+  line-height: 1.35;
+}
+
+.consult-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.consult-theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 9px 6px;
+  border-radius: 16px;
+  border: 3px solid #cbd5e1;
+  background: var(--ct-bg, #ffffff);
+  cursor: pointer;
+  font-family: var(--font-main);
+  transition: transform 0.1s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.consult-theme-card:hover {
+  transform: translateY(-2px);
+}
+
+.consult-theme-card.selected {
+  border-color: var(--ct-accent, #ec4899);
+  border-width: 3.5px;
+  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.2), 0 4px 0 rgba(51, 65, 85, 0.22);
+  transform: translateY(-2px);
+}
+
+.ct-emoji {
+  font-size: 28px;
+  line-height: 1.05;
+}
+
+.ct-name {
+  font-size: 13px;
+  font-weight: 900;
+  color: #1e293b;
+}
+
+.ct-badge {
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+.ct-badge.ct-done {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ct-badge.ct-prog {
+  background: rgba(255, 255, 255, 0.85);
+  color: #475569;
+  border: 1.5px solid #cbd5e1;
+}
+
+@media (max-width: 900px), (max-height: 560px) {
+  .consult-left-pane {
+    width: clamp(210px, 37%, 268px);
+    gap: 5px;
+  }
+  .consult-hero-stage {
+    padding: 5px 7px;
+    gap: 7px;
+  }
+  .consult-hero-canvas {
+    width: 74px;
+  }
+  .consult-hero-line {
+    font-size: 12px;
+  }
+  .ct-emoji {
+    font-size: 22px;
+  }
+  .ct-name {
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 600px) {
+  .consult-left-pane {
+    width: 100%;
+    max-height: 48%;
+    display: flex;
+    flex-direction: column;
+  }
+  .consult-hero-canvas {
+    width: 78px;
+  }
+  .consult-hero-line {
+    font-size: 13px;
+  }
+  .consult-theme-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+
 /* ---- Full-Size Interactive Storybook Village & House Floorplan Map Modal ---- */
 .bigmap-body {
   padding: 16px 18px 18px;

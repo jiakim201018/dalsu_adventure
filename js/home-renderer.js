@@ -1599,25 +1599,131 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.restore();
   }
 
-  function drawDesigner(ctx, x, y, time, scale = 1) {
-    const bob = Math.sin(time * 3.8) * -2;
-    ctx.save(); ctx.translate(x, y + bob); ctx.scale(scale, scale);
-    ctx.strokeStyle = OUTLINE; ctx.lineWidth = 3;
-    ctx.fillStyle = '#fef3c7';
-    ctx.beginPath(); ctx.moveTo(-18, -2); ctx.lineTo(18, -2); ctx.lineTo(24, 34); ctx.lineTo(-24, 34); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#a78bfa'; ctx.fillRect(-13, 4, 26, 28); ctx.strokeRect(-13, 4, 26, 28);
-    [-10, 10].forEach((ex) => {
-      ctx.fillStyle = '#fbcfe8'; ctx.beginPath(); ctx.ellipse(ex, -52, 6, 15, ex < 0 ? -0.15 : 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  function drawDesigner(ctx, x, y, time, scale = 1, mood = 'welcome') {
+    const isCheer = mood === 'cheer';
+    const isSparkle = mood === 'sparkle';
+    const isShy = mood === 'shy';
+    const bob = isCheer
+      ? Math.abs(Math.sin(time * 9.5)) * -7
+      : isSparkle
+        ? Math.sin(time * 7) * -4
+        : Math.sin(time * 3.6) * -2.2;
+    const earWiggle = isCheer ? Math.sin(time * 12) * 0.16 : isSparkle ? Math.sin(time * 8) * 0.1 : Math.sin(time * 3) * 0.04;
+
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+
+    // Soft studio glow behind Designer Mimi when excited/cheering!
+    if (isCheer || isSparkle) {
+      ctx.fillStyle = isCheer ? 'rgba(251, 113, 133, 0.22)' : 'rgba(250, 204, 21, 0.24)';
+      ctx.beginPath(); ctx.arc(0, -16, 46 + Math.sin(time * 8) * 3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Pastel Cream Blouse + Lavender-Pink Artist Apron with Golden Bow!
+    ctx.fillStyle = '#fffbeb';
+    ctx.beginPath(); ctx.moveTo(-20, -2); ctx.lineTo(20, -2); ctx.lineTo(27, 36); ctx.lineTo(-27, 36); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c4b5fd';
+    G.Art.drawRoundedRect(ctx, -15, 4, 30, 31, 6); ctx.fill(); ctx.stroke();
+    // Cute golden ribbon bow on apron chest!
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(-9, 3); ctx.lineTo(-9, 13); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(9, 3); ctx.lineTo(9, 13); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(0, 8, 3.2, 0, Math.PI * 2); ctx.fill();
+
+    // Expressive Animated Arms (Cheer up / Paintbrush wave!)
+    const armWave = Math.sin(time * (isCheer ? 12 : 5)) * 5;
+    ctx.fillStyle = '#ffedd5';
+    if (isCheer) {
+      ctx.beginPath(); ctx.ellipse(-26, -6 - armWave * 0.4, 7, 13, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(26, -6 + armWave * 0.4, 7, 13, 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.ellipse(-23, 12, 7, 11, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Artist Palette & Paintbrush in right hand!
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(27, 12 + armWave * 0.25, 14, 10, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ['#fb7185', '#fde047', '#38bdf8', '#34d399'].forEach((c, i) => {
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(20 + i * 4.8, 11 + armWave * 0.25 + (i % 2) * 3.5, 2.7, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    // Long Wiggling Bunny Ears!
+    [-11, 11].forEach((ex, idx) => {
+      ctx.save();
+      ctx.translate(ex, -42);
+      ctx.rotate((idx === 0 ? -0.18 : 0.18) + (idx === 0 ? -earWiggle : earWiggle));
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(0, -14, 7.5, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath(); ctx.ellipse(0, -13, 4, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     });
-    ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.arc(0, -23, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffedd5'; ctx.beginPath(); ctx.arc(0, -22, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.arc(-7, -23, 5.5, 0, Math.PI * 2); ctx.arc(7, -23, 5.5, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = OUTLINE; ctx.beginPath(); ctx.arc(-7, -23, 2.2, 0, Math.PI * 2); ctx.arc(7, -23, 2.2, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(0, -16, 5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(24, 12, 13, 9, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ['#fb7185', '#fde047', '#38bdf8', '#34d399'].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(17 + i * 4.5, 11 + (i % 2) * 3, 2.5, 0, Math.PI * 2); ctx.fill(); });
+
+    // Cute Bunny Head & Soft Hair Bangs!
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(0, -23, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Rosy glowing cheeks
+    ctx.fillStyle = 'rgba(251, 113, 133, 0.45)';
+    ctx.beginPath(); ctx.ellipse(-12, -17, 4.8, 3, 0, 0, Math.PI * 2); ctx.ellipse(12, -17, 4.8, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Stylish Artist Beret Hat tilted with Golden Star Brooch!
+    ctx.save();
+    ctx.translate(4, -41);
+    ctx.rotate(0.18);
+    ctx.fillStyle = '#ec4899';
+    ctx.beginPath(); ctx.ellipse(0, 0, 21, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#be185d';
+    ctx.fillRect(-2, -12, 4, 5);
+    G.Art.drawStar(ctx, -9, -1, 5, 6, 2.8, '#fde047', '#92400e');
+    ctx.restore();
+
+    // Expressive Mood Eyes & Round Designer Glasses!
+    ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 2.1;
+    ctx.beginPath(); ctx.arc(-8, -23, 6.2, 0, Math.PI * 2); ctx.arc(8, -23, 6.2, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-1.8, -23); ctx.lineTo(1.8, -23); ctx.stroke();
+
+    if (isCheer) {
+      // Joyous happy crescent eyes!
+      ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(-8, -22, 3.8, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      ctx.beginPath(); ctx.arc(8, -22, 3.8, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    } else if (isSparkle) {
+      // Sparkling star-eyes!
+      G.Art.drawStar(ctx, -8, -23, 4, 4.5, 2, '#f59e0b');
+      G.Art.drawStar(ctx, 8, -23, 4, 4.5, 2, '#f59e0b');
+    } else if (isShy) {
+      // Cute encouraging wink!
+      ctx.fillStyle = OUTLINE; ctx.beginPath(); ctx.arc(-8, -23, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(8, -22, 3.5, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    } else {
+      // Big bright friendly bunny eyes with white shine dots!
+      ctx.fillStyle = OUTLINE;
+      ctx.beginPath(); ctx.arc(-8, -23, 2.9, 0, Math.PI * 2); ctx.arc(8, -23, 2.9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(-9, -24.2, 1.1, 0, Math.PI * 2); ctx.arc(7, -24.2, 1.1, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Adorable Smile!
+    ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2.4;
+    if (isCheer || isSparkle) {
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.arc(0, -16, 5.5, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(0, -16, 4.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    }
+
+    // Floating Celebration Hearts & Sparkles around Mimi!
+    if (isCheer) {
+      G.Art.drawHeart(ctx, -32, -38 + Math.sin(time * 8) * 4, 8, '#fb7185');
+      G.Art.drawStar(ctx, 32, -40 + Math.cos(time * 8) * 4, 5, 8, 3.5, '#fde047', '#b45309');
+    } else if (isSparkle) {
+      G.Art.drawStar(ctx, -30, -34 + Math.sin(time * 7) * 4, 4, 8, 3.2, '#fde047', '#d97706');
+      G.Art.drawStar(ctx, 30, -28 + Math.cos(time * 7) * 4, 4, 7, 3, '#38bdf8');
+    }
     ctx.restore();
   }
 

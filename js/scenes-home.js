@@ -16,6 +16,7 @@ window.DalsuGame = window.DalsuGame || {};
   ];
 
   const SHOP_INT_TABS = [
+    { id: 'consult', ownedKey: null, label: '🎀 상담실' },
     { id: 'rooms', ownedKey: null, label: '🏗️ 방 확장' },
     ...INT_TABS
   ];
@@ -1201,7 +1202,7 @@ window.DalsuGame = window.DalsuGame || {};
   };
 
   /* =====================================================================
-   * 2. INTERIOR DESIGN SHOP + ROOM EXPANSION + CONSULTATION ROOM
+   * 2. INTERIOR DESIGN SHOP + DEDICATED VISUAL CONSULTATION STUDIO (미미 상담실!)
    * ===================================================================== */
   const InteriorShopScene = {
     time: 0,
@@ -1212,32 +1213,188 @@ window.DalsuGame = window.DalsuGame || {};
     orderedEntries: [],
     roomPreviewCtx: null,
     consultCtx: null,
-    consultBubble: '어서 오세요! 방 확장부터 럭셔리 인테리어까지 함께 골라봐요! ✨',
+    designerMood: 'welcome',
+    designerMoodTimer: 0,
+    consultBubble: '안녕! 난 디자이너 미미야! 예쁜 방 골라볼까? ✨',
     consultPreviewHouse: null,
     consultPreviewTitle: '',
 
     enter() {
       this.time = 0;
-      this.tabIdx = 0;
+      this.tabIdx = 0; // Opens directly into 🎀 상담실 so kids see Designer Mimi & visual sets immediately!
       this.selIdx = 0;
+      this.tipIdx = 0;
       const unlocked = (G.state.house && Array.isArray(G.state.house.unlockedRooms)) ? G.state.house.unlockedRooms : ['living'];
       this.targetRoomId = unlocked.includes(G.state.house.activeRoom) ? G.state.house.activeRoom : 'living';
+      this.designerMood = 'sparkle';
+      this.designerMoodTimer = 2.4;
+      const firstTip = G.Data.DESIGNER_TIPS[0];
+      this.consultBubble = firstTip ? firstTip.line : '안녕! 마음에 드는 방을 눌러봐! 💖';
       this.consultPreviewHouse = null;
       this.consultPreviewTitle = '';
-      this.consultBubble = '어서 오세요! 새 방을 확장하거나 방마다 다르게 꾸며보세요! 🏡✨';
       G.Audio.playBgm('shop');
       this.renderOverlay();
       G.UI.setHints([
-        { badge: 'L1/R1', cls: 'ds-dpad', label: '카테고리 (Q/E)' },
-        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '상하좌우 선택' },
-        { badge: '✕', cls: 'ds-x', label: '사기 / 바로 적용 (Enter)' },
-        { badge: '□', cls: 'ds-sq', label: '상담실 추천 받기 (X)' },
+        { badge: 'L1/R1', cls: 'ds-dpad', label: '코너 이동 (Q/E)' },
+        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '테마 · 물건 선택' },
+        { badge: '✕', cls: 'ds-x', label: '사기 / 바로 꾸미기 (Enter)' },
+        { badge: '□', cls: 'ds-sq', label: '다른 테마 보기 / 일괄 구입 (X)' },
         { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
       ]);
     },
 
+    getThemeSummary(tip) {
+      const s = G.state;
+      const roomCfg = G.Data.getRoomConfig(s.house, this.targetRoomId);
+      const items = [];
+      let rawMissingPrice = 0;
+      let missingCount = 0;
+      let ownedCount = 0;
+      let equippedCount = 0;
+
+      INT_TABS.forEach((tb) => {
+        const itemId = tip.themeHouse && tip.themeHouse[tb.id];
+        if (!itemId) return;
+        const catalog = G.Data.INTERIOR_CATALOG[tb.id] || [];
+        const item = catalog.find((it) => it.id === itemId);
+        if (!item) return;
+        const ownedIds = s.house[tb.ownedKey] || [];
+        const owned = ownedIds.includes(item.id);
+        const equipped = roomCfg[tb.id] === item.id;
+        if (owned) ownedCount++;
+        else { missingCount++; rawMissingPrice += item.price; }
+        if (equipped) equippedCount++;
+        items.push({ catId: tb.id, ownedKey: tb.ownedKey, catLabel: tb.label, item, owned, equipped });
+      });
+
+      // Sweet 10% bundle discount when bulk-buying 2+ unowned items together!
+      const hasDiscount = missingCount >= 2;
+      const bundlePrice = hasDiscount ? Math.max(5, Math.round((rawMissingPrice * 0.9) / 5) * 5) : rawMissingPrice;
+      const savedCoins = rawMissingPrice - bundlePrice;
+      return { items, rawMissingPrice, bundlePrice, savedCoins, hasDiscount, missingCount, ownedCount, equippedCount, total: items.length };
+    },
+
+    selectConsultTheme(idx) {
+      const tips = G.Data.DESIGNER_TIPS || [];
+      if (!tips.length) return;
+      this.tipIdx = ((idx % tips.length) + tips.length) % tips.length;
+      const tip = tips[this.tipIdx];
+      this.consultBubble = tip.line;
+      this.designerMood = 'sparkle';
+      this.designerMoodTimer = 2.6;
+      G.Audio.sfx.uiOk();
+      this.renderOverlay();
+    },
+
+    buyOrApplyConsultItem(catId, ownedKey, itemId) {
+      const s = G.state;
+      const catalog = G.Data.INTERIOR_CATALOG[catId] || [];
+      const item = catalog.find((it) => it.id === itemId);
+      if (!item) return;
+      const ownedIds = s.house[ownedKey] || [];
+      const isOwned = ownedIds.includes(item.id);
+
+      if (isOwned) {
+        G.Data.setRoomSlot(s.house, this.targetRoomId, catId, item.id);
+        G.Data.saveState(s);
+        G.Audio.sfx.uiOk();
+        this.designerMood = 'cheer';
+        this.designerMoodTimer = 2.6;
+        this.consultBubble = `짜잔! '${item.name}' 쏙 놓았어요! ✨`;
+        this.renderOverlay();
+        return;
+      }
+
+      if (s.money < item.price) {
+        G.Audio.sfx.error();
+        this.designerMood = 'shy';
+        this.designerMoodTimer = 2.4;
+        this.consultBubble = `${item.price - s.money}원만 더 모으면 살 수 있어요! 힘내요! 💪`;
+        G.UI.toast(`🪙 돈이 ${item.price - s.money}원 더 필요해요!`);
+        this.renderOverlay();
+        return;
+      }
+
+      s.money -= item.price;
+      ownedIds.push(item.id);
+      G.Data.setRoomSlot(s.house, this.targetRoomId, catId, item.id);
+      G.Data.saveState(s);
+      G.UI.updateHUD();
+      G.Audio.sfx.buy();
+      this.checkInteriorMilestones();
+      this.designerMood = 'cheer';
+      this.designerMoodTimer = 3.0;
+      this.consultBubble = `우와!! '${item.name}' 완전 예뻐요!! 💖`;
+      this.renderOverlay();
+    },
+
+    buyOrApplyConsultBundle() {
+      const tips = G.Data.DESIGNER_TIPS || [];
+      const tip = tips[this.tipIdx % tips.length];
+      if (!tip) return;
+      const sum = this.getThemeSummary(tip);
+      const s = G.state;
+
+      if (sum.missingCount === 0) {
+        // Apply ALL items in this theme to the target room for FREE!
+        sum.items.forEach((it) => G.Data.setRoomSlot(s.house, this.targetRoomId, it.catId, it.item.id));
+        G.Data.saveState(s, { manual: true });
+        G.Audio.sfx.craftDone();
+        G.Input.vibrate(180, 0.35, 0.5);
+        this.designerMood = 'cheer';
+        this.designerMoodTimer = 3.5;
+        this.consultBubble = tip.cheerLine || '짜잔!! 방 전체 변신 완료!! ✨';
+        G.UI.toast(`✨ 「${tip.shortName}」 테마로 방을 한 번에 꾸몄어요!`);
+        this.renderOverlay();
+        return;
+      }
+
+      if (s.money < sum.bundlePrice) {
+        G.Audio.sfx.error();
+        this.designerMood = 'shy';
+        this.designerMoodTimer = 2.6;
+        this.consultBubble = `세트는 ${sum.bundlePrice - s.money}원 부족해요! 아래서 1개씩 살 수도 있어요! 💖`;
+        G.UI.toast(`🪙 세트 일괄 구입은 ${sum.bundlePrice - s.money}원 더 필요해요! 아래 그림을 눌러 1개씩 사보세요!`);
+        this.renderOverlay();
+        return;
+      }
+
+      // Bulk purchase all missing items at 10% bundle discount & apply entire set!
+      s.money -= sum.bundlePrice;
+      sum.items.forEach((it) => {
+        if (!s.house[it.ownedKey].includes(it.item.id)) s.house[it.ownedKey].push(it.item.id);
+        G.Data.setRoomSlot(s.house, this.targetRoomId, it.catId, it.item.id);
+      });
+      G.Data.saveState(s, { manual: true });
+      G.UI.updateHUD();
+      G.Audio.sfx.craftDone();
+      G.Input.vibrate(260, 0.5, 0.7);
+      this.checkInteriorMilestones();
+      this.designerMood = 'cheer';
+      this.designerMoodTimer = 4.0;
+      this.consultBubble = tip.cheerLine || '우와!! 세트 한 번에 완성!! 최고예요!! 🎉';
+      G.UI.toast(`🎉 「${tip.shortName}」 ${sum.missingCount}개 일괄 구입 & 방 꾸미기 완료!! ✨`, 4000);
+      this.renderOverlay();
+    },
+
+    checkInteriorMilestones() {
+      const s = G.state;
+      const newly = G.Data.claimHouseRankRewards ? G.Data.claimHouseRankRewards(s) : [];
+      if (newly.length > 0) {
+        G.Data.saveState(s, { manual: true });
+        G.UI.updateHUD();
+        const top = newly[newly.length - 1];
+        const bonus = newly.reduce((acc, r) => acc + r.reward, 0);
+        G.UI.toast(`🏆 집 등급 UP!! 「${top.emoji} ${top.name}」 축하 보너스 +${bonus}원!! ✨`, 4200);
+      }
+    },
+
     buildOrderedSections() {
       const tab = SHOP_INT_TABS[this.tabIdx];
+      if (tab.id === 'consult') {
+        this.orderedEntries = [];
+        return { tab, unowned: [], owned: [], ordered: [] };
+      }
       if (tab.id === 'rooms') {
         const unlocked = (G.state.house && Array.isArray(G.state.house.unlockedRooms)) ? G.state.house.unlockedRooms : ['living'];
         const unowned = [];
@@ -1280,21 +1437,16 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     consultDesigner() {
-      const tips = G.Data.DESIGNER_TIPS;
-      const tip = tips[this.tipIdx % tips.length];
-      this.tipIdx = (this.tipIdx + 1) % tips.length;
-      this.consultBubble = `${tip.title} ${tip.line}`;
-      const preview = JSON.parse(JSON.stringify(G.state.house));
-      if (!preview.rooms) preview.rooms = {};
-      preview.rooms[this.targetRoomId] = Object.assign({}, G.Data.getRoomConfig(G.state.house, this.targetRoomId), tip.themeHouse);
-      this.consultPreviewHouse = preview;
-      this.consultPreviewTitle = `✨ 상담 추천: ${tip.title}`;
-      G.Audio.sfx.bookAha();
-      this.renderOverlay();
+      this.tabIdx = 0;
+      this.selectConsultTheme(this.tipIdx + 1);
     },
 
     buyOrApply() {
       const tab = SHOP_INT_TABS[this.tabIdx];
+      if (tab.id === 'consult') {
+        this.buyOrApplyConsultBundle();
+        return;
+      }
       const entry = this.getSelectedEntry();
       if (!entry) return;
       const { item, st } = entry;
@@ -1409,7 +1561,196 @@ window.DalsuGame = window.DalsuGame || {};
       `;
     },
 
+    renderConsultStudioOverlay() {
+      const tips = G.Data.DESIGNER_TIPS || [];
+      const tip = tips[this.tipIdx % tips.length] || tips[0];
+      const sum = this.getThemeSummary(tip);
+      const unlockedRooms = (G.state.house && Array.isArray(G.state.house.unlockedRooms)) ? G.state.house.unlockedRooms : ['living'];
+
+      const roomPickHtml = unlockedRooms.length > 1 ? `
+        <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;width:100%;">
+          ${unlockedRooms.map((rid) => {
+            const rm = G.Data.HOUSE_ROOMS.find((r) => r.id === rid);
+            if (!rm) return '';
+            const act = rid === this.targetRoomId;
+            return `<button class="mini-consult-btn" data-troom="${rid}" style="${act ? 'background:#ec4899;color:#fff;border-color:#9d174d;' : ''}" type="button">${rm.emoji} ${rm.name}</button>`;
+          }).join('')}
+        </div>
+      ` : '';
+
+      let bulkCls = 'shop-cta-btn cta-buy';
+      let bulkTxt = '';
+      if (sum.missingCount === 0) {
+        if (sum.equippedCount === sum.total) {
+          bulkCls = 'shop-cta-btn cta-equipped';
+          bulkTxt = `★ 「${tip.shortName}」 완성 중!`;
+        } else {
+          bulkCls = 'shop-cta-btn cta-owned';
+          bulkTxt = `✨ 「${tip.shortName}」 한 번에 꾸미기! (무료)`;
+        }
+      } else if (G.state.money >= sum.bundlePrice) {
+        bulkCls = 'shop-cta-btn cta-buy';
+        bulkTxt = sum.hasDiscount
+          ? `🛒 남은 ${sum.missingCount}개 한 번에 다 사기! 🪙 ${sum.bundlePrice}원 (10% 할인!)`
+          : `🛒 남은 1개 바로 사서 완성! 🪙 ${sum.bundlePrice}원`;
+      } else {
+        bulkCls = 'shop-cta-btn cta-locked';
+        bulkTxt = `🔒 한 번에 사기 🪙 ${sum.bundlePrice}원 (${sum.bundlePrice - G.state.money}원 부족)`;
+      }
+
+      const html = `
+        <div class="ui-card shop-card">
+          <div class="ui-header">
+            <div class="ui-title">🎀 미미의 인테리어 상담실 <span class="shop-count-pill">🪙 ${G.state.money}원</span></div>
+            <div class="ui-tabs">
+              ${SHOP_INT_TABS.map((tb, i) => `
+                <button class="ui-tab ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
+              `).join('')}
+            </div>
+            <button class="ui-close-btn" id="int-close" type="button">○ 나가기</button>
+          </div>
+          <div class="ui-body shop-body consult-studio-body">
+            <!-- LEFT PANE: Big Lively Designer Mimi + Short Bubble + Live Full Room Preview + Bulk Buy CTA -->
+            <div class="preview-pane shop-preview consult-left-pane">
+              <div class="consult-hero-stage" id="mimi-tap-box" title="미미를 눌러보세요!">
+                <canvas id="int-consult-canvas" width="144" height="122" class="consult-hero-canvas"></canvas>
+                <div class="consult-hero-bubble">
+                  <div class="consult-hero-name">🎀 디자이너 미미</div>
+                  <div class="consult-hero-line">${this.consultBubble}</div>
+                </div>
+              </div>
+
+              ${roomPickHtml}
+              <div class="preview-stage-title" style="color:${tip.accent || '#be185d'};">${tip.emoji} ${tip.shortName} 완성 모습</div>
+              <canvas id="int-room-preview" class="preview-canvas-room" width="280" height="156"></canvas>
+
+              <button id="consult-bulk-btn" class="${bulkCls}" type="button">${bulkTxt}</button>
+            </div>
+
+            <!-- RIGHT PANE: Visual Theme Picker Cards + Tap-to-Buy Individual Set Items -->
+            <div class="shelf-scroll">
+              <div class="shelf-section">
+                <div class="shelf-section-head head-new">
+                  <span>✨ 미미의 추천 방 테마 (눌러서 바로 구경!)</span>
+                  <span class="shelf-sub-count">${tips.length}종</span>
+                </div>
+                <div class="consult-theme-grid">
+                  ${tips.map((tp, idx) => {
+                    const st = this.getThemeSummary(tp);
+                    const sel = idx === this.tipIdx;
+                    const badge = st.missingCount === 0
+                      ? '<span class="ct-badge ct-done">✓ 완성!</span>'
+                      : `<span class="ct-badge ct-prog">${st.ownedCount}/${st.total}</span>`;
+                    return `
+                      <button class="consult-theme-card ${sel ? 'selected' : ''}" data-tip-idx="${idx}" type="button"
+                        style="--ct-accent:${tp.accent};--ct-bg:${tp.bg};">
+                        <span class="ct-emoji">${tp.emoji}</span>
+                        <span class="ct-name">${tp.shortName}</span>
+                        ${badge}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="shelf-section">
+                <div class="shelf-section-head head-owned">
+                  <span>🛍️ 「${tip.shortName}」 구성품 (하나씩 눌러 바로 구입·배치!)</span>
+                  <span class="shelf-sub-count">보유 ${sum.ownedCount}/${sum.total}</span>
+                </div>
+                <div class="shelf-grid">
+                  ${sum.items.map((it, idx) => {
+                    const canBuy = !it.owned && G.state.money >= it.item.price;
+                    const cls = ['shelf-tile'];
+                    if (it.equipped) cls.push('state-equipped');
+                    else if (it.owned) cls.push('state-owned');
+                    else if (canBuy) cls.push('state-canbuy');
+                    else cls.push('state-locked');
+                    const tagHtml = it.equipped
+                      ? '<span class="tile-tag tag-equipped">★ 배치 중</span>'
+                      : it.owned
+                        ? '<span class="tile-tag tag-owned">✓ 바로 배치</span>'
+                        : canBuy
+                          ? `<span class="tile-tag tag-buy">🪙 ${it.item.price}원</span>`
+                          : `<span class="tile-tag tag-locked">🔒 ${it.item.price}원</span>`;
+                    return `
+                      <button class="${cls.join(' ')}" data-citem-cat="${it.catId}" data-citem-key="${it.ownedKey}" data-citem-id="${it.item.id}" type="button">
+                        <div class="tile-top-row">${tagHtml}</div>
+                        <canvas class="tile-thumb" id="consult-thumb-${idx}" width="160" height="120"></canvas>
+                        <div class="tile-name">${it.item.emoji} ${it.item.name}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      G.UI.showOverlay(html);
+
+      const rc = document.getElementById('int-room-preview');
+      this.roomPreviewCtx = rc ? rc.getContext('2d') : null;
+      const cc = document.getElementById('int-consult-canvas');
+      this.consultCtx = cc ? cc.getContext('2d') : null;
+
+      // Render crisp miniature illustrations for every item in the recommended set!
+      sum.items.forEach((it, idx) => {
+        const cv = document.getElementById(`consult-thumb-${idx}`);
+        if (cv) G.HomeArt.drawInteriorThumb(cv.getContext('2d'), it.catId, it.item, this.time);
+      });
+
+      document.getElementById('int-close').onclick = () => {
+        G.Audio.sfx.uiBack();
+        G.switchScene('village', { spawnAt: 'interior' });
+      };
+      document.getElementById('consult-bulk-btn').onclick = () => this.buyOrApplyConsultBundle();
+      const mimiBox = document.getElementById('mimi-tap-box');
+      if (mimiBox) {
+        mimiBox.onclick = () => {
+          const lines = [
+            '마음에 드는 테마를 눌러봐요! ✨',
+            '하나씩 사도 되고 한 번에 사면 10% 할인! 💖',
+            '달수 방이 정말 예뻐질 거예요! 🎀',
+            '내가 도와줄게! 어떤 색이 좋아? 🎨'
+          ];
+          this.consultBubble = lines[Math.floor(Math.random() * lines.length)];
+          this.designerMood = 'cheer';
+          this.designerMoodTimer = 2.2;
+          G.Audio.sfx.uiOk();
+          this.renderOverlay();
+        };
+      }
+      document.querySelectorAll('[data-troom]').forEach((btn) => {
+        btn.onclick = () => {
+          this.targetRoomId = btn.dataset.troom;
+          G.Audio.sfx.uiMove();
+          this.renderOverlay();
+        };
+      });
+      document.querySelectorAll('.ui-tab[data-tab]').forEach((btn) => {
+        btn.onclick = () => {
+          this.tabIdx = Number(btn.dataset.tab);
+          this.selIdx = 0;
+          G.Audio.sfx.uiMove();
+          this.renderOverlay();
+        };
+      });
+      document.querySelectorAll('.consult-theme-card[data-tip-idx]').forEach((btn) => {
+        btn.onclick = () => this.selectConsultTheme(Number(btn.dataset.tipIdx));
+      });
+      document.querySelectorAll('[data-citem-id]').forEach((tile) => {
+        tile.onclick = () => this.buyOrApplyConsultItem(tile.dataset.citemCat, tile.dataset.citemKey, tile.dataset.citemId);
+      });
+    },
+
     renderOverlay() {
+      const activeTab = SHOP_INT_TABS[this.tabIdx];
+      if (activeTab && activeTab.id === 'consult') {
+        this.renderConsultStudioOverlay();
+        return;
+      }
+
       const { tab, unowned, owned, ordered } = this.buildOrderedSections();
       if (this.selIdx >= ordered.length) this.selIdx = Math.max(0, ordered.length - 1);
       const selEntry = ordered[this.selIdx];
@@ -1423,7 +1764,7 @@ window.DalsuGame = window.DalsuGame || {};
         if (tab.id === 'rooms') {
           if (selSt.equipped) { ctaCls = 'shop-cta-btn cta-equipped'; ctaTxt = `★ [${selItem.name}] 꾸미는 중!`; }
           else if (selSt.owned) { ctaCls = 'shop-cta-btn cta-owned'; ctaTxt = `🏡 [${selItem.name}] 꾸미기로 선택 (✕)`; }
-          else if (G.state.money >= selItem.price) { ctaCls = 'shop-cta-btn cta-buy'; ctaTxt = `🏗️ ${selItem.price}원으로 새 방 확장! (✕)`; }
+          else if (G.state.money >= selItem.price) { ctaCls = 'shop-cta-btn cta-buy'; ctaTxt = `🏗️ ${selItem.price}원으로 새 방 열기! (✕)`; }
           else { ctaCls = 'shop-cta-btn cta-locked'; ctaTxt = `🔒 ${selItem.price - G.state.money}원 더 필요해요`; }
         } else {
           if (selSt.equipped) { ctaCls = 'shop-cta-btn cta-equipped'; ctaTxt = '★ 현재 방에 배치됨'; }
@@ -1457,29 +1798,19 @@ window.DalsuGame = window.DalsuGame || {};
           </div>
           <div class="ui-body shop-body">
             <div class="preview-pane shop-preview interior-left-pane">
-              <div class="preview-stage-title">${this.consultPreviewTitle || '🏡 우리 집 구경하기'}</div>
+              <div class="preview-stage-title">🏡 우리 집 구경하기</div>
               ${roomPickHtml}
               <canvas id="int-room-preview" class="preview-canvas-room" width="260" height="146"></canvas>
 
               <div class="preview-meta-col">
-                <div class="preview-detail-box" style="padding:5px 7px;">
+                <div class="preview-detail-box" style="padding:6px 8px;">
                   <div class="preview-item-title">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
                   <div class="preview-item-desc">${selItem ? selItem.desc : ''}</div>
                 </div>
               </div>
 
-              <div class="consult-box">
-                <div class="consult-head">
-                  <span>💬 인테리어 상담실</span>
-                  <button id="int-consult-btn" class="mini-consult-btn" type="button">추천 듣기 (□)</button>
-                </div>
-                <div class="consult-row">
-                  <canvas id="int-consult-canvas" width="92" height="72" class="consult-canvas"></canvas>
-                  <div class="consult-speech">${this.consultBubble}</div>
-                </div>
-              </div>
-
               <button id="int-buy-btn" class="${ctaCls}" type="button">${ctaTxt}</button>
+              <button id="int-open-consult" class="ui-tab" style="width:100%;background:#fdf2f8;border-color:#ec4899;color:#be185d;padding:7px;" type="button">🎀 미미 상담실 추천 보기!</button>
             </div>
 
             <div class="shelf-scroll">
@@ -1513,8 +1844,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.UI.showOverlay(html);
       const rc = document.getElementById('int-room-preview');
       this.roomPreviewCtx = rc ? rc.getContext('2d') : null;
-      const cc = document.getElementById('int-consult-canvas');
-      this.consultCtx = cc ? cc.getContext('2d') : null;
+      this.consultCtx = null;
 
       ordered.forEach((e) => {
         const cv = document.getElementById(`int-thumb-${e.navIdx}`);
@@ -1526,12 +1856,11 @@ window.DalsuGame = window.DalsuGame || {};
         G.switchScene('village', { spawnAt: 'interior' });
       };
       document.getElementById('int-buy-btn').onclick = () => this.buyOrApply();
-      document.getElementById('int-consult-btn').onclick = () => this.consultDesigner();
+      const openCons = document.getElementById('int-open-consult');
+      if (openCons) openCons.onclick = () => { this.tabIdx = 0; G.Audio.sfx.uiOk(); this.renderOverlay(); };
       document.querySelectorAll('[data-troom]').forEach((btn) => {
         btn.onclick = () => {
           this.targetRoomId = btn.dataset.troom;
-          this.consultPreviewHouse = null;
-          this.consultPreviewTitle = '';
           G.Audio.sfx.uiMove();
           this.renderOverlay();
         };
@@ -1540,8 +1869,6 @@ window.DalsuGame = window.DalsuGame || {};
         btn.onclick = () => {
           this.tabIdx = Number(btn.dataset.tab);
           this.selIdx = 0;
-          this.consultPreviewHouse = null;
-          this.consultPreviewTitle = '';
           G.Audio.sfx.uiMove();
           this.renderOverlay();
         };
@@ -1549,8 +1876,6 @@ window.DalsuGame = window.DalsuGame || {};
       document.querySelectorAll('.shelf-tile[data-nav-idx]').forEach((tile) => {
         tile.onclick = () => {
           const idx = Number(tile.dataset.navIdx);
-          this.consultPreviewHouse = null;
-          this.consultPreviewTitle = '';
           if (this.selIdx === idx) this.buyOrApply();
           else {
             this.selIdx = idx;
@@ -1578,14 +1903,24 @@ window.DalsuGame = window.DalsuGame || {};
 
     update(dt) {
       this.time += dt;
+      if (this.designerMoodTimer > 0) {
+        this.designerMoodTimer -= dt;
+        if (this.designerMoodTimer <= 0) this.designerMood = 'welcome';
+      }
+      const curTab = SHOP_INT_TABS[this.tabIdx];
       if (G.Input.justPressed.prevTab) {
         this.tabIdx = (this.tabIdx - 1 + SHOP_INT_TABS.length) % SHOP_INT_TABS.length;
-        this.selIdx = 0; this.consultPreviewHouse = null; this.consultPreviewTitle = '';
+        this.selIdx = 0;
         G.Audio.sfx.uiMove(); this.renderOverlay();
       } else if (G.Input.justPressed.nextTab) {
         this.tabIdx = (this.tabIdx + 1) % SHOP_INT_TABS.length;
-        this.selIdx = 0; this.consultPreviewHouse = null; this.consultPreviewTitle = '';
+        this.selIdx = 0;
         G.Audio.sfx.uiMove(); this.renderOverlay();
+      } else if (curTab && curTab.id === 'consult') {
+        if (G.Input.menuDir.left) this.selectConsultTheme(this.tipIdx - 1);
+        else if (G.Input.menuDir.right) this.selectConsultTheme(this.tipIdx + 1);
+        else if (G.Input.justPressed.confirm || G.Input.justPressed.action) this.buyOrApplyConsultBundle();
+        else if (G.Input.justPressed.cancel) { G.Audio.sfx.uiBack(); G.switchScene('village', { spawnAt: 'interior' }); }
       } else if (G.Input.menuDir.left) {
         this.moveSelection('left');
       } else if (G.Input.menuDir.right) {
@@ -1611,37 +1946,50 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
 
+      const tab = SHOP_INT_TABS[this.tabIdx];
       if (this.roomPreviewCtx) {
-        const tab = SHOP_INT_TABS[this.tabIdx];
-        const entry = this.getSelectedEntry();
         let previewRoomId = this.targetRoomId;
         let previewHouse;
-        if (this.consultPreviewHouse) {
-          previewHouse = this.consultPreviewHouse;
-        } else if (tab.id === 'rooms' && entry) {
-          previewRoomId = entry.item.id;
+        if (tab && tab.id === 'consult') {
+          const tips = G.Data.DESIGNER_TIPS || [];
+          const tip = tips[this.tipIdx % tips.length];
+          previewHouse = JSON.parse(JSON.stringify(G.state.house));
+          if (tip && tip.themeHouse) {
+            if (!previewHouse.rooms) previewHouse.rooms = {};
+            previewHouse.rooms[previewRoomId] = Object.assign({}, G.Data.getRoomConfig(G.state.house, previewRoomId), tip.themeHouse);
+          }
+        } else if (tab && tab.id === 'rooms') {
+          const entry = this.getSelectedEntry();
+          if (entry) previewRoomId = entry.item.id;
           previewHouse = G.state.house;
         } else {
+          const entry = this.getSelectedEntry();
           previewHouse = JSON.parse(JSON.stringify(G.state.house));
-          if (entry) G.Data.setRoomSlot(previewHouse, previewRoomId, tab.id, entry.item.id);
+          if (entry && tab) G.Data.setRoomSlot(previewHouse, previewRoomId, tab.id, entry.item.id);
         }
         G.HomeArt.drawHouseRoom2D(this.roomPreviewCtx, previewHouse, previewRoomId, this.time, [], {
           drawMiniDalsu: true,
-          dalsuExpr: 'excited'
+          dalsuExpr: this.designerMood === 'cheer' ? 'cheer' : 'excited'
         });
       }
 
       if (this.consultCtx) {
         const cctx = this.consultCtx;
-        cctx.clearRect(0, 0, 92, 72);
-        cctx.fillStyle = '#fef9c3';
-        cctx.fillRect(0, 0, 92, 72);
-        G.HomeArt.drawDesigner(cctx, 46, 52, this.time, 0.72);
-        cctx.fillStyle = '#d97706';
-        cctx.fillRect(4, 58, 84, 14);
-        cctx.strokeStyle = '#334155';
-        cctx.lineWidth = 2;
-        cctx.strokeRect(4, 58, 84, 14);
+        const cw = cctx.canvas.width || 144;
+        const ch = cctx.canvas.height || 122;
+        cctx.clearRect(0, 0, cw, ch);
+        const bg = cctx.createLinearGradient(0, 0, 0, ch);
+        bg.addColorStop(0, '#fdf2f8');
+        bg.addColorStop(1, '#fef9c3');
+        cctx.fillStyle = bg;
+        cctx.fillRect(0, 0, cw, ch);
+        G.HomeArt.drawDesigner(cctx, cw / 2, ch - 34, this.time, 1.08, this.designerMood);
+        // Cozy wooden consultation desk at bottom
+        cctx.fillStyle = '#fbbf24';
+        cctx.strokeStyle = '#92400e';
+        cctx.lineWidth = 2.5;
+        cctx.fillRect(6, ch - 18, cw - 12, 16);
+        cctx.strokeRect(6, ch - 18, cw - 12, 16);
       }
     }
   };
