@@ -3105,7 +3105,7 @@ window.DalsuGame = window.DalsuGame || {};
         { x: 14,   y: -2,  baseX: 14,   baseY: -2,  color: '#fde047', icon: '⭐', phase: 5.9 }
       ];
 
-      G.UI.hideOverlay();
+      this.renderOverlay();
       G.Audio.playBgm('gacha');
       G.UI.setHints([]);
     },
@@ -3129,6 +3129,7 @@ window.DalsuGame = window.DalsuGame || {};
     triggerPull() {
       if (this.phase === 'ready') {
         this.phase = 'spinning';
+        this.renderOverlay();
         this.phaseTimer = 0;
         this.tickAccum = 0;
         this.pressAnim = 1.0;
@@ -3161,14 +3162,6 @@ window.DalsuGame = window.DalsuGame || {};
       G.Data.saveState(G.state);
       G.UI.updateHUD();
 
-      // Celebrate newly unlocked Evolution Book when clearing a World's stage -2!
-      if (this.clearedStage && this.clearedStage.id.endsWith('-2')) {
-        const nextBook = G.Data.BOOKS.find((b) => b.requiredWorld === this.clearedStage.world);
-        if (nextBook) {
-          G.UI.toast(`📘 테마 클리어!! 상점에서 '${nextBook.name}'을 살 수 있게 되었어요!`, 4200);
-        }
-      }
-
       this.flashAlpha = 0.92;
       this.shockwave = 1.0;
 
@@ -3192,20 +3185,45 @@ window.DalsuGame = window.DalsuGame || {};
       G.UI.setHints([]);
     },
 
-    onCanvasClick(cx, cy) {
-      if (this.phase === 'revealed' && this.phaseTimer > 0.65) {
-        if (cx >= 640 && cy >= 430) {
-          G.Audio.sfx.uiOk();
-          G.switchScene('village', { spawnAt: 'cave', fromCave: true });
-          return;
-        }
-        G.Audio.sfx.uiOk();
-        G.switchScene('worldmap');
+    renderOverlay() {
+      if (this.phase !== 'revealed') {
+        const ready = this.phase === 'ready';
+        const text = ready ? '🎁 눌러서 뽑기' : this.phase === 'spinning' ? '두근두근!' : '선물이 나와요!';
+        G.UI.showOverlay(`<div class="pull-caption">
+          <strong>🪙 +${this.earnedSoFar}원</strong>
+          <button class="story-btn" ${ready ? '' : 'disabled'}>${text}</button>
+        </div>`);
+        document.querySelector('.pull-caption button').onclick = () => this.triggerPull();
         return;
       }
-      if (this.phase === 'ready') {
-        this.triggerPull();
+      const r = this.reward;
+      const food = this.cookingBonus;
+      const recipe = this.craftRecipeBonus;
+      const grade = r.id === 'gold_bar' ? '👑 황금 보물!' : '🎉 모험 선물!';
+      const bonus = r.arrows ? `화살 +${r.arrows}개` : r.medkits ? `구급상자 +${r.medkits}개` : r.fullHeal ? '체력 가득!' : '';
+      const cards = [{ emoji: r.emoji, big: bonus || `+${r.money}원`, sub: r.title, tag: bonus && r.money ? `+${r.money}원` : '모험 보상' }];
+      if (food) {
+        const icons = food.ingredients.map(i => i.emoji).join(' ');
+        if (food.newRecipe) cards.push({ emoji: food.newRecipe.emoji, big: '새 요리!', sub: food.newRecipe.name, tag: `재료 ${icons}` });
+        else if (icons) cards.push({ emoji: icons, smallEmoji: true, big: `재료 ${food.ingredients.length}개`, sub: food.ingredients.map(i => i.name).join(' · '), tag: '주방에서 요리해!' });
       }
+      if (recipe) {
+        const gem = G.Data.WORLD_GEMS.find(g => g.id === recipe.gemId);
+        cards.push({ emoji: recipe.emoji, big: '공방 레시피', sub: recipe.name, tag: gem ? `${gem.emoji} 무료 제작!` : '상점 공방' });
+      }
+      const book = this.clearedStage?.id.endsWith('-2') && G.Data.BOOKS.find(b => b.requiredWorld === this.clearedStage.world);
+      G.UI.showPrizes(grade, book ? `📘 상점에 ${book.name} 도착!` : `🪙 모두 +${this.earnedSoFar}원`, cards, [
+        { id: 'map', label: '🗺️ 다음 모험', onClick: () => this.triggerPull() },
+        { id: 'back', label: '🏡 마을로', onClick: () => this.returnToVillage() }
+      ]);
+    },
+    returnToVillage() {
+      if (this.phase !== 'revealed' || this.phaseTimer <= .65) return;
+      G.Audio.sfx.uiOk();
+      G.switchScene('village', { spawnAt: 'cave', fromCave: true });
+    },
+    onCanvasClick() {
+      if (this.phase === 'ready') this.triggerPull();
     },
 
     update(dt) {
@@ -3218,8 +3236,7 @@ window.DalsuGame = window.DalsuGame || {};
       if (G.Input.justPressed.confirm || G.Input.justPressed.action) {
         this.triggerPull();
       } else if (this.phase === 'revealed' && this.phaseTimer > 0.65 && G.Input.justPressed.cancel) {
-        G.Audio.sfx.uiOk();
-        G.switchScene('village', { spawnAt: 'cave', fromCave: true });
+        this.returnToVillage();
       }
 
       if (this.phase === 'spinning') {
@@ -3244,6 +3261,7 @@ window.DalsuGame = window.DalsuGame || {};
         });
         if (this.phaseTimer >= 1.95) {
           this.phase = 'dropping';
+          this.renderOverlay();
           this.phaseTimer = 0;
           G.Audio.sfx.gachaBounce();
           this.spawnSparks(778, 430, 22);
@@ -3261,6 +3279,7 @@ window.DalsuGame = window.DalsuGame || {};
           G.Audio.sfx.craftDone();
           G.Input.vibrate(340, 0.75, 0.95);
           this.applyReward();
+          this.renderOverlay();
         }
       } else if (this.phase === 'ready') {
         this.capsules.forEach((c) => {
@@ -3402,19 +3421,13 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.closePath(); ctx.fill();
         ctx.restore();
 
-        // Huge Bold High-Contrast Button Label!
         ctx.textAlign = 'center';
         ctx.lineWidth = 7;
         ctx.strokeStyle = '#881337';
-        ctx.font = '900 38px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-        ctx.strokeText('🎁 눌러서 뽑기!! 🎁', 0, capY + 52);
+        ctx.font = '900 52px "Malgun Gothic", sans-serif';
+        ctx.strokeText('🎁 눌러서 뽑기', 0, capY + 62);
         ctx.fillStyle = '#ffffff';
-        ctx.fillText('🎁 눌러서 뽑기!! 🎁', 0, capY + 52);
-
-        ctx.fillStyle = '#fef08a';
-        ctx.font = '900 21px "Malgun Gothic", sans-serif';
-        ctx.fillText('✨ 보물이 나와요!', 0, capY + 78);
-
+        ctx.fillText('🎁 눌러서 뽑기', 0, capY + 62);
         const hop = Math.abs(Math.sin(t * 7)) * -9;
         G.Art.drawStar(ctx, -236, capY + 42 + hop * 0.4, 5, 16, 7, '#fef08a', '#92400e');
         G.Art.drawStar(ctx, 236, capY + 42 - hop * 0.4, 5, 16, 7, '#fef08a', '#92400e');
@@ -3433,8 +3446,8 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fill();
         ctx.textAlign = 'center';
         ctx.lineWidth = 6; ctx.strokeStyle = '#1e1b4b';
-        ctx.font = '900 30px "Malgun Gothic", sans-serif';
-        const txt = this.phase === 'spinning' ? '⚡ 두근두근!! 캡슐 섞는 중!! ⚡' : '🎉 짠!! 보물 캡슐이 나온다!! 🎉';
+        ctx.font = '900 42px "Malgun Gothic", sans-serif';
+        const txt = this.phase === 'spinning' ? '⚡ 두근두근! ⚡' : '🎉 선물이 나와요!';
         ctx.strokeText(txt, 0, 12);
         ctx.fillStyle = '#ffffff';
         ctx.fillText(txt, 0, 12);
@@ -3507,18 +3520,17 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fill();
       ctx.stroke();
 
-      // Right-Side Carnival Bonus Coin Scoreboard (strictly below top-right ⚙️ button & clear of machine — ZERO overlap!)
-      ctx.save();
-      ctx.fillStyle = '#fef08a';
-      ctx.strokeStyle = '#92400e';
-      ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, 936, 118, 288, 52, 26);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#78350f';
-      ctx.font = '900 20px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`🪙 추가 돈 +${this.earnedSoFar}원`, 1080, 151);
-      ctx.restore();
+      const compact = window.matchMedia('(max-width: 600px) and (orientation: portrait)').matches;
+      if (!compact && this.phase !== 'revealed') {
+        ctx.save();
+        ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 4;
+        G.Art.drawRoundedRect(ctx, 936, 118, 288, 56, 26);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#78350f'; ctx.font = '900 40px "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🪙 +${this.earnedSoFar}원`, 1080, 160, 252);
+        ctx.restore();
+      }
 
       // ---- 2. DELUXE 3D GIANT CAPSULE MACHINE (Photo #2 Upgraded!) ----
       const shakeAmt = this.phase === 'spinning' ? 10 + this.phaseTimer * 5 : 0;
@@ -3558,9 +3570,9 @@ window.DalsuGame = window.DalsuGame || {};
       G.Art.drawRoundedRect(ctx, -166, -248, 332, 48, 24);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 22px "Malgun Gothic", sans-serif';
+      ctx.font = '900 40px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('✨ 럭키 보물 뽑기 ✨', 0, -216);
+      ctx.fillText(compact ? '✨ ⭐ ✨' : '✨ 보물 뽑기 ✨', 0, -210);
 
       // Chasing Rainbow Carnival Bulbs around the Glass Dome Arch!
       const bulbCols = ['#fef08a', '#fb7185', '#38bdf8', '#34d399', '#c084fc'];
@@ -3648,9 +3660,9 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fill();
       }
       ctx.fillStyle = '#fef08a';
-      ctx.font = '900 20px "Malgun Gothic", sans-serif';
+      ctx.font = '900 34px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🎁 출구', 148, 208);
+
 
       ctx.restore(); // end machine
 
@@ -3664,18 +3676,18 @@ window.DalsuGame = window.DalsuGame || {};
         expression: dalsuExpr
       });
 
-      if (this.phase === 'ready') {
-        G.Art.drawSpeechBubble(ctx, 230, 382, '우와!! 저 큰 버튼 눌러보자!! ✨', {
-          bg: '#fff1f2', border: '#ec4899', color: '#be185d', fontSize: 18
+      if (!compact && this.phase === 'ready') {
+        G.Art.drawSpeechBubble(ctx, 230, 382, '눌러 봐!', {
+          bg: '#fff1f2', border: '#ec4899', color: '#be185d', fontSize: 35
         });
-      } else if (this.phase === 'spinning') {
-        G.Art.drawSpeechBubble(ctx, 230, 382, '두근두근!! 뭐가 나올까?! 😆', {
-          bg: '#fef08a', border: '#d97706', color: '#92400e', fontSize: 18
+      } else if (!compact && this.phase === 'spinning') {
+        G.Art.drawSpeechBubble(ctx, 230, 382, '뭐가 나올까?', {
+          bg: '#fef08a', border: '#d97706', color: '#92400e', fontSize: 35
         });
       }
 
       // ---- 4. IRRESISTIBLE COLOSSAL 3D ARCADE PUSH BUTTON (READY / SPINNING / DROPPING)! ----
-      if (this.phase !== 'revealed') {
+      if (!compact && this.phase !== 'revealed') {
         this.drawGiantArcadeButton(ctx, t);
       }
 
@@ -3709,198 +3721,6 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.beginPath();
         ctx.arc(640, this.phase === 'revealed' ? 340 : 618, 60 + rp * 420, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.restore();
-      }
-
-      // Revealed Prize Celebration Banner — Ultra-Visual Kid-Friendly Grade Ribbon + Big Icon Cards!
-      if (this.phase === 'revealed' && this.reward) {
-        const r = this.reward;
-        const cb = this.cookingBonus;
-        const cr = this.craftRecipeBonus;
-        const rawP = Math.min(1, this.phaseTimer * 4.2);
-        const popScale = rawP < 1 ? 0.55 + Math.sin(rawP * Math.PI * 0.68) * 0.52 : 1;
-
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
-        ctx.fillRect(0, 0, W, H);
-
-        let gradeText = '🎉 럭키 획득!!';
-        let ribTop = '#38bdf8', ribBot = '#0284c7', ribStroke = '#075985', panelBorder = '#38bdf8';
-        if (r.id === 'gold_bar') {
-          gradeText = '👑 초특급 대박!!';
-          ribTop = '#fde047'; ribBot = '#f59e0b'; ribStroke = '#92400e'; panelBorder = '#f59e0b';
-        } else if (r.id === 'coins_big' || cr) {
-          gradeText = '🌟 대박 당첨!!';
-          ribTop = '#fb7185'; ribBot = '#ec4899'; ribStroke = '#831843'; panelBorder = '#f472b6';
-        }
-
-        const cards = [];
-        let mainBig = `+${r.money}원`;
-        let mainSub = r.title;
-        let mainTag = '💰 반짝 코인!';
-        if (r.id === 'gold_bar') {
-          mainBig = `+${r.money}원`;
-          mainSub = '반짝 황금괴!';
-          mainTag = '👑 전설의 황금!';
-        } else if (r.arrows > 0) {
-          mainBig = `화살 +${r.arrows}`;
-          mainSub = r.money > 0 ? `+${r.money}원 보너스` : '반짝 화살!';
-          mainTag = '🏹 모험 준비!';
-        } else if (r.medkits > 0) {
-          mainBig = `구급 +${r.medkits}`;
-          mainSub = r.money > 0 ? `+${r.money}원 보너스` : '응급 구급상자!';
-          mainTag = '🧰 든든해요!';
-        } else if (r.fullHeal) {
-          mainBig = '체력 MAX!';
-          mainSub = r.money > 0 ? `+${r.money}원 보너스` : '신비의 복숭아!';
-          mainTag = '💖 100% 회복!';
-        }
-        cards.push({
-          emoji: r.emoji,
-          big: mainBig,
-          sub: mainSub,
-          tag: mainTag,
-          bg: r.id === 'gold_bar' ? '#fefce8' : '#fff7ed',
-          border: r.id === 'gold_bar' ? '#f59e0b' : '#fb923c',
-          titleCol: '#b45309',
-          tagBg: '#fef3c7',
-          tagCol: '#92400e'
-        });
-
-        if (cb) {
-          const ingEmojis = (cb.ingredients || []).map((i) => i.emoji).join(' ');
-          const ingNames = (cb.ingredients || []).map((i) => i.name).join(' · ');
-          if (cb.newRecipe) {
-            cards.push({
-              emoji: cb.newRecipe.emoji,
-              big: '새 요리!',
-              sub: cb.newRecipe.name,
-              tag: `재료 ${ingEmojis}`,
-              bg: '#fff1f2',
-              border: '#f472b6',
-              titleCol: '#be185d',
-              tagBg: '#fce7f3',
-              tagCol: '#9d174d'
-            });
-          } else if (cb.ingredients && cb.ingredients.length > 0) {
-            cards.push({
-              emoji: ingEmojis,
-              smallEmoji: cb.ingredients.length > 1,
-              big: `재료 ×${cb.ingredients.length}`,
-              sub: ingNames,
-              tag: '🍳 주방 요리!',
-              bg: '#fff1f2',
-              border: '#fb7185',
-              titleCol: '#be185d',
-              tagBg: '#ffe4e6',
-              tagCol: '#9f1239'
-            });
-          }
-        }
-
-        if (cr) {
-          const gem = G.Data.WORLD_GEMS.find((g) => g.id === cr.gemId);
-          cards.push({
-            emoji: cr.emoji,
-            big: '공방 레시피!',
-            sub: cr.name,
-            tag: gem ? `${gem.emoji} 무료 제작!` : '🔨 상점 공방',
-            bg: '#f0f9ff',
-            border: '#38bdf8',
-            titleCol: '#0369a1',
-            tagBg: '#e0f2fe',
-            tagCol: '#075985'
-          });
-        }
-
-        ctx.save();
-        ctx.translate(640, 344);
-        ctx.scale(popScale, popScale);
-
-        const panelW = cards.length >= 3 ? 740 : 640;
-        ctx.fillStyle = 'rgba(255, 253, 246, 0.98)';
-        ctx.strokeStyle = panelBorder;
-        ctx.lineWidth = 6.5;
-        G.Art.drawRoundedRect(ctx, -panelW / 2, -176, panelW, 386, 36);
-        ctx.fill();
-        ctx.stroke();
-
-        const ribGrad = ctx.createLinearGradient(0, -214, 0, -150);
-        ribGrad.addColorStop(0, ribTop);
-        ribGrad.addColorStop(1, ribBot);
-        ctx.fillStyle = ribGrad;
-        ctx.strokeStyle = ribStroke;
-        ctx.lineWidth = 4.5;
-        G.Art.drawRoundedRect(ctx, -205, -214, 410, 64, 32);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = r.id === 'gold_bar' ? '#78350f' : '#ffffff';
-        ctx.font = '900 31px "Malgun Gothic", sans-serif';
-        ctx.fillText(gradeText, 0, -171);
-
-        const gap = 18;
-        const cardW = cards.length === 1 ? 350 : cards.length === 2 ? 276 : 218;
-        const totalW = cards.length * cardW + (cards.length - 1) * gap;
-        const startX = -totalW / 2;
-
-        cards.forEach((card, idx) => {
-          const cx = startX + idx * (cardW + gap);
-          const midX = cx + cardW / 2;
-          const bob = Math.sin(t * 5 + idx * 1.4) * 5;
-
-          ctx.fillStyle = card.bg;
-          ctx.strokeStyle = card.border;
-          ctx.lineWidth = 4;
-          G.Art.drawRoundedRect(ctx, cx, -126, cardW, 226, 24);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = 'rgba(255,255,255,0.88)';
-          ctx.beginPath();
-          ctx.arc(midX, -60 + bob, 44, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.font = `${card.smallEmoji ? 44 : 62}px sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(card.emoji, midX, -58 + bob);
-          ctx.textBaseline = 'alphabetic';
-
-          ctx.fillStyle = card.titleCol;
-          ctx.font = '900 24px "Malgun Gothic", sans-serif';
-          ctx.fillText(card.big, midX, 24);
-
-          ctx.fillStyle = '#334155';
-          ctx.font = '800 20px "Malgun Gothic", sans-serif';
-          const subTxt = card.sub.length > 13 ? `${card.sub.slice(0, 12)}…` : card.sub;
-          ctx.fillText(subTxt, midX, 50, cardW - 20);
-
-          ctx.fillStyle = card.tagBg;
-          G.Art.drawRoundedRect(ctx, cx + 14, 62, cardW - 28, 28, 14);
-          ctx.fill();
-          ctx.fillStyle = card.tagCol;
-          ctx.font = '900 20px "Malgun Gothic", sans-serif';
-          ctx.fillText(card.tag, midX, 83, cardW - 34);
-        });
-
-        // Two extra-chunky, unmistakable bottom action buttons!
-        ctx.fillStyle = '#fb7185';
-        ctx.strokeStyle = '#9f1239';
-        ctx.lineWidth = 4;
-        G.Art.drawRoundedRect(ctx, -290, 122, 276, 62, 31);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 22px "Malgun Gothic", sans-serif';
-        ctx.fillText('🗺️ 다음 모험 출발!', -152, 161);
-
-        ctx.fillStyle = '#10b981';
-        ctx.strokeStyle = '#065f46';
-        ctx.lineWidth = 4;
-        G.Art.drawRoundedRect(ctx, 14, 122, 276, 62, 31);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText('🏡 마을로 돌아가기', 152, 161);
         ctx.restore();
       }
 

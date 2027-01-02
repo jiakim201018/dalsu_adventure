@@ -873,6 +873,8 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'food', label: '간식' }
   ];
 
+  const clinic = new Image();
+  clinic.src = 'art/clinic.webp';
   const HospitalScene = {
     time: 0,
     tabIdx: 0,
@@ -913,7 +915,7 @@ window.DalsuGame = window.DalsuGame || {};
       if (G.state.money < 15 && G.state.energy < G.state.maxEnergy) {
         list.unshift({
           id: 'free_water',
-          name: '응원 물 (무료)',
+          name: '응원 물',
           emoji: '💧',
           price: 0,
           heal: 5,
@@ -944,8 +946,11 @@ window.DalsuGame = window.DalsuGame || {};
     renderBar() {
       if (G.UI.syncHud) G.UI.syncHud();
       if (this.anim) {
-        // Hide top menu completely during treatment animation so 100% of the funny 2-room show is unobstructed!
-        G.UI.hideOverlay();
+        const { treat, healed } = this.anim;
+        G.UI.showOverlay(`<div class="treat-caption">
+          <b>${healed ? '하롱이' : '간호사'}</b>
+          ${healed ? treat.dalsuLine : treat.nurseLine}
+        </div>`);
         return;
       }
       const list = this.getTreatmentsList();
@@ -973,10 +978,10 @@ window.DalsuGame = window.DalsuGame || {};
           ctaTxt = '💧 무료 받기!';
         } else if (isFoodOrSnack) {
           ctaCls = 'shop-cta-btn hosp-cta-btn cta-buy';
-          ctaTxt = `🍲 ${sel.price}원 먹기!`;
+          ctaTxt = `🍲 ${sel.price}원 먹기`;
         } else {
           ctaCls = 'shop-cta-btn hosp-cta-btn cta-buy';
-          ctaTxt = `🩺 ${sel.price}원 치료!`;
+          ctaTxt = `🩺 ${sel.price}원 치료`;
         }
       }
 
@@ -1082,9 +1087,7 @@ window.DalsuGame = window.DalsuGame || {};
         duration: 3.1,
         healed: false
       };
-      // Hide top menu overlay & reveal top-left HUD Energy Bar so player watches Harong heal live!
-      G.UI.hideOverlay();
-      if (G.UI.syncHud) G.UI.syncHud();
+      this.renderBar();
     },
     onCanvasClick(cx, cy) {
       if (this.anim) return;
@@ -1097,10 +1100,10 @@ window.DalsuGame = window.DalsuGame || {};
         return;
       }
       // Tap Sunny Hospital Window (left wall of Harong's Room) -> Friendly Ambulance cheer outside!
-      if (cx >= 88 && cx <= 264 && ly >= 146 && ly <= 264) {
+      if (cx >= 22 && cx <= 191 && ly >= 96 && ly <= 293) {
         this.ambulanceHonk = 2.2;
         G.Audio.sfx.ambulance();
-        this.spawnSparkles(176, 200, 10);
+        this.spawnSparkles(108, 207, 10);
       }
     },
     spawnSparkles(x, y, count = 14) {
@@ -1131,6 +1134,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.anim.timer += dt;
         if (!this.anim.healed && this.anim.timer >= 1.55) {
           this.anim.healed = true;
+          this.renderBar();
           const prev = G.state.energy;
           G.state.energy = Math.min(G.state.maxEnergy, G.state.energy + this.anim.treat.heal);
           G.Data.saveState(G.state);
@@ -1235,24 +1239,7 @@ window.DalsuGame = window.DalsuGame || {};
       }
 
       // ---- CENTERPIECE ROOFTOP RED-CROSS DOME & SIGNBOARD / LIVE TREATMENT MARQUEE ----
-      // Rounded clinic roof dome with glowing Red Cross emblem (strictly in safe-zone below top HUD!)
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(640, 112, 42, Math.PI, 0);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-
-      // Glowing Red Cross inside dome
-      const pulse = this.anim ? (1 + Math.sin(t * 9) * 0.08) : 1;
-      ctx.save();
-      ctx.translate(640, 92);
-      ctx.scale(pulse, pulse);
-      ctx.fillStyle = '#ef4444';
-      G.Art.drawRoundedRect(ctx, -6, -16, 12, 32, 4); ctx.fill();
-      G.Art.drawRoundedRect(ctx, -16, -6, 32, 12, 4); ctx.fill();
-      ctx.restore();
+      G.Art.drawHeart(ctx, 640, 92, 28, '#fd6684');
 
       if (this.anim) {
         // LIVE ANIMATED TREATMENT SHOW MARQUEE BANNER!
@@ -1268,10 +1255,10 @@ window.DalsuGame = window.DalsuGame || {};
 
         ctx.textAlign = 'center';
         ctx.fillStyle = this.anim.healed ? '#047857' : '#be185d';
-        ctx.font = '900 22px "Malgun Gothic", sans-serif';
+        ctx.font = '900 32px "Malgun Gothic", sans-serif';
         const titleTxt = this.anim.healed
-          ? `💖 ${tr.emoji} ${tr.name} 회복 완료!! ✨`
-          : `✨ ${tr.emoji} ${tr.name} 진행 중!! ✨`;
+          ? `💖 회복 완료!`
+          : `${tr.emoji} ${tr.name}`;
         ctx.fillText(titleTxt, 640, 141);
 
         // Live smooth emerald-pink healing progress strip!
@@ -1296,7 +1283,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.textAlign = 'center';
         ctx.fillStyle = '#0369a1';
         ctx.font = '900 26px "Malgun Gothic", sans-serif';
-        ctx.fillText('🏥 튼튼 하롱이 병원 +', 640, 152);
+        ctx.fillText('🏥 튼튼 병원', 640, 152);
         G.Art.drawStar(ctx, 472, 143, 4, 8, 3.5, '#facc15');
         G.Art.drawStar(ctx, 808, 143, 4, 8, 3.5, '#facc15');
       }
@@ -1328,190 +1315,30 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.save();
       ctx.translate(0, stageShiftY);
 
-      // ---- LEFT ROOM (x: 54..634, y: 78..548): 🛏️ 하롱이 침대 (진료실) ----
-      ctx.save();
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, 54, 78, 580, 470, 26);
-      ctx.fill(); ctx.stroke();
-
-      // Clip interior wall + floor band
-      ctx.save();
-      G.Art.drawRoundedRect(ctx, 58, 82, 572, 462, 22);
-      ctx.clip();
-      const lWall = ctx.createLinearGradient(0, 82, 0, 414);
-      lWall.addColorStop(0, '#f0f9ff');
-      lWall.addColorStop(1, '#ffffff');
-      ctx.fillStyle = lWall;
-      ctx.fillRect(58, 82, 572, 340);
-      ctx.fillStyle = '#dbeafe';
-      ctx.fillRect(58, 416, 572, 130);
-      ctx.fillStyle = '#93c5fd';
-      ctx.fillRect(58, 412, 572, 6);
-      ctx.restore();
-
-      // Left Room Header Pill (strictly below HUD safe zone!)
-      ctx.fillStyle = '#dbeafe';
-      ctx.strokeStyle = '#0284c7';
-      ctx.lineWidth = 2.8;
-      G.Art.drawRoundedRect(ctx, 76, 94, 174, 38, 19);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#0369a1';
-      ctx.font = '900 17px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('🛏️ 하롱이 침대', 163, 119);
-
-      // Clean Sunny Window on left wall (with cheerful ambulance peeking outside when honked!)
-      ctx.save();
-      ctx.fillStyle = '#bae6fd';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 3.5;
-      G.Art.drawRoundedRect(ctx, 88, 146, 176, 118, 18);
-      ctx.fill(); ctx.stroke();
-      ctx.save();
-      G.Art.drawRoundedRect(ctx, 91, 149, 170, 112, 15);
-      ctx.clip();
-      // Sky + clouds + meadow outside window
-      ctx.fillStyle = '#7dd3fc'; ctx.fillRect(91, 149, 170, 82);
-      ctx.fillStyle = '#86efac'; ctx.fillRect(91, 224, 170, 38);
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.beginPath(); ctx.arc(135, 178, 15, 0, Math.PI * 2); ctx.arc(152, 174, 18, 0, Math.PI * 2); ctx.arc(169, 178, 14, 0, Math.PI * 2); ctx.fill();
+      // Keep all actors in the same coordinates while the treatment dock opens and closes.
+      if (clinic.naturalWidth) {
+        ctx.drawImage(clinic, 0, 58, W, 512);
+      } else {
+        ctx.fillStyle = '#fff1d8'; ctx.fillRect(0, 58, W, 512);
+        ctx.fillStyle = '#a2e2d6'; ctx.fillRect(0, 58, W / 2, 512);
+        ctx.fillStyle = '#ffadab'; G.Art.drawRoundedRect(ctx, 156, 350, 388, 82, 26); ctx.fill();
+      }
       if (this.ambulanceHonk > 0) {
-        const ambHop = Math.abs(Math.sin(t * 14)) * -8;
-        G.Art.drawAmbulance(ctx, 178, 242 + ambHop, t, 0.56, true);
+        G.Art.drawAmbulance(ctx, 104, 218 + Math.sin(t * 12) * 4, t, 0.88, true);
       }
-      ctx.restore();
-      // Window frame crossbars
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(176, 148); ctx.lineTo(176, 262); ctx.moveTo(90, 206); ctx.lineTo(262, 206); ctx.stroke();
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 3.5;
-      G.Art.drawRoundedRect(ctx, 88, 146, 176, 118, 18); ctx.stroke();
-      if (this.ambulanceHonk > 0) {
-        G.Art.drawSpeechBubble(ctx, 184, 134, '삐뽀삐뽀~ 하롱이 힘내! 🚑', {
-          bg: '#fef08a', border: '#ef4444', color: '#991b1b', fontSize: 13.5
-        });
-      }
-      ctx.restore();
-
-      // Overhead Sleek Rainbow Laser Pod mounted cleanly above Harong's Bed!
+      // Animate the kitchen on the far right, leaving a path for the nurse.
+      const cooking = this.anim?.treat.id === 'meal' && this.anim.timer < 1.05;
       ctx.save();
-      ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3.2;
-      G.Art.drawRoundedRect(ctx, 304, 78, 108, 30, 12); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = ((this.anim && this.anim.treat.id === 'laser') || (!this.anim && selTreat && selTreat.id === 'laser')) ? '#fde047' : '#e0f2fe';
-      ctx.beginPath(); ctx.arc(358, 108, 15, 0, Math.PI); ctx.fill(); ctx.stroke();
-      ctx.restore();
-
-      // ONE BIG, COZY HARONG HOSPITAL BED (Centered cleanly in Left Room!)
-      ctx.save();
-      ctx.translate(358, 424);
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 4;
-      // Soft floor shadow
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';
-      ctx.beginPath(); ctx.ellipse(0, 56, 198, 22, 0, 0, Math.PI * 2); ctx.fill();
-      // Bed legs
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(-176, 22, 16, 36); ctx.strokeRect(-176, 22, 16, 36);
-      ctx.fillRect(156, 22, 16, 36); ctx.strokeRect(156, 22, 16, 36);
-      // Sky-blue headboard
-      ctx.fillStyle = '#7dd3fc';
-      G.Art.drawRoundedRect(ctx, -190, -96, 32, 122, 12); ctx.fill(); ctx.stroke();
-      // Fluffy mattress
-      ctx.fillStyle = '#ffffff';
-      G.Art.drawRoundedRect(ctx, -162, -34, 336, 62, 16); ctx.fill(); ctx.stroke();
-      // Cozy pastel pink blanket
-      ctx.fillStyle = '#fbcfe8';
-      G.Art.drawRoundedRect(ctx, -56, -38, 232, 66, 16); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f472b6';
-      ctx.fillRect(-56, -38, 24, 66); ctx.strokeRect(-56, -38, 24, 66);
-      // Soft cream pillow
-      ctx.fillStyle = '#fef3c7';
-      G.Art.drawRoundedRect(ctx, -152, -56, 86, 32, 14); ctx.fill(); ctx.stroke();
-      ctx.restore();
-      ctx.restore(); // end Left Room
-
-      // ---- RIGHT ROOM (x: 646..1226, y: 78..548): 👩‍⚕️ 간호사방 ----
-      ctx.save();
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, 646, 78, 580, 470, 26);
-      ctx.fill(); ctx.stroke();
-
-      // Clip interior warm cream wall + floor
-      ctx.save();
-      G.Art.drawRoundedRect(ctx, 650, 82, 572, 462, 22);
-      ctx.clip();
-      const rWall = ctx.createLinearGradient(0, 82, 0, 414);
-      rWall.addColorStop(0, '#fffbeb');
-      rWall.addColorStop(1, '#fff7ed');
-      ctx.fillStyle = rWall;
-      ctx.fillRect(650, 82, 572, 340);
-      ctx.fillStyle = '#fde68a';
-      ctx.fillRect(650, 416, 572, 130);
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(650, 412, 572, 6);
-      ctx.restore();
-
-      // Right Room Header Pill (strictly below HUD safe zone!)
-      ctx.fillStyle = '#fed7aa';
-      ctx.strokeStyle = '#ea580c';
-      ctx.lineWidth = 2.8;
-      G.Art.drawRoundedRect(ctx, 668, 94, 174, 38, 19);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#9a3412';
-      ctx.font = '900 17px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('👩‍⚕️ 간호사방', 755, 119);
-
-      // Clean Wall Medicine Cabinet with Big Red Cross (Top-right of Nurse's Room)
-      ctx.save();
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 3.5;
-      G.Art.drawRoundedRect(ctx, 976, 126, 204, 114, 18);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fee2e2';
-      ctx.beginPath(); ctx.arc(1078, 183, 36, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(1070, 159, 16, 48);
-      ctx.fillRect(1054, 175, 48, 16);
-      ctx.restore();
-
-      // Big, Clean Nurse Cooking & Treatment Counter (Bottom-right of Nurse's Room)
-      const cookingNow = this.anim && this.anim.treat.id === 'meal' && this.anim.timer < 1.1;
-      const rattle = cookingNow ? Math.sin(t * 28) * 3.5 : 0;
-      ctx.save();
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 3.8;
-      G.Art.drawRoundedRect(ctx, 926, 336, 268, 122, 18);
-      ctx.fill(); ctx.stroke();
-      // Countertop wood slab
-      ctx.fillStyle = '#fbbf24';
-      G.Art.drawRoundedRect(ctx, 916, 322, 288, 28, 12);
-      ctx.fill(); ctx.stroke();
-      // Neat cabinet doors
-      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
-      G.Art.drawRoundedRect(ctx, 944, 364, 108, 76, 10); ctx.stroke();
-      G.Art.drawRoundedRect(ctx, 1068, 364, 108, 76, 10); ctx.stroke();
-      // Big clear Pot & Frying Pan sitting on counter!
-      ctx.textAlign = 'center';
-      ctx.font = '50px sans-serif';
-      ctx.fillText('🍲', 1002, 314 + rattle);
-      ctx.fillText('🍳', 1118, 314 - rattle);
-      if (cookingNow) {
-        ctx.font = '24px sans-serif';
-        ctx.fillText('🔥🔥', 1060, 344);
-        ctx.fillStyle = 'rgba(255,255,255,0.92)';
-        ctx.beginPath();
-        ctx.arc(1002, 260 - ((t * 40) % 24), 11, 0, Math.PI * 2);
-        ctx.arc(1118, 256 - ((t * 46) % 24), 12, 0, Math.PI * 2);
-        ctx.fill();
+      ctx.font = '78px sans-serif';
+      ctx.fillText('🍲', 1060, 315 + (cooking ? Math.sin(t * 20) * 5 : 0));
+      ctx.fillText('🧃', 1198, 314);
+      for (let i = 0; i < 5; i++) {
+        const p = (t * (cooking ? 1.6 : .53) + i / 5) % 1;
+        ctx.fillStyle = `rgba(255,255,255,${.72 * (1-p)})`;
+        ctx.beginPath(); ctx.arc(1060 + Math.sin(i + t * 3) * 18, 246 - p * 66, 5 + p * 8, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
-      ctx.restore(); // end Right Room
 
       // ---- HARONG & NURSE EXPRESSIVE TREATMENT SHOW (Crosses smoothly from Right Nurse's Room to Left Bed!) ----
       let dalsuExpr = G.Data.getInjuryLevel(G.state) > 0 ? 'bed' : 'happy';
@@ -1519,8 +1346,8 @@ window.DalsuGame = window.DalsuGame || {};
       let dalsuShakeX = 0;
       let dalsuRot = 0;
       let nurseX = 800; // Stands proudly inside Right Nurse's Room when idle!
-      let nurseY = 442;
-      let nurseScale = 1.44;
+      const nurseY = 399;
+      const nurseScale = 2.08;
       let nurseProp = (!this.anim && selTreat)
         ? (selTreat.id === 'meal' ? 'pan' : selTreat.id === 'iv' ? 'syringe' : (selTreat.id === 'snack' || selTreat.id === 'free_water') ? 'snack' : null)
         : null;
@@ -1532,7 +1359,7 @@ window.DalsuGame = window.DalsuGame || {};
         const dashP = Math.min(1, at / 0.55);
         const ease = 1 - Math.pow(1 - dashP, 3);
         nurseX = 800 + (562 - 800) * ease;
-        nurseY = 442;
+
 
         if (tid === 'disinfect') {
           dalsuExpr = at < 1.35 ? 'hurt' : 'cheer';
@@ -1571,7 +1398,10 @@ window.DalsuGame = window.DalsuGame || {};
       // Rainbow Laser Beam shining down from overhead Laser Pod onto Harong!
       if (this.anim && this.anim.treat.id === 'laser' && this.anim.timer < 2.2) {
         ctx.save();
-        const grad = ctx.createLinearGradient(358, 108, 358, 430);
+        ctx.fillStyle = '#087c91';
+        G.Art.drawRoundedRect(ctx, 304, 63, 108, 44, 16); ctx.fill();
+        ctx.fillStyle = '#fffcb2'; ctx.fillRect(324, 95, 68, 13);
+        const grad = ctx.createLinearGradient(358, 108, 358, 390);
         grad.addColorStop(0, 'rgba(56, 189, 248, 0.78)');
         grad.addColorStop(0.45, 'rgba(244, 114, 182, 0.65)');
         grad.addColorStop(1, 'rgba(250, 204, 21, 0.78)');
@@ -1583,69 +1413,64 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       }
 
-      // Clean IV Drip Stand beside Harong's Bed during IV treatment
-      if (this.anim && this.anim.treat.id === 'iv') {
+      if (this.anim?.treat.id === 'iv') {
         ctx.save();
-        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4.5;
-        ctx.beginPath(); ctx.moveTo(148, 470); ctx.lineTo(148, 252); ctx.lineTo(188, 252); ctx.stroke();
-        ctx.fillStyle = '#bae6fd'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3;
-        G.Art.drawRoundedRect(ctx, 170, 260, 38, 56, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#adebff'; ctx.strokeStyle = '#19749a'; ctx.lineWidth = 3;
+        G.Art.drawRoundedRect(ctx, 237, 249, 25, 39, 7); ctx.fill(); ctx.stroke();
         ctx.restore();
       }
 
       // Draw BIG Expressive Harong on Left Bed!
       ctx.save();
-      ctx.translate(358 + dalsuShakeX, 404 + dalsuFloatY);
+      ctx.translate(358 + dalsuShakeX, 356 + dalsuFloatY);
       ctx.rotate(dalsuRot);
       G.Art.drawDalsu(ctx, 0, 0, {
-        time: t, scale: 1.66, facing: 1, expression: dalsuExpr, noShadow: true
+        time: t, scale: 1.83, facing: 1, expression: dalsuExpr, noShadow: true
       });
       ctx.restore();
 
       // Draw BIG Friendly Nurse (in Right Nurse's Room when idle, dashing to Harong during treatment!)
       const nurseBounce = this.teddyCheer > 0 ? Math.abs(Math.sin(t * 10)) * -12 : 0;
-      G.Art.drawNurse(ctx, nurseX, nurseY + nurseBounce, t, { scale: nurseScale, prop: nurseProp });
+      ctx.fillStyle = 'rgba(98,50,33,.20)';
+      ctx.beginPath(); ctx.ellipse(nurseX, nurseY + 79, 63, 13, 0, 0, Math.PI * 2); ctx.fill();
+      G.Art.drawNurse(ctx, nurseX, nurseY + nurseBounce, t, { scale: nurseScale, prop: nurseProp, walking: !!this.anim && this.anim.timer < .65, wave: this.teddyCheer > 0 });
 
       if (this.anim) {
         const at = this.anim.timer;
         const tr = this.anim.treat;
-        if (tr.id === 'iv' && at < 1.55) {
-          ctx.save();
-          ctx.font = '52px sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('💉', nurseX - 48, nurseY - 18 + Math.sin(t * 16) * 5);
-          ctx.restore();
-        } else if (tr.id === 'disinfect' && at < 1.35 && at > 0.4) {
+        if (tr.id === 'disinfect' && at < 1.35 && at > 0.4) {
           ctx.save();
           ctx.fillStyle = 'rgba(186, 230, 253, 0.88)';
           for (let i = 0; i < 6; i++) {
             const p = (at * 3 + i * 0.2) % 1;
-            ctx.beginPath(); ctx.arc(465 - p * 85, 345 + Math.sin(i * 2) * 24, 8 * (1 - p * 0.5), 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(465 - p * 85, 300 + Math.sin(i * 2) * 24, 8 * (1 - p * 0.5), 0, Math.PI * 2); ctx.fill();
           }
           ctx.restore();
         }
 
-        if (at < 1.55) {
-          G.Art.drawSpeechBubble(ctx, Math.min(720, nurseX), nurseY - 108, tr.nurseLine, {
-            bg: '#ffffff', border: '#10b981', color: '#065f46', fontSize: 18
+        // Portrait uses a separate caption below the rooms.
+        const inSceneBubble = !window.matchMedia('(orientation: portrait)').matches;
+        if (inSceneBubble && at < 1.55) {
+          G.Art.drawSpeechBubble(ctx, Math.max(665, nurseX), 166, tr.nurseLine, {
+            bg: '#ffffff', border: '#10b981', color: '#065f46', fontSize: 30
           });
-        } else {
-          G.Art.drawSpeechBubble(ctx, 358, 254, tr.dalsuLine, {
-            bg: '#fff1f2', border: '#ec4899', color: '#9d174d', fontSize: 19
+        } else if (inSceneBubble) {
+          G.Art.drawSpeechBubble(ctx, 358, 148, tr.dalsuLine, {
+            bg: '#fff1f2', border: '#ec4899', color: '#9d174d', fontSize: 30
           });
         }
       } else {
         const inj = G.Data.getInjuryLevel(G.state);
-        const line = inj === 0
-          ? '난 지금 완전 건강해! 맛있는 요리 먹을까? ✨'
-          : inj === 1
-            ? '얼굴에 밴드가 붙었어... 치료해 줘! 🩹'
-            : '으앙 많이 다쳤어! 간호사 선생님 도와줘요! 🩹';
-        G.Art.drawSpeechBubble(ctx, 358, 256, line, {
-          bg: '#ffffff', border: '#334155', color: '#1e293b', fontSize: 17
+        const line = inj === 0 ? '오늘은 튼튼해!' : inj === 1 ? '여기 좀 봐 줘!' : '아야, 도와줘!';
+        const dock = document.querySelector('.hospital-top-dock');
+        const rect = ctx.canvas.getBoundingClientRect();
+        const roomTop = dock && rect.height ? (dock.getBoundingClientRect().bottom - rect.top) * H / rect.height - stageShiftY : 0;
+        if (roomTop < 105) G.Art.drawSpeechBubble(ctx, 392, 170, line, {
+          bg: '#fffdf6', border: '#a05f49', color: '#643c38', fontSize: 33
         });
         if (this.teddyCheer > 0) {
-          G.Art.drawSpeechBubble(ctx, 800, 316, '어디가 아파요? 바로 치료해 줄게요! 💖', {
-            bg: '#fff1f2', border: '#ec4899', color: '#be185d', fontSize: 16.5
+          G.Art.drawSpeechBubble(ctx, 810, 217, '힘을 내, 하롱이!', {
+            bg: '#fff1f2', border: '#ec4899', color: '#be185d', fontSize: 32
           });
         }
       }
@@ -1740,10 +1565,10 @@ window.DalsuGame = window.DalsuGame || {};
 
   const GOLD_GACHA_ITEM = {
     id: 'gold_capsule',
-    name: '황금 럭키 캡슐 (140원)',
+    name: '황금 캡슐',
     emoji: '🎁',
     price: 140,
-    desc: '모은 돈으로 바로 뽑기! 희귀 보물공방·요리 레시피, 고급 요리재료 x3, 슈퍼 탐험 보급 팩이 나와요!'
+    desc: '옷이나 레시피, 재료, 모험 도구가 나와요.'
   };
 
   const ShopScene = {
@@ -2219,6 +2044,7 @@ window.DalsuGame = window.DalsuGame || {};
       gr.phase = 'revealed';
       gr.timer = 0;
       gr.flash = 1.0;
+      this.renderOverlay();
       G.Audio.sfx.gachaPop();
       G.Audio.sfx.craftDone();
       G.Input.vibrate(340, 0.7, 0.9);
@@ -2250,6 +2076,7 @@ window.DalsuGame = window.DalsuGame || {};
       ]);
     },
     pullGoldAgain() {
+      if (this.goldReveal?.phase !== 'revealed' || this.goldReveal.timer < .4) return;
       const price = GOLD_GACHA_ITEM.price || 140;
       if (G.state.money < price) {
         G.Audio.sfx.uiBack();
@@ -2262,55 +2089,29 @@ window.DalsuGame = window.DalsuGame || {};
       G.UI.updateHUD();
       this.startGoldReveal(res, price);
     },
-    getGoldRevealButtons() {
-      const gr = this.goldReveal;
-      if (!gr) return [];
-      const res = gr.res || {};
-      const canAgain = G.state.money >= (GOLD_GACHA_ITEM.price || 140);
-      const btns = [];
-      btns.push({
-        id: 'again',
-        label: canAgain ? `🎰 한 번 더! (${GOLD_GACHA_ITEM.price}원)` : `🔒 돈 부족 (${GOLD_GACHA_ITEM.price}원)`,
-        bg: canAgain ? '#f59e0b' : '#94a3b8',
-        border: canAgain ? '#78350f' : '#475569',
-        color: '#ffffff',
-        onClick: () => this.pullGoldAgain()
-      });
+    showGoldPrize() {
+      const { res, spentPrice } = this.goldReveal;
+      const price = GOLD_GACHA_ITEM.price;
+      const canAgain = G.state.money >= price;
+      const buttons = [{
+        id: 'again', label: canAgain ? `${price}원 또 뽑기` : `${price - G.state.money}원 부족`,
+        disabled: !canAgain, onClick: () => this.pullGoldAgain()
+      }];
       if (res.jumpTab || res.jumpScene) {
-        btns.push({
-          id: 'jump',
-          label: res.jumpLabel || '✨ 바로 보기!',
-          bg: '#38bdf8',
-          border: '#075985',
-          color: '#ffffff',
+        buttons.push({
+          id: 'jump', label: res.jumpLabel || '바로 보기',
           onClick: () => {
             this.goldReveal = null;
             G.Audio.sfx.uiOk();
-            if (res.jumpTab) {
-              const ti = getShopTabs().findIndex((tb) => tb.id === res.jumpTab);
-              if (ti >= 0) { this.tabIdx = ti; this.selIdx = 0; }
-              this.renderOverlay();
-            } else if (res.jumpScene) {
-              G.switchScene(res.jumpScene);
-            }
+            if (res.jumpScene) return G.switchScene(res.jumpScene);
+            this.switchTab(getShopTabs().findIndex(tb => tb.id === res.jumpTab));
           }
         });
       }
-      btns.push({
-        id: 'back',
-        label: '🛍️ 상점으로 돌아가기',
-        bg: '#10b981',
-        border: '#065f46',
-        color: '#ffffff',
-        onClick: () => this.closeGoldReveal()
-      });
-      const bw = btns.length === 3 ? 252 : 292;
-      const gap = 16;
-      const totalW = btns.length * bw + (btns.length - 1) * gap;
-      const startX = W / 2 - totalW / 2;
-      return btns.map((b, i) => ({ ...b, x: startX + i * (bw + gap), y: 582, w: bw, h: 58 }));
+      buttons.push({ id: 'back', label: '상점으로', onClick: () => this.closeGoldReveal() });
+      G.UI.showPrizes(res.grade, `${spentPrice}원 사용 · 남은 돈 ${G.state.money}원`, res.cards, buttons);
     },
-    onCanvasClick(cx, cy) {
+    onCanvasClick() {
       if (this.kioskAnim) {
         if (this.kioskAnim.timer > 0.25) this.finishLegendKioskAnim();
         return;
@@ -2320,14 +2121,6 @@ window.DalsuGame = window.DalsuGame || {};
       if (gr.phase === 'spinning') {
         if (gr.timer > 0.3) this.popGoldReveal();
         return;
-      }
-      if (gr.phase === 'revealed' && gr.timer > 0.35) {
-        for (const b of this.getGoldRevealButtons()) {
-          if (cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h) {
-            b.onClick();
-            return;
-          }
-        }
       }
     },
     renderTileHtml(entry, tabId) {
@@ -2400,6 +2193,11 @@ window.DalsuGame = window.DalsuGame || {};
       `;
     },
     renderOverlay() {
+      if (this.goldReveal) {
+        if (this.goldReveal.phase === 'revealed') this.showGoldPrize();
+        else G.UI.hideOverlay();
+        return;
+      }
       const tabs = getShopTabs();
       if (this.tabIdx < 0 || this.tabIdx >= tabs.length) this.tabIdx = 0;
       const activeTabId = tabs[this.tabIdx] ? tabs[this.tabIdx].id : 'outfits';
@@ -2481,7 +2279,7 @@ window.DalsuGame = window.DalsuGame || {};
           if (G.state.money >= selItem.price) {
             actionBtnCls = 'shop-cta-btn cta-buy';
             actionBtnTxt = tabId === 'gold_gacha'
-              ? `🎰 140원으로 황금 캡슐 뽑기!`
+              ? `🎰 ${selItem.price}원에 뽑기`
               : selItem.ammoPerBuy
                 ? `🛒 ${selItem.price}원에 +${selItem.ammoPerBuy}발 사기!`
                 : `🛒 ${selItem.price}원에 사기!`;
@@ -2560,8 +2358,14 @@ window.DalsuGame = window.DalsuGame || {};
               <div class="preview-name-pill">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
             </div>
 
-            <div class="shelf-col">
+            <div class="shelf-col ${tabId === 'gold_gacha' ? 'gold-shelf' : ''}">
               <div class="shelf-scroll">
+                ${tabId === 'gold_gacha' ? `
+                  <div class="gold-intro">
+                    <strong>어떤 선물이 나올까?</strong>
+                    <span>🎀 옷과 날개</span><span>🔨 레시피</span>
+                    <span>🍳 요리 재료</span><span>🏹 모험 도구</span>
+                  </div>` : `
                 ${gemTrayHtml}
                 ${petSubHtml}
                 <div class="shelf-section">
@@ -2589,6 +2393,7 @@ window.DalsuGame = window.DalsuGame || {};
                     </div>
                   </div>
                 ` : ''}
+                `}
               </div>
 
               <div class="shelf-action-dock">
@@ -2643,13 +2448,6 @@ window.DalsuGame = window.DalsuGame || {};
               G.Art.drawStar(lctx, 42, 36, 4, 8, 3, '#fde047');
               G.Art.drawStar(lctx, 118, 42, 4, 8, 3, '#f472b6');
             }
-          } else if (tabId === 'gold_gacha') {
-            const gctx = cv.getContext('2d');
-            gctx.clearRect(0, 0, cv.width, cv.height);
-            gctx.fillStyle = '#facc15'; gctx.strokeStyle = '#334155'; gctx.lineWidth = 4;
-            gctx.beginPath(); gctx.arc(80, 62, 34, 0, Math.PI * 2); gctx.fill(); gctx.stroke();
-            gctx.fillStyle = '#ffffff'; gctx.beginPath(); gctx.arc(80, 62, 34, Math.PI, 0); gctx.fill(); gctx.stroke();
-            G.Art.drawStar(gctx, 80, 46, 5, 13, 5.5, '#fde047', '#b45309');
           } else {
             G.Art.drawShopThumb(cv.getContext('2d'), tabId, e.item, this.time);
           }
@@ -2794,7 +2592,6 @@ window.DalsuGame = window.DalsuGame || {};
     drawGoldRevealShow(ctx) {
       const gr = this.goldReveal;
       const t = this.time;
-      const res = gr.res || {};
 
       // 1. Radiant Full-Screen Golden Celebration Sky!
       const bg = ctx.createLinearGradient(0, 0, 0, H);
@@ -2827,19 +2624,6 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.beginPath();
       ctx.ellipse(W / 2, 626, 460, 74, 0, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
-
-      // Top Center Purchase Receipt Pill (100% clear you just bought it!)
-      ctx.save();
-      ctx.fillStyle = 'rgba(255, 253, 247, 0.96)';
-      ctx.strokeStyle = '#92400e';
-      ctx.lineWidth = 3.5;
-      G.Art.drawRoundedRect(ctx, 415, 16, 450, 48, 24);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#92400e';
-      ctx.font = '900 18px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`🎰 황금 뽑기 완료! (-${gr.spentPrice}원 · 남은 돈 ${G.state.money}원)`, W / 2, 46);
-      ctx.restore();
 
       if (gr.phase === 'spinning') {
         // Giant Shaking Golden Capsule in center!
@@ -2881,114 +2665,9 @@ window.DalsuGame = window.DalsuGame || {};
         const hop = Math.abs(Math.sin(t * 11)) * -20;
         G.Art.drawDalsu(ctx, 290, 560 + hop, { time: t, scale: 1.5, facing: 1, expression: 'excited' });
 
-        // Anticipation Banner
-        ctx.save();
-        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 4;
-        G.Art.drawRoundedRect(ctx, 410, 505, 460, 62, 31); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#b45309'; ctx.font = '900 26px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('✨ 황금 캡슐이 열리고 있어요!! ✨', W / 2, 545);
-        ctx.restore();
       } else {
-        // ---- REVEALED GRAND PRIZE SHOW! ----
-        const rawP = Math.min(1, gr.timer * 4.2);
-        const popScale = rawP < 1 ? 0.52 + Math.sin(rawP * Math.PI * 0.68) * 0.54 : 1;
-        const cards = (res.cards && res.cards.length > 0)
-          ? res.cards
-          : [{ emoji: res.emoji || '🎁', big: res.title || '황금 선물!', sub: res.desc || '', tag: '✨ 획득 완료!', bg: '#fffbeb', border: '#f59e0b', titleCol: '#b45309', tagBg: '#fef3c7', tagCol: '#92400e' }];
-
-        // Cheering Harong on left side celebrating (wearing newly won dress-up if dress-up!)
         const hop = Math.abs(Math.sin(t * 9)) * -18;
-        G.Art.drawDalsu(ctx, 182, 540 + hop, { time: t, scale: 1.48, facing: 1, expression: 'cheer' });
-
-        ctx.save();
-        ctx.translate(W / 2 + 44, 336);
-        ctx.scale(popScale, popScale);
-
-        const panelW = cards.length >= 3 ? 760 : 580;
-        ctx.fillStyle = 'rgba(255, 253, 246, 0.98)';
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 6.5;
-        G.Art.drawRoundedRect(ctx, -panelW / 2, -194, panelW, 388, 36);
-        ctx.fill(); ctx.stroke();
-
-        // Huge Glowing Grade Ribbon!
-        const ribGrad = ctx.createLinearGradient(0, -230, 0, -162);
-        ribGrad.addColorStop(0, '#fde047');
-        ribGrad.addColorStop(1, '#f59e0b');
-        ctx.fillStyle = ribGrad;
-        ctx.strokeStyle = '#92400e';
-        ctx.lineWidth = 4.5;
-        G.Art.drawRoundedRect(ctx, -210, -228, 420, 66, 33);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#78350f';
-        ctx.font = '900 32px "Malgun Gothic", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(res.grade || '👑 황금 대박!!', 0, -184);
-
-        // Big Visual Icon Cards!
-        const gap = 18;
-        const cardW = cards.length === 1 ? 420 : cards.length === 2 ? 256 : 222;
-        const totalW = cards.length * cardW + (cards.length - 1) * gap;
-        const startX = -totalW / 2;
-
-        cards.forEach((card, idx) => {
-          const cx = startX + idx * (cardW + gap);
-          const midX = cx + cardW / 2;
-          const bob = Math.sin(t * 5 + idx * 1.4) * 5;
-
-          ctx.fillStyle = card.bg || '#fffbeb';
-          ctx.strokeStyle = card.border || '#f59e0b';
-          ctx.lineWidth = 4.5;
-          G.Art.drawRoundedRect(ctx, cx, -138, cardW, 256, 26);
-          ctx.fill(); ctx.stroke();
-
-          ctx.fillStyle = 'rgba(255,255,255,0.9)';
-          ctx.beginPath(); ctx.arc(midX, -58 + bob, 50, 0, Math.PI * 2); ctx.fill();
-
-          ctx.font = '72px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(card.emoji, midX, -56 + bob);
-          ctx.textBaseline = 'alphabetic';
-
-          ctx.fillStyle = card.titleCol || '#b45309';
-          ctx.font = '900 26px "Malgun Gothic", sans-serif';
-          ctx.fillText(card.big, midX, 34);
-
-          ctx.fillStyle = '#1e293b';
-          ctx.font = '900 17px "Malgun Gothic", sans-serif';
-          const subTxt = String(card.sub || '');
-          ctx.fillText(subTxt.length > 14 ? `${subTxt.slice(0, 13)}…` : subTxt, midX, 64);
-
-          ctx.fillStyle = card.tagBg || '#fef3c7';
-          G.Art.drawRoundedRect(ctx, cx + 16, 78, cardW - 32, 30, 15);
-          ctx.fill();
-          ctx.fillStyle = card.tagCol || '#92400e';
-          ctx.font = '900 14px "Malgun Gothic", sans-serif';
-          ctx.fillText(card.tag || '✨ 획득 완료!', midX, 98);
-        });
-
-        // Friendly 1-line bottom summary inside frame
-        ctx.fillStyle = '#475569';
-        ctx.font = '900 15.5px "Malgun Gothic", sans-serif';
-        ctx.fillText(res.desc || '황금 캡슐 보상을 가방에 쏙 넣었어요!', 0, 154);
-
-        ctx.restore();
-
-        // Big Chunky Bottom Action Buttons!
-        for (const b of this.getGoldRevealButtons()) {
-          ctx.save();
-          ctx.fillStyle = b.bg;
-          ctx.strokeStyle = b.border;
-          ctx.lineWidth = 4;
-          G.Art.drawRoundedRect(ctx, b.x, b.y, b.w, b.h, 29);
-          ctx.fill(); ctx.stroke();
-          ctx.fillStyle = b.color;
-          ctx.font = '900 19px "Malgun Gothic", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(b.label, b.x + b.w / 2, b.y + 36);
-          ctx.restore();
-        }
+        G.Art.drawDalsu(ctx, 136, 530 + hop, { time: t, scale: 1.55, facing: 1, expression: 'cheer' });
       }
 
       // Golden Confetti burst!
@@ -3044,22 +2723,39 @@ window.DalsuGame = window.DalsuGame || {};
         }
         // Sparkling Golden Capsule Gacha Machine Preview!
         if (tabId === 'gold_gacha') {
-          pctx.clearRect(0, 0, pctx.canvas.width, pctx.canvas.height);
-          const bg = pctx.createLinearGradient(0, 0, 0, 210);
-          bg.addColorStop(0, '#fef08a'); bg.addColorStop(1, '#fde68a');
-          pctx.fillStyle = bg; pctx.fillRect(0, 0, 260, 210);
-          pctx.fillStyle = '#f59e0b'; pctx.strokeStyle = '#334155'; pctx.lineWidth = 4;
-          G.Art.drawRoundedRect(pctx, 72, 26, 116, 158, 22); pctx.fill(); pctx.stroke();
-          pctx.fillStyle = '#e0f2fe'; G.Art.drawRoundedRect(pctx, 84, 38, 92, 74, 14); pctx.fill(); pctx.stroke();
-          [[-20, 88, '#fb7185'], [0, 84, '#facc15'], [22, 90, '#38bdf8'], [-8, 64, '#c084fc'], [14, 66, '#34d399']].forEach(([dx, cy, col], i) => {
-            const bob = Math.sin(this.time * 5 + i) * 3;
-            pctx.fillStyle = col; pctx.lineWidth = 2.5;
-            pctx.beginPath(); pctx.arc(130 + dx, cy + bob, 13, 0, Math.PI * 2); pctx.fill(); pctx.stroke();
+          pctx.save();
+          const sky = pctx.createRadialGradient(130, 95, 24, 130, 95, 162);
+          sky.addColorStop(0, '#fffbe4'); sky.addColorStop(.7, '#ffd986'); sky.addColorStop(1, '#ffa073');
+          pctx.fillStyle = sky;
+          pctx.fillRect(0, 0, 260, 210);
+          pctx.fillStyle = '#bd53134a';
+          pctx.beginPath(); pctx.ellipse(130, 190, 91, 10, 0, 0, Math.PI * 2); pctx.fill();
+          const metal = pctx.createLinearGradient(47, 0, 213, 0);
+          metal.addColorStop(0, '#f38427'); metal.addColorStop(.24, '#fff6aa');
+          metal.addColorStop(.66, '#ffcf49'); metal.addColorStop(1, '#e76417');
+          const panel = (x, y, w, h, r, fill) => {
+            pctx.lineWidth = 3; pctx.strokeStyle = '#823824'; pctx.fillStyle = fill;
+            G.Art.drawRoundedRect(pctx, x, y, w, h, r); pctx.fill(); pctx.stroke();
+          };
+          panel(56, 19, 148, 168, 36, metal);
+          panel(66, 32, 128, 96, 29, '#86cee9');
+          panel(49, 127, 162, 61, 21, metal);
+          panel(112, 144, 78, 32, 13, '#512f49');
+          panel(64, 137, 40, 40, 20, '#ec5068');
+          G.Art.drawStar(pctx, 84, 156, 5, 14, 7, '#fffacf', '#9d293e');
+          const balls = [[111,71,'#8b5cf6','💎'],[150,70,'#1db585','🍑'],[91,101,'#f65476','🎁'],
+            [130,102,'#ffbc1e','⭐'],[170,100,'#209edd','🏹']];
+          balls.forEach(([x, y, color, icon], i) => {
+            const bob = Math.sin(this.time * 3 + i);
+            G.Scenes.gacha.drawCapsule(pctx, x, y + bob * 3, 18, color, icon, bob * .28);
           });
-          pctx.fillStyle = '#fef08a'; pctx.lineWidth = 3;
-          pctx.beginPath(); pctx.arc(130, 144, 18, 0, Math.PI * 2); pctx.fill(); pctx.stroke();
-          G.Art.drawStar(pctx, 42, 48 + Math.sin(this.time * 5) * 5, 5, 13, 6, '#ffffff', '#d97706');
-          G.Art.drawStar(pctx, 218, 66 + Math.cos(this.time * 5) * 5, 5, 12, 5, '#fde047', '#b45309');
+          panel(88, 9, 84, 30, 15, '#de354f');
+          for (let i = -1; i <= 1; i++) G.Art.drawStar(pctx, 130 + i * 25, 24, 5, i ? 9 : 14, i ? 4 : 7, '#fff4ac', '#ac4019');
+          for (let i = 0; i < 6; i++) {
+            const size = 9 + 4 * Math.sin(this.time * 4 + i);
+            G.Art.drawStar(pctx, i % 2 ? 232 : 28, 28 + i * 27, 4, size, size * .35, '#fffef0', '#ed8c31');
+          }
+          pctx.restore();
           return;
         }
 

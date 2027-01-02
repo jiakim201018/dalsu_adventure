@@ -4,7 +4,7 @@
 
 ## 1. Project Identity & Current Status
 - **Title**: **하롱이의 모험 (Harong's Adventure)**
-- **Current Version**: **`v4.2` (Commercial Edition)** — `APP_VERSION = '4.2'` in `js/data.js`
+- **Current Version**: **`v4.3` (Commercial Edition)** — `APP_VERSION = '4.3'` in `js/data.js`
 - **Primary Goal**: Polish, package, and ship as a **commercial family/kids game on Google Play** (while keeping the live Web/PWA build working seamlessly on desktop, phones, and foldables).
 - **Live URL**: `https://jiakim201018.github.io/dalsu_adventure/`
 - **Repository**: `https://github.com/jiakim201018/dalsu_adventure` (`main` branch, **PUBLIC** repo!)
@@ -12,7 +12,7 @@
 
 ## 2. Read These Deep Docs Before Big Changes
 1. **`docs/AI_HANDOFF.md`** — Full architecture, all 18 JS module APIs, all 17 scenes & 8 modals, data schemas, responsive/layout contracts, vector icon engine internals, automated verification blueprint, and the **Google Play Release Roadmap**.
-2. **`docs/DEV_HISTORY.md`** — Complete chronological development log (`v1.0` → `v4.2`) explaining **WHY** every tricky layout rule, save migration, audio fix, and gameplay mechanic exists so you never regress solved bugs.
+2. **`docs/DEV_HISTORY.md`** — Complete chronological development log (`v1.0` → `v4.3`) explaining **WHY** every tricky layout rule, save migration, audio fix, and gameplay mechanic exists so you never regress solved bugs.
 
 ## 3. Non-Negotiable Engineering & Commercial Invariants
 
@@ -49,7 +49,7 @@
 8. **Dynamic Legend VIP Tab Order**: In both Shop (`js/scenes-village.js`) and Interior Shop (`js/scenes-home.js`), `[👑 레전드]` stays far-right BEFORE earning Legend Card and jumps to leftmost index `0` AFTER earning Legend Card.
 9. **Snow Sled Easy vs Normal/Hard (`js/scenes-worlds-extra.js`)**: Easy (`쉬움`) uses auto-launch snow ramps (hands-free kid-friendly); Normal/Hard uses yellow diamond jump signposts (no misleading auto-ramps).
 
-10. **Illustrations and legibility** — Cache all `art/` images in `sw.js`. Keep the portrait title controls and wrapping DOM quiz readable at phone sizes. Avoid covering resident names with the touch pad.
+10. **Illustrations and legibility** — Cache all `art/` images in `sw.js`. Keep the portrait title controls and wrapping DOM quiz readable at phone sizes. Avoid covering resident names with the touch pad. Measure the quiz panel before positioning actors. Use DOM controls for quiz rewards, both prize sheets and ending pages. Keep Mimi’s home and studio portrait shared.
 11. **Identity and compatibility** — Use 하롱이의 모험 and 하롱이 in game text. Preserve the internal namespace, renderer APIs, storage keys and legacy backup imports.
 
 ### E. Version Bump, Cache Busting, Documentation Sync & Release Checklist

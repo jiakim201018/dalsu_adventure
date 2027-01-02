@@ -403,6 +403,11 @@ window.DalsuGame = window.DalsuGame || {};
    *   Act 4: Full-Screen "앗!!" Rainbow Card Discovery + Visual 3-Slot Hint Board!
    *   Act 5: (3rd Completion / Legend Replay) Radiant Personalized Legend Card Descending from the Sky!
    * ===================================================================== */
+  const sunset = new Image();
+  const family = new Image();
+  sunset.src = 'art/sunset.webp';
+  family.src = 'art/family.webp';
+
   const EndingScene = {
     time: 0,
     act: 0,
@@ -418,6 +423,7 @@ window.DalsuGame = window.DalsuGame || {};
     enter(opts = {}) {
       this.time = 0;
       this.act = 0;
+      this.page = 0;
       this.actTimer = 0;
       this.confetti = [];
       this.flashAlpha = 0;
@@ -444,11 +450,73 @@ window.DalsuGame = window.DalsuGame || {};
         this.rewardCoins = 0;
       }
 
-      G.UI.hideOverlay();
       G.Audio.playBgm('ending');
-      G.UI.setHints([
-        { badge: '★', cls: 'hint-confirm', label: '보물 상자 열기 / 다음 (Enter/터치)' }
-      ]);
+      G.UI.setHints([]);
+      this.renderOverlay();
+    },
+
+    renderOverlay() {
+      if (this.act === 2) {
+        const letters = [
+          [
+            ['어두운 동굴을 지나 높은 산도 넘었지.', '눈길도, 넓은 바다도 잘 건너왔어.'],
+            ['엄마 아빠가 찾은 가장 빛나는 보물은', '바로 너야. 정말 많이 사랑해!']
+          ],
+          [
+            ['어머, 벌써 두 번째 보물 상자야?', '놀라서 아빠 안경이 삐뚤어졌어!'],
+            ['또 모험을 떠난 네가 참 멋져.', '우리 다음엔 어디로 가 볼까?']
+          ],
+          [
+            ['세 번이나 이 먼 길을 왔구나.', '넘어져도 다시 일어나던 네 모습, 기억나?'],
+            ['앞으로 어떤 길을 걷더라도', '엄마 아빠는 언제나 네 편이야.']
+          ]
+        ];
+        const lines = letters[this.runNum - 1][this.page];
+        G.UI.showOverlay(`
+          <section class="letter-sheet">
+            <div class="letter-paper" aria-live="polite">
+              <h2>💌 사랑하는 <span id="letter-name"></span>에게</h2>
+              <p>${lines[0]}<br><strong>${lines[1]}</strong></p>
+              <div class="letter-sign">엄마 아빠가 ♥</div>
+            </div>
+            <footer>${this.page ? '<button class="story-btn" id="letter-prev">이전</button>' : ''}
+              <span>${this.page + 1} / 2</span>
+              <button class="story-btn" id="ending-next">${this.page ? '꼭 안아 주기' : '다음 장 ▶'}</button>
+            </footer>
+          </section>`);
+        // A save slot can have a custom name. Never interpolate it into HTML.
+        const name = document.getElementById('letter-name');
+        name.textContent = (G.state.slotName || '하롱이').replace(/^하롱이 [123]$/, '하롱이');
+        G.Icons.upgradeDomElement(name);
+        const prev = document.getElementById('letter-prev');
+        if (prev) prev.onclick = () => this.previousPage();
+      } else {
+        const labels = ['보물 상자 열기', '편지 읽기', '', '상자 속 비밀', this.rainbowCount >= 3 ? '카드 합치기' : '마을로', '상점 앞으로'];
+        const captions = [
+          ['드디어 보물섬이야!', '우리 다시 만났네!', '마지막 보물 상자야!'][this.runNum - 1],
+          '엄마 아빠가 보낸 편지야!', '',
+          ['엄마, 아빠! 나도 사랑해요!', '다음엔 우리 같이 가요!', '우리 가족이 내 최고의 보물이야!'][this.runNum - 1],
+          `🌈 무지개 카드 ${this.rainbowCount} / 3`,
+          '👑 나만의 레전드 카드'
+        ];
+        const caption = captions[this.act];
+        const bonus = this.act === 3 && this.rewardCoins ? `<b>🪙 +${this.rewardCoins}원</b>` : '';
+        G.UI.showOverlay(`
+          <section class="ending-controls act-${this.act}">
+            <div class="ending-caption">${caption}</div>
+            <footer>${bonus}<button class="story-btn" id="ending-next">${labels[this.act]}</button></footer>
+          </section>`);
+      }
+      document.getElementById('ending-next').onclick = () => this.advanceAct();
+    },
+
+    previousPage() {
+      if (this.act === 2 && this.page === 1) {
+        this.page = 0;
+        this.actTimer = 0;
+        this.renderOverlay();
+        G.Audio.sfx.uiBack();
+      }
     },
 
     spawnCelebration(count = 45, originY = 380) {
@@ -469,6 +537,7 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     advanceAct() {
+      const previous = this.act;
       if (this.act === 0) {
         this.act = 1;
         this.actTimer = 0;
@@ -479,16 +548,20 @@ window.DalsuGame = window.DalsuGame || {};
         this.act = 2;
         this.actTimer = 0;
         G.Audio.sfx.peach();
-      } else if (this.act === 2 && this.actTimer > 0.75) {
+      } else if (this.act === 2 && this.actTimer > .24) {
+        if (!this.page) {
+          this.page = 1;
+          this.actTimer = 0;
+          this.renderOverlay();
+          G.Audio.sfx.peach();
+          return;
+        }
         this.act = 3;
         this.actTimer = 0;
         G.Audio.sfx.endingFanfare();
         G.Input.vibrate(260, 0.4, 0.5);
-        this.spawnCelebration(70);
-        G.UI.setHints([
-          { badge: '★', cls: 'hint-confirm', label: '✨ 어? 상자 안에 뭔가 더?! (Enter/터치)' }
-        ]);
-      } else if (this.act === 3 && this.actTimer > 1.1) {
+        this.confetti = [];
+      } else if (this.act === 3 && this.actTimer > 1.6) {
         // Trigger Full-Screen "앗!!" Rainbow Card Discovery Cutscene!
         this.act = 4;
         this.actTimer = 0;
@@ -497,15 +570,6 @@ window.DalsuGame = window.DalsuGame || {};
         G.Audio.sfx.bookAha();
         G.Input.vibrate(300, 0.65, 0.8);
         this.spawnCelebration(75, 360);
-        G.UI.setHints([
-          {
-            badge: '★',
-            cls: 'hint-confirm',
-            label: this.rainbowCount >= 3
-              ? '👑 무지개 카드 3장 합체!! (Enter/터치)'
-              : '🏡 마을로 돌아가 다음 회차 출발! (Enter/터치)'
-          }
-        ]);
       } else if (this.act === 4 && this.actTimer > 1.0) {
         if (this.rainbowCount >= 3 || this.gotLegendNow) {
           // Grand Act 5: Radiant Personalized Legend Card Descending from Heaven!!
@@ -516,9 +580,6 @@ window.DalsuGame = window.DalsuGame || {};
           G.Audio.sfx.craftDone();
           G.Input.vibrate(420, 0.8, 1.0);
           this.spawnCelebration(110, 260);
-          G.UI.setHints([
-            { badge: '★', cls: 'hint-confirm', label: '👑 마을로 가서 레전드 키오스크 써보기! (Enter/터치)' }
-          ]);
         } else {
           G.Audio.sfx.uiOk();
           G.switchScene('village', { spawnAt: 'home' });
@@ -527,6 +588,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.Audio.sfx.uiOk();
         G.switchScene('village', { spawnAt: 'shop' });
       }
+      if (previous !== this.act) this.renderOverlay();
     },
 
     onCanvasClick() {
@@ -562,72 +624,15 @@ window.DalsuGame = window.DalsuGame || {};
 
       // Gentle auto-advance from Act 1 (chest open) to Act 2 (letter) after 2.8s
       if (this.act === 1 && this.actTimer >= 2.9) {
-        this.act = 2;
-        this.actTimer = 0;
-        G.Audio.sfx.peach();
-      }
-
-      if (G.Input.justPressed.confirm || G.Input.justPressed.action) {
+        this.advanceAct();
+      } else if (this.act === 2 && (G.Input.menuDir.left || G.Input.justPressed.cancel)) {
+        this.previousPage();
+      } else if (G.Input.justPressed.confirm || G.Input.justPressed.action || (this.act === 2 && G.Input.menuDir.right)) {
         this.advanceAct();
       }
     },
 
-    getLetterContent(name) {
-      if (this.runNum === 2) {
-        return {
-          title: `💌 어?! 우리 ${name}… 또 왔니?! 😂`,
-          border: '#f59e0b',
-          para1: [
-            '아니 글쎄, 동굴·산·얼음왕국·바다를',
-            '한 번 더 뚫고 보물을 또 찾아오다니!!',
-            '엄마 아빠 깜짝 놀라서 뒤로 넘어갈 뻔했잖니 ㅋㅋㅋ',
-            `우리 ${name} 보물찾기 프로 선수 다 됐네~!`
-          ],
-          para2: [
-            '2번이나 끝까지 온 건 정말정말 대단해!',
-            '그나저나… 보물 상자 바닥을 잘 살펴보렴!',
-            '혹시 반짝이는 비밀 카드가 또 있지 않을까?! 👀✨'
-          ],
-          sign: '— 웃다가 배꼽 빠진 엄마, 아빠가 😂♥ —'
-        };
-      }
-      if (this.runNum >= 3) {
-        return {
-          title: `🏆 전설의 대완결!! 영웅 ${name}에게 👑`,
-          border: '#a855f7',
-          para1: [
-            '세 번이나 모든 세계를 정복하고 돌아온 우리 영웅!',
-            '이제 정말 진짜 전설의 대모험 완결이야!!',
-            '세상 어디를 가도 너보다 멋지고 용감한',
-            '모험가는 절대 없을 거야!! 만세만세 만만세!! 🎉'
-          ],
-          para2: [
-            '엄마 아빠가 평생 응원하고 세상에서 제일 사랑해!',
-            '자, 이제 보물 상자 바닥의 마지막 무지개 카드로',
-            '하늘에서 내려오는 전설의 기적을 만나 보렴!! 🌈👑'
-          ],
-          sign: '— 세상에서 제일 자랑스러운 엄마, 아빠가 🏆♥ —'
-        };
-      }
-      return {
-        title: `💌 사랑하는 우리 ${name}에게`,
-        border: '#f472b6',
-        para1: [
-          '어두운 동굴도, 높은 산길도,',
-          '차가운 얼음왕국과 넓은 바다까지',
-          `끝까지 용기 내서 건너온 우리 ${name},`,
-          '정말 대단하고 너무너무 자랑스러워!'
-        ],
-        para2: [
-          '세상에서 제일 빛나는 진짜 보물은',
-          '진주도, 반짝이는 보석도 아니라…',
-          `바로 사랑스러운 우리 ${name}란다! ♥`
-        ],
-        sign: '— 세상에서 제일 사랑하는 엄마, 아빠가 ♥ —'
-      };
-    },
-
-    drawAct4RainbowCard(ctx, t, name) {
+    drawAct4RainbowCard(ctx, t) {
       // Dramatic Cosmic-Sunset "앗!!" Full-Screen Rainbow Card Discovery Scene!
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, '#1e1b4b');
@@ -648,47 +653,20 @@ window.DalsuGame = window.DalsuGame || {};
       }
       ctx.restore();
 
-      // Giant Comic-Style "앗!! 잠깐만!!" Header Burst!
-      const pop = Math.min(1, this.actTimer * 3.8);
-      ctx.save();
-      ctx.translate(W / 2, 74);
-      ctx.scale(0.65 + pop * 0.35, 0.65 + pop * 0.35);
-      ctx.fillStyle = '#fef08a';
-      ctx.strokeStyle = '#dc2626';
-      ctx.lineWidth = 5;
-      G.Art.drawRoundedRect(ctx, -370, -40, 740, 78, 39);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#be185d';
-      ctx.font = '900 32px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(
-        this.rainbowCount >= 3
-          ? '⚡ 앗!! 마지막 3번째 무지개 카드 발견!! 🌈🌈🌈'
-          : `⚡ 앗!! 상자 바닥에 무지개 카드 #${this.rainbowCount} 발견!! 🌈`,
-        0, 12
-      );
-      ctx.restore();
-
       // Open glowing chest & shocked-excited Harong on bottom-left!
       G.WorldArt.drawTreasureChest(ctx, 180, 560, 1, t, 0.78);
       const hop = Math.abs(Math.sin(t * 10)) * -14;
       G.Art.drawDalsu(ctx, 118, 598 + hop, { time: t, scale: 1.25, facing: 1, expression: 'excited' });
 
       // ---- ULTRA-INTUITIVE 3-SLOT RAINBOW CARD COLLECTION BOARD ----
-      const boardX = 685;
-      const boardY = 328;
+      const boardX = 666;
+      const boardY = 345;
       ctx.save();
       ctx.fillStyle = 'rgba(15, 23, 42, 0.76)';
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 4.5;
       G.Art.drawRoundedRect(ctx, boardX - 365, boardY - 178, 730, 356, 30);
       ctx.fill(); ctx.stroke();
-
-      // Board Title
-      ctx.fillStyle = '#fef08a';
-      ctx.font = '900 22px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`🌈 무지개 카드 컬렉션 (${this.rainbowCount} / 3)`, boardX, boardY - 134);
 
       // Draw all 3 Rainbow Card Slots side by side!
       const slotXs = [boardX - 210, boardX, boardX + 210];
@@ -699,69 +677,33 @@ window.DalsuGame = window.DalsuGame || {};
         // When all 3 collected, they pulse & float slightly together!
         const lift = isNewest ? Math.sin(t * 7) * -10 : unlocked ? Math.sin(t * 4 + i) * -4 : 0;
         const sc = isNewest ? (1.06 + Math.sin(t * 8) * 0.04) : 0.96;
-        G.WorldArt.drawRainbowCardPiece(ctx, slotXs[i], boardY - 10 + lift, slotNum, unlocked, t, sc);
+        G.WorldArt.drawRainbowCardPiece(ctx, slotXs[i], boardY - 23 + lift, slotNum, unlocked, t, sc);
 
         if (isNewest) {
           ctx.fillStyle = '#fb7185';
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 2.5;
-          G.Art.drawRoundedRect(ctx, slotXs[i] - 48, boardY - 120 + lift, 96, 28, 14);
+          G.Art.drawRoundedRect(ctx, slotXs[i] - 48, boardY - 162 + lift, 96, 36, 18);
           ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#ffffff';
-          ctx.font = '900 14px "Malgun Gothic", sans-serif';
-          ctx.fillText('✨ NEW!!', slotXs[i], boardY - 101 + lift);
+          ctx.font = '900 25px "Malgun Gothic", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('획득!', slotXs[i], boardY - 135 + lift);
         }
       }
 
-      // Super-clear Kid-Friendly Next-Goal Hint inside bottom of board!
-      ctx.fillStyle = 'rgba(255, 253, 247, 0.95)';
-      G.Art.drawRoundedRect(ctx, boardX - 332, boardY + 102, 664, 58, 18);
+      ctx.fillStyle = '#fffbeb';
+      G.Art.drawRoundedRect(ctx, boardX - 338, boardY + 86, 676, 70, 26);
       ctx.fill();
       ctx.textAlign = 'center';
-      if (this.rainbowCount === 1) {
-        ctx.fillStyle = '#be185d';
-        ctx.font = '900 24px "Malgun Gothic", sans-serif';
-        ctx.fillText('🌈 무지개 카드 3장을 다 모으면 전설의 비밀이 열려요!!', boardX, boardY + 127);
-        ctx.fillStyle = '#334155';
-        ctx.font = '800 20px "Malgun Gothic", sans-serif';
-        ctx.fillText('두 번째 모험도 내 물건과 함께!', boardX, boardY + 150);
-      } else if (this.rainbowCount === 2) {
-        ctx.fillStyle = '#c2410c';
-        ctx.font = '900 24px "Malgun Gothic", sans-serif';
-        ctx.fillText('🔥 우와!! 이제 무지개 카드 딱 1장 남았다!!', boardX, boardY + 127);
-        ctx.fillStyle = '#334155';
-        ctx.font = '800 20px "Malgun Gothic", sans-serif';
-        ctx.fillText('세 번째 모험에서 전설의 카드를 찾아봐!', boardX, boardY + 150);
-      } else {
-        ctx.fillStyle = '#7c3aed';
-        ctx.font = '900 20px "Malgun Gothic", sans-serif';
-        ctx.fillText('👑 무지개 카드 3장 완전 수집!! 세 카드가 눈부신 빛으로 합쳐진다!!', boardX, boardY + 127);
-        ctx.fillStyle = '#be185d';
-        ctx.font = '900 23px "Malgun Gothic", sans-serif';
-        ctx.fillText(`✨ ${name}님만을 위한 전설의 기적이 지금 하늘에서 내려옵니다!! ✨`, boardX, boardY + 150);
-      }
-      ctx.restore();
-
-      // Big Bottom CTA Button!
-      ctx.save();
-      ctx.fillStyle = this.rainbowCount >= 3 ? '#f59e0b' : '#10b981';
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, 415, 616, 450, 62, 31);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '900 22px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(
-        this.rainbowCount >= 3
-          ? '👑 전설의 카드 소환하기!! (★ / 터치)'
-          : `🏡 마을로 가서 ${this.rainbowCount + 1}회차 준비! (★ / 터치)`,
-        W / 2, 655
-      );
+      ctx.fillStyle = '#7a2843';
+      ctx.font = '900 34px "Malgun Gothic", sans-serif';
+      const hint = ['세 장을 모으면 비밀이 열려!', '한 장만 더 모아 보자!', '세 장을 다 모았어!'];
+      ctx.fillText(hint[this.rainbowCount - 1], boardX, boardY + 133, 640);
       ctx.restore();
     },
 
-    drawAct5LegendCardDescent(ctx, t, name) {
+    drawAct5LegendCardDescent(ctx, t) {
       // ---- ACT 5: RADIANT PERSONALIZED LEGEND CARD DESCENDING FROM THE SKY!! ----
       const sky = ctx.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, '#0f172a');
@@ -791,19 +733,6 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = beam;
       ctx.fillRect(W / 2 - beamW, 0, beamW * 2, H);
 
-      // Top Proclamation Ribbon
-      ctx.save();
-      ctx.fillStyle = 'rgba(255, 253, 247, 0.96)';
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 5;
-      G.Art.drawRoundedRect(ctx, 270, 22, 740, 68, 34);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#be185d';
-      ctx.font = '900 30px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`👑 하늘에서 내려온 「${name}」의 레전드 카드!! 👑`, W / 2, 66);
-      ctx.restore();
-
       // Smooth majestic descent from heaven (0..1.55s) + gentle floating hover!
       const descP = Math.min(1, this.actTimer / 1.55);
       const easeOut = 1 - Math.pow(1 - descP, 3);
@@ -818,279 +747,69 @@ window.DalsuGame = window.DalsuGame || {};
       G.WorldArt.drawParentDalsu(ctx, 'dad', 1080, 625, t, { scale: 1.3, facing: -1, hugging: false });
       G.Art.drawDalsu(ctx, 310, 635 + hop, { time: t, scale: 1.2, facing: 1, expression: 'cheer' });
 
-      // VIP Qualification Announcement Card!
       ctx.save();
-      ctx.fillStyle = 'rgba(30, 27, 75, 0.90)';
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, 370, 466, 540, 126, 24);
-      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#241b52';
+      G.Art.drawRoundedRect(ctx, 318, 450, 644, 108, 30); ctx.fill();
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#fef08a';
-      ctx.font = '900 26px "Malgun Gothic", sans-serif';
-      ctx.fillText('✨ 엄청난 VIP 자격이 주어졌어요!! ✨', W / 2, 502);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 22px "Malgun Gothic", sans-serif';
-      ctx.fillText('🛍️ 상점 & 🛋️ 인테리어 가게의 [👑 레전드 키오스크] 오픈!', W / 2, 534);
-      ctx.fillStyle = '#bae6fd';
-      ctx.font = '800 21px "Malgun Gothic", sans-serif';
-      ctx.fillText('💬 이제 모든 곳에 갈 수 있어!', W / 2, 566);
+      ctx.fillStyle = '#fff7b1';
+      ctx.font = '900 32px "Malgun Gothic", sans-serif';
+      ctx.fillText('상점과 인테리어 가게에서', 640, 492);
+      ctx.fillText('👑 레전드 코너가 열렸어!', 640, 535);
       ctx.restore();
+    },
 
-      // Big Golden-Emerald CTA Button!
-      ctx.save();
-      ctx.fillStyle = '#f59e0b';
-      ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 4.5;
-      G.Art.drawRoundedRect(ctx, 400, 616, 480, 64, 32);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#1e1b4b';
-      ctx.font = '900 22px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('👑 마을로 가서 레전드 키오스크 열기! (★ / 터치)', W / 2, 656);
-      ctx.restore();
+    drawIsland(ctx, t) {
+      if (sunset.naturalWidth) ctx.drawImage(sunset, 0, 0, W, H);
+      else G.Art.drawScenery(ctx, 'ocean');
+      if (this.act < 2) {
+        const p = this.act === 0 ? 0 : Math.min(1, this.actTimer / .7);
+        G.WorldArt.drawTreasureChest(ctx, 738, 494, p, t, 1.56);
+        G.Art.drawDalsu(ctx, 444, 552 - p * Math.abs(Math.sin(t * 8)) * 18, {
+          time: t, scale: 2.05, facing: 1, expression: p ? 'cheer' : 'excited'
+        });
+        if (p) {
+          const lift = Math.min(1, this.actTimer / 1.42);
+          ctx.save();
+          ctx.translate(738, 387 - (1 - (1-lift)**3) * 189 + Math.sin(t * 4) * 5);
+          ctx.rotate(Math.sin(t * 3) * .08);
+          ctx.fillStyle = '#fffbeb'; ctx.strokeStyle = '#b7484d'; ctx.lineWidth = 5;
+          G.Art.drawRoundedRect(ctx, -76, -50, 152, 100, 13); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-74, -45); ctx.lineTo(0, 11); ctx.lineTo(74, -45); ctx.stroke();
+          G.Art.drawHeart(ctx, 0, 6, 22, '#f34868');
+          ctx.restore();
+        }
+      }
+      if (this.act === 3) {
+        const p = Math.min(1, this.actTimer / 1.05);
+        const gap = 92 + 368 * (1 - p)**2;
+        const hop = Math.abs(Math.sin(p * Math.PI * 3)) * 22;
+        G.WorldArt.drawParentDalsu(ctx, 'mom', 640-gap, 534-hop, t, { scale: 1.9, facing: 1, hugging: p > .7 });
+        G.WorldArt.drawParentDalsu(ctx, 'dad', 640+gap, 534-hop, t, { scale: 1.95, facing: -1, hugging: p > .7 });
+        G.Art.drawDalsu(ctx, 640, 543, { time: t, scale: 1.7, expression: 'cheer' });
+        if (p >= .8 && family.naturalWidth) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, (this.actTimer - .84) / .65);
+          ctx.drawImage(family, 0, 0, W, H);
+          ctx.restore();
+        }
+      }
+      // Light motes drift around the illustration without obscuring the faces.
+      for (let i = 0; i < 32; i++) {
+        const x = (i * 157 + 37) % W + Math.sin(t + i) * 20;
+        if (this.act === 3 && x > 205 && x < 1075) continue;
+        const y = 708 - (i * 127 + t * (13 + i % 6)) % 700;
+        ctx.save();
+        ctx.globalAlpha = .5 + .46 * Math.sin(t * 2 + i);
+        G.Art.drawStar(ctx, x, y, 4, 5 + (i % 5), 2, '#fff7b3');
+        ctx.restore();
+      }
     },
 
     draw(ctx) {
       const t = this.time;
-      const name = (G.state && G.state.slotName) ? G.state.slotName : '하롱이';
-
-      if (this.act === 4) {
-        this.drawAct4RainbowCard(ctx, t, name);
-      } else if (this.act === 5) {
-        this.drawAct5LegendCardDescent(ctx, t, name);
-      } else {
-        // Warm glowing golden sunset over Treasure Island Beach! (Acts 0..3)
-        const sky = ctx.createLinearGradient(0, 0, 0, H);
-        sky.addColorStop(0, '#f472b6');
-        sky.addColorStop(0.42, '#fdba74');
-        sky.addColorStop(0.66, '#fef08a');
-        sky.addColorStop(0.68, '#38bdf8');
-        sky.addColorStop(1, '#fde68a');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, W, H);
-
-        ctx.fillStyle = 'rgba(255, 251, 235, 0.88)';
-        ctx.beginPath(); ctx.arc(640, 465, 115, Math.PI, 0); ctx.fill();
-
-        ctx.fillStyle = '#0ea5e9';
-        ctx.fillRect(0, 465, W, 68);
-        ctx.fillStyle = 'rgba(254, 240, 138, 0.55)';
-        for (let i = 0; i < 8; i++) {
-          ctx.fillRect(540 + Math.sin(t * 2 + i) * 35, 474 + i * 7, 200 - i * 16, 4);
-        }
-
-        ctx.fillStyle = '#fde68a';
-        ctx.beginPath();
-        ctx.ellipse(640, 690, 860, 195, 0, Math.PI, 0);
-        ctx.fill();
-        ctx.fillRect(0, 560, W, 160);
-
-        [[105, 580, 1], [1175, 580, -1]].forEach(([px, py, dir]) => {
-          ctx.save();
-          ctx.translate(px, py);
-          ctx.scale(dir, 1);
-          ctx.strokeStyle = '#92400e'; ctx.lineWidth = 18;
-          ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-24, -140, 20, -250); ctx.stroke();
-          ctx.fillStyle = '#22c55e';
-          [-1.1, -0.4, 0.2, 0.9, 1.6].forEach((a) => {
-            ctx.beginPath(); ctx.ellipse(20 + Math.cos(a) * 44, -250 + Math.sin(a) * 20, 54, 18, a, 0, Math.PI * 2); ctx.fill();
-          });
-          ctx.restore();
-        });
-
-        const openP = this.act === 0 ? 0 : Math.min(1, this.act === 1 ? this.actTimer * 1.4 : 1);
-        const chestX = this.act === 3 ? 980 : 640;
-        const chestY = this.act === 3 ? 590 : 548;
-        const chestScale = this.act === 3 ? 0.92 : 1.28;
-        G.WorldArt.drawTreasureChest(ctx, chestX, chestY, openP, t, chestScale);
-
-        if (this.act === 0) {
-          G.Art.drawDalsu(ctx, 435, 590, { time: t, scale: 1.5, facing: 1, expression: 'excited' });
-          const openMsg = this.runNum === 2
-            ? '히히!! 두 번째 보물 상자도 또 찾았다!! ✨'
-            : this.runNum >= 3
-              ? '드디어 세 번째!! 마지막 전설의 보물 상자야!! 👑✨'
-              : '우와!! 전설의 보물 상자를 찾았어!! ✨';
-          G.Art.drawSpeechBubble(ctx, 435, 430, openMsg, {
-            bg: '#fff1f2', border: '#ec4899', color: '#be185d', fontSize: 22
-          });
-          ctx.save();
-          ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
-          G.Art.drawRoundedRect(ctx, 465, 622, 350, 58, 29); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#ffffff'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('💎 보물 상자 열기! (★ / 터치)', 640, 658);
-          ctx.restore();
-        } else if (this.act === 1) {
-          G.Art.drawDalsu(ctx, 415, 590 - Math.abs(Math.sin(t * 10)) * 18, { time: t, scale: 1.55, facing: 1, expression: 'cheer' });
-          const ly = 440 - Math.min(1, this.actTimer / 1.4) * 145 + Math.sin(t * 5) * 6;
-          ctx.save();
-          ctx.translate(640, ly);
-          ctx.fillStyle = '#fffdf7'; ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 4;
-          G.Art.drawRoundedRect(ctx, -46, -30, 92, 60, 10); ctx.fill(); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(-44, -28); ctx.lineTo(0, 6); ctx.lineTo(44, -28); ctx.stroke();
-          G.Art.drawHeart(ctx, 0, 2, 11, '#fb7185');
-          ctx.restore();
-          const letterNotice = this.runNum === 2
-            ? '우와 보석들… 어?! 엄마 아빠가 또 편지를 넣어두셨어!! 💌😆'
-            : this.runNum >= 3
-              ? '황금 보석들이 눈부셔!! 마지막 황금 편지가 들어있어!! 💌👑'
-              : '진주랑 반짝이는 보석들... 어? 편지가 들어있어!! 💌';
-          G.Art.drawSpeechBubble(ctx, 640, 160, letterNotice, {
-            bg: '#fef08a', border: '#b45309', color: '#78350f', fontSize: 23
-          });
-        } else if (this.act === 2) {
-          // ---- PLAYTHROUGH-SPECIFIC LETTER (1회차 감동 / 2회차 폭소 / 3회차 대완결!) ----
-          const letter = this.getLetterContent(name);
-          G.Art.drawDalsu(ctx, 290, 600, { time: t, scale: 1.55, facing: 1, expression: 'excited' });
-
-          const pop = Math.min(1, this.actTimer * 4);
-          ctx.save();
-          ctx.translate(675, 315);
-          ctx.scale(pop, pop);
-          ctx.fillStyle = '#fffdf7';
-          ctx.strokeStyle = letter.border;
-          ctx.lineWidth = 6;
-          G.Art.drawRoundedRect(ctx, -330, -238, 660, 476, 28);
-          ctx.fill(); ctx.stroke();
-
-          ctx.save();
-          ctx.strokeStyle = '#fbcfe8';
-          ctx.lineWidth = 2.5;
-          ctx.setLineDash([8, 6]);
-          G.Art.drawRoundedRect(ctx, -314, -222, 628, 444, 20);
-          ctx.stroke();
-          ctx.restore();
-
-          G.Art.drawHeart(ctx, -282, -190, 13, '#fb7185');
-          G.Art.drawHeart(ctx, 282, -190, 13, '#fb7185');
-
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#be185d';
-          ctx.font = '900 25.5px "Malgun Gothic", sans-serif';
-          ctx.fillText(letter.title, 0, -172);
-
-          ctx.strokeStyle = '#fbcfe8';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.moveTo(-220, -146); ctx.lineTo(220, -146); ctx.stroke();
-
-          ctx.font = '800 19.5px "Malgun Gothic", sans-serif';
-          ctx.fillStyle = '#334155';
-          letter.para1.forEach((ln, i) => {
-            ctx.fillText(ln, 0, -104 + i * 34);
-          });
-
-          letter.para2.forEach((ln, i) => {
-            ctx.font = i === 2 ? '900 26px "Malgun Gothic", sans-serif' : '800 19.5px "Malgun Gothic", sans-serif';
-            ctx.fillStyle = i >= 1 ? '#e11d48' : '#334155';
-            ctx.fillText(ln, 0, 44 + i * 36);
-          });
-
-          ctx.strokeStyle = '#e9d5ff';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(-190, 152); ctx.lineTo(190, 152); ctx.stroke();
-
-          ctx.fillStyle = '#7c3aed';
-          ctx.font = '900 20.5px "Malgun Gothic", sans-serif';
-          ctx.fillText(letter.sign, 0, 194);
-          ctx.restore();
-
-          ctx.save();
-          ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
-          G.Art.drawRoundedRect(ctx, 515, 622, 250, 54, 27); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#ffffff'; ctx.font = '900 20px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('▶ 다음으로 (★ / 터치)', 640, 656);
-          ctx.restore();
-        } else if (this.act === 3) {
-          // ---- ACT 3: MOM & DAD HUG (1회차 감동 / 2회차 코믹 / 3회차 대완결!) ----
-          const hugP = Math.min(1, this.actTimer / 1.1);
-          const ease = 1 - Math.pow(1 - hugP, 3);
-          const momX = 240 + (545 - 240) * ease;
-          const dadX = 1040 - (1040 - 735) * ease;
-          const hugged = hugP >= 0.92;
-
-          if (hugged) {
-            ctx.save();
-            const hg = ctx.createRadialGradient(640, 495, 25, 640, 495, 230);
-            hg.addColorStop(0, 'rgba(255, 241, 242, 0.85)');
-            hg.addColorStop(0.55, 'rgba(251, 113, 133, 0.35)');
-            hg.addColorStop(1, 'rgba(251, 113, 133, 0)');
-            ctx.fillStyle = hg;
-            ctx.beginPath(); ctx.arc(640, 495, 230, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
-          }
-
-          G.WorldArt.drawParentDalsu(ctx, 'mom', momX, 595, t, { scale: 1.5, facing: 1, hugging: hugged });
-          G.WorldArt.drawParentDalsu(ctx, 'dad', dadX, 595, t, { scale: 1.55, facing: -1, hugging: hugged });
-          G.Art.drawDalsu(ctx, 640, 598 - (hugged ? Math.abs(Math.sin(t * 7)) * 8 : 0), {
-            time: t, scale: 1.4, facing: 1, expression: 'cheer'
-          });
-
-          if (hugged) {
-            for (let i = 0; i < 6; i++) {
-              const hy = 420 - ((t * 50 + i * 38) % 160);
-              const hx = 480 + i * 64 + Math.sin(t * 3 + i) * 14;
-              G.Art.drawHeart(ctx, hx, hy, 14, i % 2 === 0 ? '#fb7185' : '#f472b6');
-            }
-            const momLine = this.runNum === 2
-              ? '어?! 또 왔어?! 보물 또 찾은 거야?! 😂♥'
-              : this.runNum >= 3
-                ? '세 번이나 끝까지!! 진짜 전설 완결이야!! 🏆💖'
-                : `우리 ${name} 너무 사랑해!! ♥`;
-            const dadLine = this.runNum === 2
-              ? '우리 하롱이 보물찾기 중독인가 봐요~ ㅋㅋ 🏆'
-              : this.runNum >= 3
-                ? `우리 ${name}가 우주 최고 전설 영웅!! 만세!! 🎉`
-                : '정말 대견하고 자랑스러워!! ♥';
-            const kidLine = this.runNum === 2
-              ? '히히~ 모험이 너무 재밌어서 또 왔어요!! 😆✨'
-              : this.runNum >= 3
-                ? '야호!! 진짜 전설의 대모험 완결이에요!! 🌈👑'
-                : '엄마!! 아빠!! 사랑해요!! ♥';
-
-            G.Art.drawSpeechBubble(ctx, 410, 385, momLine, {
-              bg: '#fff1f2', border: '#f472b6', color: '#be185d', fontSize: 17.5
-            });
-            G.Art.drawSpeechBubble(ctx, 875, 385, dadLine, {
-              bg: '#e0f2fe', border: '#38bdf8', color: '#0369a1', fontSize: 17.5
-            });
-            G.Art.drawSpeechBubble(ctx, 640, 312, kidLine, {
-              bg: '#fef08a', border: '#d97706', color: '#92400e', fontSize: 20
-            });
-          }
-
-          // Playthrough-specific Ending Banner!
-          const bannerTitle = this.runNum === 2
-            ? '😂 2회차 보물찾기 대성공 — 또 왔어요 엔딩!! 🎉'
-            : this.runNum >= 3
-              ? '👑 3회차 진엔딩 완결 — 전설의 대모험 정복!! 🏆'
-              : '🎉 하롱이의 보물찾기 대성공 — HAPPY ENDING 🎉';
-          const bannerSub = this.rewardCoins > 0
-            ? `💎 보물 상자 보상 +${this.rewardCoins}원 지급!! 어라? 상자 안에서 뭔가 반짝여요!! ✨`
-            : '👑 전설의 보물 상자 속 비밀을 다시 확인해 볼까요?! ✨';
-
-          ctx.save();
-          ctx.fillStyle = 'rgba(255, 253, 247, 0.95)';
-          ctx.strokeStyle = this.runNum >= 3 ? '#a855f7' : '#f59e0b';
-          ctx.lineWidth = 5;
-          G.Art.drawRoundedRect(ctx, 260, 54, 760, 118, 28);
-          ctx.fill(); ctx.stroke();
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#be185d';
-          ctx.font = '900 31px "Malgun Gothic", sans-serif';
-          ctx.fillText(bannerTitle, 640, 104);
-          ctx.fillStyle = '#1e293b';
-          ctx.font = '800 25px "Malgun Gothic", sans-serif';
-          ctx.fillText(bannerSub, 640, 144);
-
-          // Dramatic next button hinting at the secret inside the chest!
-          ctx.fillStyle = '#ec4899'; ctx.strokeStyle = '#831843'; ctx.lineWidth = 4;
-          G.Art.drawRoundedRect(ctx, 415, 624, 450, 58, 29); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#ffffff'; ctx.font = '900 22px "Malgun Gothic", sans-serif';
-          ctx.fillText('✨ 어? 상자 바닥에 뭔가 반짝여!! (★ / 터치)', 640, 660);
-          ctx.restore();
-        }
-      }
+      if (this.act === 4) this.drawAct4RainbowCard(ctx, t);
+      else if (this.act === 5) this.drawAct5LegendCardDescent(ctx, t);
+      else this.drawIsland(ctx, t);
 
       // Celebration hearts & stars across all acts
       this.confetti.forEach((c) => {

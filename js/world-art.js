@@ -1049,8 +1049,8 @@ window.DalsuGame = window.DalsuGame || {};
       G.Art.drawRoundedRect(ctx, -46, 36, 92, 30, 15);
       ctx.fill();
       ctx.fillStyle = '#fef08a';
-      ctx.font = '900 15px "Malgun Gothic", sans-serif';
-      ctx.fillText(`카드 #${slotNum}`, 0, 56);
+      ctx.font = '900 25px "Malgun Gothic", sans-serif';
+      ctx.fillText(`${slotNum}번`, 0, 60);
 
       // Corner stars
       G.Art.drawStar(ctx, -w / 2 + 20, -h / 2 + 20, 4, 7, 3, '#ffffff');
@@ -1074,8 +1074,8 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.textBaseline = 'alphabetic';
 
       ctx.fillStyle = '#e2e8f0';
-      ctx.font = '900 15px "Malgun Gothic", sans-serif';
-      ctx.fillText(`비밀 카드 #${slotNum}`, 0, 52);
+      ctx.font = '900 25px "Malgun Gothic", sans-serif';
+      ctx.fillText(`${slotNum}번`, 0, 52);
     }
 
     ctx.restore();
@@ -1089,7 +1089,7 @@ window.DalsuGame = window.DalsuGame || {};
     const scale = opts.scale !== undefined ? opts.scale : 1;
     const tilt = opts.tilt || 0;
     const s = state || G.state || {};
-    const playerName = (s.slotName && String(s.slotName).trim()) ? String(s.slotName).trim() : '하롱이';
+    const playerName = (s.slotName && String(s.slotName).trim()) ? String(s.slotName).trim().replace(/^하롱이 [123]$/, '하롱이') : '하롱이';
     const w = 396;
     const h = 236;
 
@@ -1201,9 +1201,9 @@ window.DalsuGame = window.DalsuGame || {};
     G.Art.drawRoundedRect(ctx, -38, -94, 214, 34, 17);
     ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fef08a';
-    ctx.font = '900 15.5px "Malgun Gothic", sans-serif';
+    ctx.font = '900 23px "Malgun Gothic", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('👑 LEGEND VIP CARD 👑', 69, -71);
+    ctx.fillText('👑 레전드 👑', 69, -71);
 
     // Metallic Gold IC Chip (just like a real VIP kiosk pass!)
     const chipX = -32;
@@ -1239,17 +1239,11 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.font = '900 25px "Malgun Gothic", sans-serif';
     ctx.textAlign = 'center';
     const dispName = playerName.length > 8 ? `${playerName.slice(0, 7)}…` : playerName;
-    ctx.fillText(`${dispName} 님`, 69, 32);
+    ctx.fillText(`${dispName} 님`, 69, 32, 198);
 
-    // Subtitle & Official VIP Serial Stamp
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = 'rgba(30, 27, 75, 0.72)';
-    ctx.shadowBlur = 4;
-    ctx.font = '900 14px "Malgun Gothic", sans-serif';
-    ctx.fillText('✨ 전설의 대모험 완결 VIP 인증 ✨', 69, 73);
-    ctx.font = '800 12.5px "Malgun Gothic", sans-serif';
-    ctx.fillStyle = '#fef08a';
-    ctx.fillText('NO.001 · KIOSK VIP PASS 🌈', 69, 95);
+    ctx.fillStyle = '#fff7af';
+    ctx.font = '900 23px "Malgun Gothic", sans-serif';
+    ctx.fillText('✨ 모험의 전설 ✨', 69, 86);
     ctx.restore();
 
     // Corner Sparkle Stars
@@ -1270,7 +1264,7 @@ window.DalsuGame = window.DalsuGame || {};
     const H = 720;
     const p = Math.max(0, Math.min(1, progress));
     const s = state || G.state || {};
-    const playerName = (s.slotName && String(s.slotName).trim()) ? String(s.slotName).trim() : '하롱이';
+    const playerName = (s.slotName && String(s.slotName).trim()) ? String(s.slotName).trim().replace(/^하롱이 [123]$/, '하롱이') : '하롱이';
 
     // Royal deep indigo + golden spotlight backdrop
     const bg = ctx.createLinearGradient(0, 0, 0, H);
@@ -1373,7 +1367,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillText('✅ VIP 인증 완료!!', 0, -18);
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 22px "Malgun Gothic", sans-serif';
-      ctx.fillText(`어서 오세요, ${playerName} 님! 👑`, 0, 22);
+      ctx.fillText(`어서 오세요, ${playerName} 님! 👑`, 0, 22, 450);
       ctx.restore();
     }
 

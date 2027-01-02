@@ -248,7 +248,27 @@ window.DalsuGame = window.DalsuGame || {};
     el.classList.add('hidden');
   }
 
+  // Keep both prize screens independent of the 1280px stage's display scale.
+  function showPrizes(grade, receipt, cards, actions) {
+    showOverlay(`
+      <section class="prize-sheet">
+        <header><strong>${grade}</strong><span>${receipt}</span></header>
+        <div class="prize-body">
+          ${cards.map(card => `
+            <article>
+              <div class="prize-icon ${card.smallEmoji ? 'multiple' : ''}">${card.emoji}</div>
+              <strong>${card.big}</strong>
+              <span>${card.sub}</span>
+              <b>${card.tag}</b>
+            </article>`).join('')}
+        </div>
+        <footer>${actions.map(b => `<button class="story-btn" data-prize="${b.id}" ${b.disabled ? 'disabled' : ''}>${b.label}</button>`).join('')}</footer>
+      </section>`);
+    document.querySelectorAll('[data-prize]').forEach((b, i) => { b.onclick = actions[i].onClick; });
+  }
+
   G.UI = {
+    showPrizes,
     updateHUD,
     toast,
     setHints,

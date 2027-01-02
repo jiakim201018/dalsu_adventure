@@ -1788,8 +1788,14 @@ window.DalsuGame = window.DalsuGame || {};
 
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 2.8;
-    // Nurse dress
-    ctx.fillStyle = '#fff1f2';
+    const stride = opts.walking ? Math.sin(time * 18) : 0;
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = '#fffaf5';
+      ctx.beginPath(); ctx.ellipse(side * (10 + stride * 3), 34 - Math.max(0, stride * side) * 6, 7, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    const dress = ctx.createLinearGradient(-18, 0, 19, 30);
+    dress.addColorStop(0, '#fff'); dress.addColorStop(1, '#ffb7cc');
+    ctx.fillStyle = dress;
     ctx.beginPath();
     ctx.moveTo(-16, -2);
     ctx.lineTo(16, -2);
@@ -1798,6 +1804,13 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = '#e97390'; ctx.fillRect(-16, 10, 32, 4);
+    G.Art.drawHeart(ctx, 0, 12, 5, '#f44369');
+    for (const side of [-1, 1]) {
+      ctx.save(); ctx.translate(14 * side, 1);
+      ctx.rotate(side < 0 && opts.wave ? 2.3 + Math.sin(time * 10) * .3 : -side * .48);
+      ctx.fillStyle = '#ffdec7'; ctx.beginPath(); ctx.ellipse(0, 8, 5, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
     // Hair back
     ctx.fillStyle = '#78350f';
     ctx.beginPath();
@@ -1821,14 +1834,13 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // Nurse cap with red cross
+    ctx.fillStyle = '#ffa29a';
+    for (const x of [-12, 12]) { ctx.beginPath(); ctx.ellipse(x, -15, 3.5, 2, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.fillStyle = '#ffffff';
     drawRoundedRect(ctx, -15, -49, 30, 14, 5);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(-2, -46, 4, 9);
-    ctx.fillRect(-4.5, -43.5, 9, 4);
+    ctx.fill(); ctx.stroke();
+    G.Art.drawHeart(ctx, 0, -42, 5, '#f44268');
+    ctx.scale(-1, 1);
 
     // Optional prop held by nurse
     if (opts.prop === 'pan') {

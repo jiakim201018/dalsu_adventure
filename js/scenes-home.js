@@ -68,8 +68,7 @@ window.DalsuGame = window.DalsuGame || {};
   const FLOOR_MIN_Y = 312;
   const FLOOR_MAX_Y = 648;
 
-  const mimiPortrait = new Image();
-  mimiPortrait.src = 'art/mimi.webp';
+  const { mimiPortrait } = G.HomeArt;
 
   // One room plan for the studio, house visit and checkout. Never change a save to preview it.
   function roomPlan(roomId, tipIdx, catalogTab = null) {
@@ -441,8 +440,8 @@ window.DalsuGame = window.DalsuGame || {};
       if (mv.zoneCooldown > 0) mv.zoneCooldown -= dt;
 
       // Walk smoothly side-by-side with Harong!
-      const side = this.facing >= 0 ? -1 : 1;
-      const desiredX = Math.max(FLOOR_MIN_X + 26, Math.min(FLOOR_MAX_X - 26, this.x + side * 94));
+      const side = this.x < FLOOR_MIN_X + 170 ? 1 : this.x > FLOOR_MAX_X - 170 ? -1 : -this.facing;
+      const desiredX = Math.max(FLOOR_MIN_X + 26, Math.min(FLOOR_MAX_X - 26, this.x + side * 140));
       const desiredY = Math.max(FLOOR_MIN_Y + 14, Math.min(FLOOR_MAX_Y - 12, this.y + 8));
       const dx = desiredX - mv.x;
       const dy = desiredY - mv.y;
@@ -1423,7 +1422,7 @@ window.DalsuGame = window.DalsuGame || {};
     onCanvasClick(cx, cy) {
       if (this.decorOpen || this.rankModalOpen || this.expandModalRoom) return;
       // Tap directly on visiting Designer Mimi!
-      if (this.mimiVisit && Math.hypot(cx - this.mimiVisit.x, cy - (this.mimiVisit.y - 36)) < 62) {
+      if (this.mimiVisit && Math.hypot(cx - this.mimiVisit.x, cy - (this.mimiVisit.y - 62)) < 71) {
         this.interactMimi();
         return;
       }
@@ -1502,18 +1501,9 @@ window.DalsuGame = window.DalsuGame || {};
       // 2.2 Live Visiting Designer Mimi walking beside Harong!
       if (this.mimiVisit && G.HomeArt && G.HomeArt.drawDesigner) {
         const mv = this.mimiVisit;
-        const walkBob = mv.walking ? Math.abs(Math.sin(t * 11)) * -6 : 0;
         actors.push({
           y: mv.y,
-          render: () => {
-            ctx.save();
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
-            ctx.beginPath();
-            ctx.ellipse(mv.x, mv.y + 4, 24, 8, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-            G.HomeArt.drawDesigner(ctx, mv.x, mv.y - 32 + walkBob, t, 1.02, mv.mood);
-          }
+          render: () => G.HomeArt.drawDesigner(ctx, mv.x, mv.y - 34, t, 1.05, mv.mood, mv.walking)
         });
       }
 
@@ -1581,7 +1571,7 @@ window.DalsuGame = window.DalsuGame || {};
       // Speech bubbles above Designer Mimi, Visitors & Harong (always drawn cleanly on top!)
       if (!this.decorOpen && this.mimiVisit && this.mimiVisit.bubbleTimer > 0 && this.mimiVisit.bubble) {
         const mv = this.mimiVisit;
-        G.Art.drawSpeechBubble(ctx, Math.max(220, Math.min(W - 220, mv.x)), Math.max(122, mv.y - 122), `🎀 ${mv.bubble}`, {
+        G.Art.drawSpeechBubble(ctx, Math.max(220, Math.min(W - 220, mv.x)), Math.max(122, mv.y - 153), `🎀 ${mv.bubble}`, {
           bg: '#fdf2f8', border: '#ec4899', color: '#9d174d', fontSize: 27
         });
       }
@@ -1595,7 +1585,7 @@ window.DalsuGame = window.DalsuGame || {};
       if (!this.decorOpen && !this.rankModalOpen && !this.expandModalRoom && !(this.mimiVisit?.bubbleTimer > 0) && !(this.reactTimer > 0)) {
         const near = this.getNearbyHotspot();
         if (near) {
-          G.Art.drawSpeechBubble(ctx, Math.max(170, Math.min(W - 170, near.x)), Math.max(130, near.y - 118) + Math.sin(t * 6) * 4, `[★] ${near.label}`, {
+          G.Art.drawSpeechBubble(ctx, Math.max(170, Math.min(W - 170, near.x)), Math.max(130, near.y - (near.id === 'mimi_guide' ? 152 : 118)) + Math.sin(t * 6) * 4, `[★] ${near.label}`, {
             bg: '#fef08a', border: '#b45309', color: '#78350f', fontSize: 27
           });
         }

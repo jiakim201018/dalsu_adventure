@@ -1,6 +1,6 @@
-# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.2`)
+# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.3`)
 
-> Complete milestone log (`1563be8` → `v4.2`).
+> Complete milestone log (`1563be8` → `v4.3`).
 > Includes **design rationale** and **root causes of solved bugs** so future AI sessions never undo hard-won fixes.
 
 ---
@@ -88,3 +88,13 @@
 - Added an illustrated cover and lettering, village facades, four world backgrounds, Mimi portrait and app icon. The animated character retains equipment, expressions and injury states. The service worker caches the artwork.
 - Enlarged resident labels and menu controls, shortened instructions and moved questions, hints and answers into a responsive DOM panel. Added separate title controls below the portrait stage.
 - Replaced the numbered tour with a recommendation, preview and choice. Both entrances share the same preview. Purchases happen at home, so the selected theme and room survive the trip and the decorator’s more-items button keeps Mimi in the room. Recheck ownership and funds on confirmation and skip beds outside the living room.
+
+
+## Phase 6 — Storybook finale and readable rewards (v4.3)
+
+- Measured the quiz panel to keep Harong and all four guardians visible with hints. Shortened long answers and gave the reward action its own wrapping button.
+- Shared one illustrated Mimi between the studio and the moving home character. Added animated steps, more space around Harong and a larger tap area.
+- Repainted the two hospital rooms. Retained the existing cast, treatment effects, fixed stage offset and emergency water. Added a portrait dialogue area and a compact treatment row for foldables.
+- Added a golden machine preview and a shared DOM prize sheet for golden and adventure draws with readable counts, names, prices and actions.
+- Added the sunset treasure island, two pages of family letters per run and an illustrated reunion. Preserved card progress, replay behavior, save schema and backup imports.
+- Cached the three new illustrations and synchronized the PWA version.
