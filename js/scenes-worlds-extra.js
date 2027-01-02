@@ -529,6 +529,44 @@ window.DalsuGame = window.DalsuGame || {};
         G.UI.toast('🛷❄️ 얼음왕국 폭풍 눈썰매 구간!! 신나게 돌파해요! ⚡', 3000);
       }
 
+      const isEasyKidsMode = (G.state && G.state.difficulty === 'easy');
+
+      // ---- KID/EASY MODE AUTO-LAUNCH SNOW RAMP TRIGGER! ----
+      // In Easy (어린이 추천) mode, riding onto a sculpted snow ramp before any gap or low spike
+      // automatically launches Dalsu's sled cleanly over the obstacle through the star-candy arc!
+      if (isEasyKidsMode && !this.finished && !this.ambulanceRescue && this.playerY >= RUNNER_GROUND_Y - 14) {
+        let autoLaunch = false;
+        for (const g of this.gaps) {
+          if (!g.rampLaunched && this.distance >= g.startX - 58 && this.distance <= g.startX + 4) {
+            g.rampLaunched = true;
+            autoLaunch = true;
+            break;
+          }
+        }
+        if (!autoLaunch) {
+          for (const ob of this.obstacles) {
+            if (ob.alive && ob.kind === 'low_spike' && !ob.rampLaunched && this.distance >= ob.worldX - 88 && this.distance <= ob.worldX - 24) {
+              ob.rampLaunched = true;
+              autoLaunch = true;
+              break;
+            }
+          }
+        }
+        if (autoLaunch) {
+          this.vy = -705;
+          this.jumpsLeft = 1;
+          this.coyote = 0;
+          this.jumpBuf = 0;
+          this.jumpLockTimer = 0.28;
+          this.sliding = false;
+          G.Audio.sfx.jump();
+          G.Input.vibrate(55, 0.22, 0.3);
+          this.spawnSnowSpray(RUNNER_PLAYER_X, RUNNER_GROUND_Y, 14, 1.45);
+          this.spawnBurst(RUNNER_PLAYER_X + 12, RUNNER_GROUND_Y - 16, '#fde047', 8);
+          this.addPop(RUNNER_PLAYER_X + 10, RUNNER_GROUND_Y - 88, '🛷 슝~ 점프! ✨', '#fef08a');
+        }
+      }
+
       // ---- CONTROLS: Responsive Double Jump (✕ / Space / ▲) + Slide (▼ / ○ / Shift)! ----
       // Includes 160ms Jump Buffer + 140ms Coyote Time + zero conflict when holding Slide & pressing Jump simultaneously!
       const onGround = this.playerY >= RUNNER_GROUND_Y - 1 && !this.isOverGap(this.distance);
@@ -728,6 +766,81 @@ window.DalsuGame = window.DalsuGame || {};
         G.Input.vibrate(220, 0.5, 0.6);
         const hasGk = this.stage && G.Data.GATEKEEPERS[this.stage.id];
         G.UI.toast(hasGk ? '⛩️ 얼음왕국 끝! 눈꽃 펭귄 핑핑이 기다리고 있어요!' : `🎉 ${this.stage.name} 클리어!! 뽑기 보상 받으러 가요!`);
+      }
+    },
+
+    drawJumpSignpost(ctx, signX, groundY, t) {
+      // Crisp Alpine Yellow Diamond Jump Signpost for Normal/Hard mode (ZERO fake auto-ramp illusion!)
+      ctx.save();
+      ctx.translate(signX, groundY);
+
+      // Sturdy snow-dusted wooden signpost pole planted cleanly into the trackside snow
+      ctx.fillStyle = '#92400e';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3;
+      ctx.fillRect(-5, -72, 10, 74);
+      ctx.strokeRect(-5, -72, 10, 74);
+      // Small snow mound at base of pole
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 18, 6, 0, Math.PI, 0);
+      ctx.fill();
+
+      // Gentle eye-catching attention pulse on the yellow diamond board!
+      const bob = Math.sin(t * 7) * 2.5;
+      ctx.translate(0, -86 + bob);
+
+      // Glowing outer aura halo
+      ctx.save();
+      ctx.globalAlpha = 0.35 + 0.25 * Math.sin(t * 8);
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(0, -34); ctx.lineTo(34, 0); ctx.lineTo(0, 34); ctx.lineTo(-34, 0); ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Bright Alpine Yellow Diamond Signboard
+      const sg = ctx.createLinearGradient(0, -28, 0, 28);
+      sg.addColorStop(0, '#fef08a');
+      sg.addColorStop(1, '#facc15');
+      ctx.fillStyle = sg;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, -28); ctx.lineTo(28, 0); ctx.lineTo(0, 28); ctx.lineTo(-28, 0); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Inner crisp dark border diamond
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -22); ctx.lineTo(22, 0); ctx.lineTo(0, 22); ctx.lineTo(-22, 0); ctx.closePath();
+      ctx.stroke();
+
+      // Bold iconic arched JUMP arrow right inside the diamond!
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 4.6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-11, 10);
+      ctx.quadraticCurveTo(-5, -8, 10, -8);
+      ctx.stroke();
+      // Arrowhead pointing up-right!
+      ctx.beginPath();
+      ctx.moveTo(3, -15);
+      ctx.lineTo(11, -8);
+      ctx.lineTo(4, 0);
+      ctx.stroke();
+      ctx.restore();
+    },
+
+    drawJumpIndicator(ctx, x, groundY, t) {
+      const isEasyKidsMode = (G.state && G.state.difficulty === 'easy');
+      if (isEasyKidsMode) {
+        this.drawJumpRampCue(ctx, x, groundY, t);
+      } else {
+        this.drawJumpSignpost(ctx, x - 24, groundY, t);
       }
     },
 
@@ -946,10 +1059,10 @@ window.DalsuGame = window.DalsuGame || {};
       }
       drawGroundStrip(drawX, W + 220);
 
-      // Draw intuitive sculpted Snow Launch Ramp right before every Crevasse Gap!
+      // Draw Jump Indicator before every Crevasse Gap (Auto-Ramp in Easy mode | Jump Signpost in Normal/Hard!)
       for (const g of visibleGaps) {
         if (g.x1 > -80 && g.x1 < W + 160) {
-          this.drawJumpRampCue(ctx, g.x1 - 12, RUNNER_GROUND_Y, t);
+          this.drawJumpIndicator(ctx, g.x1 - 12, RUNNER_GROUND_Y, t);
         }
       }
 
@@ -1039,8 +1152,8 @@ window.DalsuGame = window.DalsuGame || {};
           }
           ctx.restore();
         } else if (ob.kind === 'low_spike') {
-          // Sculpted Snow Launch Ramp right ahead of the spike + crystal ice spikes!
-          this.drawJumpRampCue(ctx, sx - 42, ob.y, t);
+          // Auto-Ramp in Easy mode | Yellow Jump Signpost in Normal/Hard mode + crystal ice spikes!
+          this.drawJumpIndicator(ctx, sx - 42, ob.y, t);
           ctx.save();
           ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5;
           ctx.beginPath();
