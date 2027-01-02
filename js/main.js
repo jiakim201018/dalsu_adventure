@@ -426,10 +426,24 @@ window.DalsuGame = window.DalsuGame || {};
     return /iPhone|iPod|iPad/i.test(ua) || (plat === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
   }
 
+  /**
+   * Detects installed App Mode (iOS/Android Home-Screen PWA, Capacitor/Cordova Store build, or Android TWA).
+   * In App Mode, browser-only UI (fullscreen toggle / Safari add-to-home guide) is automatically hidden!
+   */
+  function isStandaloneApp() {
+    const isCapacitorNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+    const isCordovaNative = !!window.cordova;
+    const isIosPwa = !!(window.navigator && window.navigator.standalone === true);
+    const isDisplayStandalone = !!(window.matchMedia && (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches
+    ));
+    const isAndroidTwa = !!(document.referrer && document.referrer.startsWith('android-app://'));
+    return isCapacitorNative || isCordovaNative || isIosPwa || isDisplayStandalone || isAndroidTwa;
+  }
+
   function isFullscreenActive() {
-    const isStandalone = window.navigator.standalone === true ||
-      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-    return isStandalone || !!(document.fullscreenElement || document.webkitFullscreenElement);
+    return isStandaloneApp() || !!(document.fullscreenElement || document.webkitFullscreenElement);
   }
 
   function openIosFullscreenModal() {
@@ -690,11 +704,9 @@ window.DalsuGame = window.DalsuGame || {};
   function toggleFullscreen() {
     const el = document.documentElement;
     const isIOS = isIOSDevice();
-    const isStandalone = window.navigator.standalone === true ||
-      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
 
-    if (isStandalone) {
-      toast('✨ 이미 꽉 찬 전체화면으로 실행 중이에요!');
+    // In installed PWA / native App Store / Play Store mode, fullscreen is already managed natively by the OS.
+    if (isStandaloneApp()) {
       return;
     }
     if (isIOS) {
@@ -721,6 +733,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   G.toggleFullscreen = toggleFullscreen;
+  G.isStandaloneApp = isStandaloneApp;
   G.isFullscreenActive = isFullscreenActive;
   G.openIosFullscreenModal = openIosFullscreenModal;
   G.openNewGameModal = openNewGameModal;
@@ -884,8 +897,12 @@ window.DalsuGame = window.DalsuGame || {};
     const diffList = (G.Data && G.Data.DIFFICULTIES) ? G.Data.DIFFICULTIES : [];
     const curDiffCfg = (G.Data && G.Data.getDifficultyConfig) ? G.Data.getDifficultyConfig(G.state) : (diffList[1] || { desc: '' });
     const inAdv = isAdventureScene(currentSceneName);
+    const isApp = isStandaloneApp();
     const isFs = isFullscreenActive();
     const onTitle = currentSceneName === 'title';
+    const showFsBtn = !isApp;
+    const showTitleBtn = !onTitle;
+    const heroBtnCount = (showTitleBtn ? 1 : 0) + (showFsBtn ? 1 : 0);
 
     const html = `
       <div class="ui-card" style="max-width:660px;">
@@ -894,19 +911,23 @@ window.DalsuGame = window.DalsuGame || {};
           <button class="ui-close-btn" id="settings-close" type="button">닫기</button>
         </div>
         <div style="padding:14px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;">
-          <!-- 1. TOP PRIMARY HERO ACTIONS: 메인화면 돌아가기 + 화면 최대화 -->
-          <div class="settings-hero-row ${onTitle ? 'single-hero' : ''}">
-            ${!onTitle ? `
-              <button id="set-title-btn" class="settings-hero-btn hero-home" type="button">
-                <span class="hero-ico">🏠</span>
-                <span class="hero-txt">메인화면으로 돌아가기</span>
-              </button>
-            ` : ''}
-            <button id="set-fs-btn" class="settings-hero-btn ${isFs ? 'hero-fs-on' : 'hero-fs'}" type="button">
-              <span class="hero-ico">${isFs ? '✅' : '⛶'}</span>
-              <span class="hero-txt">${isFs ? '전체화면 끄기' : '화면 최대화 (꽉 찬 화면!)'}</span>
-            </button>
-          </div>
+          ${heroBtnCount > 0 ? `
+            <!-- 1. TOP PRIMARY HERO ACTIONS: 메인화면 돌아가기 + (브라우저 전용) 화면 최대화 -->
+            <div class="settings-hero-row ${heroBtnCount === 1 ? 'single-hero' : ''}">
+              ${showTitleBtn ? `
+                <button id="set-title-btn" class="settings-hero-btn hero-home" type="button">
+                  <span class="hero-ico">🏠</span>
+                  <span class="hero-txt">메인화면으로 돌아가기</span>
+                </button>
+              ` : ''}
+              ${showFsBtn ? `
+                <button id="set-fs-btn" class="settings-hero-btn ${isFs ? 'hero-fs-on' : 'hero-fs'}" type="button">
+                  <span class="hero-ico">${isFs ? '✅' : '⛶'}</span>
+                  <span class="hero-txt">${isFs ? '전체화면 끄기' : '화면 최대화 (꽉 찬 화면!)'}</span>
+                </button>
+              ` : ''}
+            </div>
+          ` : ''}
           ${inAdv ? `
             <button id="set-village-btn" class="settings-sub-hero-btn" type="button">
               🏡 모험 멈추고 마을로 돌아가기
@@ -974,11 +995,14 @@ window.DalsuGame = window.DalsuGame || {};
       if (next) { G.Audio.unlock(); G.Audio.sfx.uiOk(); }
       openSettingsModal();
     };
-    document.getElementById('set-fs-btn').onclick = () => {
-      G.Audio.sfx.uiOk();
-      closeSettingsModal(true);
-      toggleFullscreen();
-    };
+    const setFsBtn = document.getElementById('set-fs-btn');
+    if (setFsBtn) {
+      setFsBtn.onclick = () => {
+        G.Audio.sfx.uiOk();
+        closeSettingsModal(true);
+        toggleFullscreen();
+      };
+    }
     document.getElementById('set-touch-btn').onclick = () => {
       touchControlsPref = !touchControlsPref;
       syncHudVisibility(currentSceneName);
@@ -1329,6 +1353,7 @@ window.DalsuGame = window.DalsuGame || {};
     }
 
     if (fsBtn) {
+      if (isStandaloneApp()) fsBtn.classList.add('hidden');
       fsBtn.onclick = toggleFullscreen;
     }
   }
