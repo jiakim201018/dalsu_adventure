@@ -1,8 +1,10 @@
 {
+  "id": "./index.html",
   "name": "달수의 모험 — 지아의 게임",
   "short_name": "달수의 모험",
   "description": "지아가 구상한 날개 달린 달수의 4세계 보물찾기, 대형 캡슐 뽑기, 마을 병원 & 집·옷 꾸미기 게임!",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "landscape",
   "background_color": "#e0f7ff",
@@ -18,13 +20,13 @@
       "src": "icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "icons/dalsu-icon.svg",

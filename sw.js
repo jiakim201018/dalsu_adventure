@@ -1,30 +1,30 @@
-const CACHE_NAME = 'dalsu-adventure-v2.6';
+const CACHE_NAME = 'dalsu-adventure-v2.7';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/style.css?v=2.6',
+  './css/style.css?v=2.7',
   './icons/dalsu-icon.svg',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './js/data.js?v=2.6',
-  './js/audio.js?v=2.6',
-  './js/input.js?v=2.6',
-  './js/dalsu-renderer.js?v=2.6',
-  './js/home-renderer.js?v=2.6',
-  './js/world-art.js?v=2.6',
-  './js/save-ui.js?v=2.6',
-  './js/scenes-neighbors.js?v=2.6',
-  './js/scenes-village.js?v=2.6',
-  './js/scenes-home.js?v=2.6',
-  './js/scenes-cooking.js?v=2.6',
-  './js/scenes-worldmap.js?v=2.6',
-  './js/scenes-gatekeeper.js?v=2.6',
-  './js/scenes-adventure.js?v=2.6',
-  './js/scenes-worlds-extra.js?v=2.6',
-  './js/scenes-camping.js?v=2.6',
-  './js/main.js?v=2.6'
+  './js/data.js?v=2.7',
+  './js/audio.js?v=2.7',
+  './js/input.js?v=2.7',
+  './js/dalsu-renderer.js?v=2.7',
+  './js/home-renderer.js?v=2.7',
+  './js/world-art.js?v=2.7',
+  './js/save-ui.js?v=2.7',
+  './js/scenes-neighbors.js?v=2.7',
+  './js/scenes-village.js?v=2.7',
+  './js/scenes-home.js?v=2.7',
+  './js/scenes-cooking.js?v=2.7',
+  './js/scenes-worldmap.js?v=2.7',
+  './js/scenes-gatekeeper.js?v=2.7',
+  './js/scenes-adventure.js?v=2.7',
+  './js/scenes-worlds-extra.js?v=2.7',
+  './js/scenes-camping.js?v=2.7',
+  './js/main.js?v=2.7'
 ];
 
 self.addEventListener('install', (event) => {
@@ -45,18 +45,33 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  const fetchReq = event.request.mode === 'navigate'
+  let reqUrl;
+  try {
+    reqUrl = new URL(event.request.url);
+  } catch (e) {
+    return;
+  }
+  // Strictly same-origin HTTP(S) only; never cache local /api/ endpoints
+  if (reqUrl.origin !== self.location.origin) return;
+  if (reqUrl.pathname.includes('/api/')) return;
+
+  const isNav = event.request.mode === 'navigate';
+  const fetchReq = isNav
     ? new Request(event.request, { cache: 'no-cache' })
     : event.request;
+
   event.respondWith(
     caches.match(event.request).then((cached) =>
       fetch(fetchReq)
         .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+          // Only cache healthy HTTP 200 same-origin responses so errors never poison offline cache!
+          if (res && res.ok && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+          }
           return res;
         })
-        .catch(() => cached)
+        .catch(() => cached || (isNav ? caches.match('./index.html') : undefined))
     )
   );
 });

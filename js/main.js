@@ -22,6 +22,8 @@ window.DalsuGame = window.DalsuGame || {};
   let touchControlsPref = false;
   let localDevMode = false;
   let dynamicFocusMode = false;
+  let lastFsToggleTs = 0;
+  let swRegistration = null;
 
   // Explicit Focus-Mode allowlist (pure screen-focus / tap-only selection screens).
   // ALL movement & action scenes (village, home, cave, ride, ski, boat) stay FALSE by default
@@ -119,6 +121,7 @@ window.DalsuGame = window.DalsuGame || {};
         mapBtn.textContent = sceneName === 'home' ? '🗺️ 집 지도' : '🗺️ 마을 지도';
       }
     }
+    syncFullscreenUI();
     syncFocusModeUI();
   }
 
@@ -426,24 +429,61 @@ window.DalsuGame = window.DalsuGame || {};
     return /iPhone|iPod|iPad/i.test(ua) || (plat === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
   }
 
+  function isAndroidDevice() {
+    const ua = (navigator && navigator.userAgent) || '';
+    return /Android/i.test(ua);
+  }
+
+  /**
+   * True ONLY when the browser tab is currently in DOM Fullscreen API mode (requestFullscreen).
+   * Kept strictly separate from installed App Mode so exiting fullscreen is NEVER blocked!
+   */
+  function isDomFullscreen() {
+    return !!(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
+      document.msFullscreenElement
+    );
+  }
+
   /**
    * Detects installed App Mode (iOS/Android Home-Screen PWA, Capacitor/Cordova Store build, or Android TWA).
-   * In App Mode, browser-only UI (fullscreen toggle / Safari add-to-home guide) is automatically hidden!
+   * IMPORTANT: Intentionally does NOT check `(display-mode: fullscreen)` because normal Android/Desktop
+   * browsers match `(display-mode: fullscreen)` while in DOM Fullscreen API mode (`requestFullscreen`),
+   * which would falsely hide the Exit Fullscreen button! Our manifest uses `display: standalone`.
    */
   function isStandaloneApp() {
     const isCapacitorNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
     const isCordovaNative = !!window.cordova;
     const isIosPwa = !!(window.navigator && window.navigator.standalone === true);
-    const isDisplayStandalone = !!(window.matchMedia && (
-      window.matchMedia('(display-mode: standalone)').matches ||
-      window.matchMedia('(display-mode: fullscreen)').matches
-    ));
+    const isDisplayStandalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
     const isAndroidTwa = !!(document.referrer && document.referrer.startsWith('android-app://'));
     return isCapacitorNative || isCordovaNative || isIosPwa || isDisplayStandalone || isAndroidTwa;
   }
 
+  /**
+   * Safety-first visibility rule for browser fullscreen buttons:
+   * Shown in normal browsers, hidden in installed PWA/Store apps — AND ALWAYS shown if DOM fullscreen
+   * is currently active so a player can NEVER be trapped without an Exit Fullscreen button!
+   */
+  function shouldShowFullscreenButton() {
+    return isDomFullscreen() || !isStandaloneApp();
+  }
+
   function isFullscreenActive() {
-    return isStandaloneApp() || !!(document.fullscreenElement || document.webkitFullscreenElement);
+    return isDomFullscreen() || isStandaloneApp();
+  }
+
+  function syncFullscreenUI() {
+    const exitBtn = document.getElementById('btn-fs-exit');
+    if (exitBtn) {
+      // Only show the quick corner Exit button when DOM fullscreen is actively on!
+      exitBtn.classList.toggle('hidden', !isDomFullscreen());
+    }
+    if (settingsModalOpen) {
+      openSettingsModal();
+    }
   }
 
   function openIosFullscreenModal() {
@@ -454,8 +494,14 @@ window.DalsuGame = window.DalsuGame || {};
     closeNewGameModal(true);
     closeNameCreateModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
+    const isIOS = isIOSDevice();
+    const isAndroid = isAndroidDevice();
+    if (!isIOS && !isAndroid) {
+      toast('💡 키보드 F11 키나 브라우저 메뉴로 전체화면을 켜고 끌 수 있어요!', 3400);
+      return;
+    }
     iosFsModalOpen = true;
-    const html = `
+    const html = isIOS ? `
       <div class="ui-card" style="max-width:560px;">
         <div class="ui-header">
           <div class="ui-title">🍎 아이폰 화면 최대화 방법!</div>
@@ -487,6 +533,41 @@ window.DalsuGame = window.DalsuGame || {};
           </div>
           <div style="font-size:12.5px;font-weight:800;color:#64748b;line-height:1.4;">
             💡 카카오톡이나 다른 앱에서 열었다면, 오른쪽 아래 <b>[Safari로 열기]</b>로 먼저 연 다음 따라해 주세요!
+          </div>
+          <button id="ios-fs-ok" class="shop-cta-btn cta-owned" style="font-size:16px;padding:11px;" type="button">
+            👍 알겠어요! 닫기
+          </button>
+        </div>
+      </div>
+    ` : `
+      <div class="ui-card" style="max-width:560px;">
+        <div class="ui-header">
+          <div class="ui-title">📱 안드로이드 화면 최대화 · 앱 설치!</div>
+          <button class="ui-close-btn" id="ios-fs-close-x" type="button">닫기</button>
+        </div>
+        <div style="padding:16px 20px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;">
+          <div style="background:#f0f9ff;border:2.5px solid #38bdf8;border-radius:16px;padding:12px 14px;font-size:14.5px;font-weight:800;color:#0c4a6e;line-height:1.5;">
+            지금 열린 앱 내 브라우저에서는 전체화면이 제한되어 있어요. <b>크롬(Chrome)이나 삼성 인터넷</b>에서 <b>홈 화면에 추가</b>하면 앱처럼 꽉 찬 화면으로 즐길 수 있어요! ✨
+          </div>
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <div style="display:flex;align-items:center;gap:12px;background:#fffbeb;border:2.5px solid #f59e0b;border-radius:15px;padding:10px 13px;">
+              <div style="font-size:28px;flex-shrink:0;">🌐</div>
+              <div style="font-size:14px;font-weight:800;color:#1e293b;line-height:1.4;">
+                <b style="color:#b45309;">1단계.</b> 오른쪽 위/아래 메뉴에서 <b>[다른 브라우저로 열기 (Chrome)]</b>를 눌러주세요!
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;background:#fdf2f8;border:2.5px solid #f472b6;border-radius:15px;padding:10px 13px;">
+              <div style="font-size:28px;flex-shrink:0;">⋮</div>
+              <div style="font-size:14px;font-weight:800;color:#1e293b;line-height:1.4;">
+                <b style="color:#be185d;">2단계.</b> 크롬 메뉴 <b>[⋮]</b> → <b>[홈 화면에 추가]</b> 또는 <b>[앱 설치]</b>를 눌러주세요!
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;background:#f0fdf4;border:2.5px solid #22c55e;border-radius:15px;padding:10px 13px;">
+              <div style="font-size:28px;flex-shrink:0;">📱</div>
+              <div style="font-size:14px;font-weight:800;color:#1e293b;line-height:1.4;">
+                <b style="color:#15803d;">3단계.</b> 홈 화면에 생긴 <b>달수의 모험 앱</b>으로 열면 주소창 없이 꽉 찬 화면 완성! 🎉
+              </div>
+            </div>
           </div>
           <button id="ios-fs-ok" class="shop-cta-btn cta-owned" style="font-size:16px;padding:11px;" type="button">
             👍 알겠어요! 닫기
@@ -702,38 +783,76 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   function toggleFullscreen() {
-    const el = document.documentElement;
-    const isIOS = isIOSDevice();
+    const now = Date.now();
+    if (now - lastFsToggleTs < 240) return;
+    lastFsToggleTs = now;
 
-    // In installed PWA / native App Store / Play Store mode, fullscreen is already managed natively by the OS.
+    // 1. ALWAYS allow exiting DOM fullscreen first — even in hybrid environments!
+    if (isDomFullscreen()) {
+      const finishExit = () => {
+        syncFullscreenUI();
+        toast('↙️ 원래 화면 크기로 돌아왔어요!');
+      };
+      try {
+        if (document.exitFullscreen) {
+          Promise.resolve(document.exitFullscreen()).then(finishExit).catch(() => syncFullscreenUI());
+        } else if (document.webkitExitFullscreen) {
+          Promise.resolve(document.webkitExitFullscreen()).then(finishExit).catch(() => syncFullscreenUI());
+        } else if (document.mozCancelFullScreen) {
+          document.mozCancelFullScreen();
+          finishExit();
+        } else if (document.msExitFullscreen) {
+          document.msExitFullscreen();
+          finishExit();
+        }
+      } catch (e) {
+        syncFullscreenUI();
+      }
+      return;
+    }
+
+    // 2. In installed PWA / native App Store / Play Store mode, fullscreen is already managed natively by the OS.
     if (isStandaloneApp()) {
       return;
     }
-    if (isIOS) {
+
+    const el = document.documentElement;
+    if (isIOSDevice()) {
       openIosFullscreenModal();
       return;
     }
-    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+
+    const finishEnter = () => {
+      syncFullscreenUI();
+      toast('⛶ 화면 최대화 완료! 위쪽 [↙️] 또는 설정에서 언제든 원래대로 돌아갈 수 있어요! ✨', 3400);
+    };
+    try {
       if (el.requestFullscreen) {
-        el.requestFullscreen().then(() => {
-          toast('⛶ 화면 최대화 완료! 시원하게 즐겨보세요! ✨');
-        }).catch(() => {
+        Promise.resolve(el.requestFullscreen()).then(finishEnter).catch(() => {
           openIosFullscreenModal();
         });
       } else if (el.webkitRequestFullscreen) {
-        el.webkitRequestFullscreen();
+        Promise.resolve(el.webkitRequestFullscreen()).then(finishEnter).catch(() => {
+          openIosFullscreenModal();
+        });
+      } else if (el.mozRequestFullScreen) {
+        el.mozRequestFullScreen();
+        finishEnter();
+      } else if (el.msRequestFullscreen) {
+        el.msRequestFullscreen();
+        finishEnter();
       } else {
         openIosFullscreenModal();
       }
-    } else if (document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {});
-    } else if (document.webkitExitFullscreen) {
-      document.webkitExitFullscreen();
+    } catch (e) {
+      openIosFullscreenModal();
     }
   }
 
   G.toggleFullscreen = toggleFullscreen;
   G.isStandaloneApp = isStandaloneApp;
+  G.isDomFullscreen = isDomFullscreen;
+  G.shouldShowFullscreenButton = shouldShowFullscreenButton;
   G.isFullscreenActive = isFullscreenActive;
   G.openIosFullscreenModal = openIosFullscreenModal;
   G.openNewGameModal = openNewGameModal;
@@ -897,10 +1016,9 @@ window.DalsuGame = window.DalsuGame || {};
     const diffList = (G.Data && G.Data.DIFFICULTIES) ? G.Data.DIFFICULTIES : [];
     const curDiffCfg = (G.Data && G.Data.getDifficultyConfig) ? G.Data.getDifficultyConfig(G.state) : (diffList[1] || { desc: '' });
     const inAdv = isAdventureScene(currentSceneName);
-    const isApp = isStandaloneApp();
-    const isFs = isFullscreenActive();
+    const isFs = isDomFullscreen();
     const onTitle = currentSceneName === 'title';
-    const showFsBtn = !isApp;
+    const showFsBtn = shouldShowFullscreenButton();
     const showTitleBtn = !onTitle;
     const heroBtnCount = (showTitleBtn ? 1 : 0) + (showFsBtn ? 1 : 0);
 
@@ -922,8 +1040,8 @@ window.DalsuGame = window.DalsuGame || {};
               ` : ''}
               ${showFsBtn ? `
                 <button id="set-fs-btn" class="settings-hero-btn ${isFs ? 'hero-fs-on' : 'hero-fs'}" type="button">
-                  <span class="hero-ico">${isFs ? '✅' : '⛶'}</span>
-                  <span class="hero-txt">${isFs ? '전체화면 끄기' : '화면 최대화 (꽉 찬 화면!)'}</span>
+                  <span class="hero-ico">${isFs ? '↙️' : '⛶'}</span>
+                  <span class="hero-txt">${isFs ? '전체화면 끄기 (원래 화면)' : '화면 최대화 (꽉 찬 화면!)'}</span>
                 </button>
               ` : ''}
             </div>
@@ -1289,7 +1407,7 @@ window.DalsuGame = window.DalsuGame || {};
     const soundBtn = document.getElementById('btn-sound');
     const padBtn = document.getElementById('btn-pad-test');
     const touchBtn = document.getElementById('btn-touch-toggle');
-    const fsBtn = document.getElementById('btn-fullscreen');
+    const fsExitBtn = document.getElementById('btn-fs-exit');
     const touchEl = document.getElementById('touch-controls');
 
     bindHudTap(mapBtn, () => {
@@ -1352,9 +1470,13 @@ window.DalsuGame = window.DalsuGame || {};
       };
     }
 
-    if (fsBtn) {
-      if (isStandaloneApp()) fsBtn.classList.add('hidden');
-      fsBtn.onclick = toggleFullscreen;
+    if (fsExitBtn) {
+      fsExitBtn.onclick = () => {
+        G.Audio.unlock();
+        G.Audio.sfx.uiBack();
+        toggleFullscreen();
+      };
+      syncFullscreenUI();
     }
   }
 
@@ -1445,7 +1567,19 @@ window.DalsuGame = window.DalsuGame || {};
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden' && G.state && currentSceneName !== 'title' && G.Data.hasAnySave()) {
         G.Data.saveState(G.state, { silent: true });
+      } else if (document.visibilityState === 'visible') {
+        syncFullscreenUI();
+        if (swRegistration && currentSceneName === 'title' && typeof swRegistration.update === 'function') {
+          swRegistration.update().catch(() => {});
+        }
       }
+    });
+
+    // Keep Exit-Fullscreen pill & open Settings modal strictly in sync with browser fullscreen state!
+    ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach((evName) => {
+      document.addEventListener(evName, () => {
+        syncFullscreenUI();
+      });
     });
 
     // Pointer / tap support on canvas
@@ -1460,9 +1594,11 @@ window.DalsuGame = window.DalsuGame || {};
       }
     });
 
-    // Register offline PWA service worker when hosted over http/https
+    // Register offline PWA service worker when hosted over http/https (updateViaCache: 'none' avoids stale SW!)
     if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => { swRegistration = reg; })
+        .catch(() => {});
     }
 
     // Check if running on local home dev server (enables dev test helpers; hidden on GitHub Pages)

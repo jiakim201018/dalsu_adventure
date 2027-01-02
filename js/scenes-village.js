@@ -69,7 +69,8 @@ window.DalsuGame = window.DalsuGame || {};
       } else if (G.Input.justPressed.action) {
         this.startNewGame();
       } else if (G.Input.justPressed.special) {
-        if (!(G.isStandaloneApp && G.isStandaloneApp())) {
+        const showFs = G.shouldShowFullscreenButton ? G.shouldShowFullscreenButton() : !(G.isStandaloneApp && G.isStandaloneApp());
+        if (showFs) {
           G.Audio.unlock();
           G.Audio.sfx.uiOk();
           if (G.toggleFullscreen) G.toggleFullscreen();
@@ -85,9 +86,9 @@ window.DalsuGame = window.DalsuGame || {};
         else this.selectDifficulty('hard');
         return;
       }
-      const isApp = !!(G.isStandaloneApp && G.isStandaloneApp());
-      const mainBtnTop = isApp ? 580 : 552;
-      const mainBtnBot = isApp ? 662 : 630;
+      const showFs = G.shouldShowFullscreenButton ? G.shouldShowFullscreenButton() : !(G.isStandaloneApp && G.isStandaloneApp());
+      const mainBtnTop = showFs ? 552 : 580;
+      const mainBtnBot = showFs ? 630 : 662;
       // 2. Big Primary Row: [▶ 이어하기] & [✨ 새로 하기]
       const hasSave = G.Data.hasAnySave();
       if (cy >= mainBtnTop && cy <= mainBtnBot) {
@@ -99,8 +100,8 @@ window.DalsuGame = window.DalsuGame || {};
           return;
         }
       }
-      // 3. Big Fullscreen Button (Browser mode ONLY — hidden in installed PWA / Store App mode!)
-      if (!isApp && cy >= 636 && cy <= 702 && cx >= 410 && cx <= 870) {
+      // 3. Big Fullscreen Toggle Button (Browser mode OR active DOM fullscreen — hidden in installed PWA/Store App!)
+      if (showFs && cy >= 636 && cy <= 702 && cx >= 410 && cx <= 870) {
         G.Audio.sfx.uiOk();
         if (G.toggleFullscreen) G.toggleFullscreen();
         return;
@@ -337,8 +338,8 @@ window.DalsuGame = window.DalsuGame || {};
       // ---- 6. ULTRA-CLEAN BIG ACTION BUTTONS: [▶ 이어하기] · [✨ 새로 하기] · (Browser Only: [⛶ 화면 최대화]) ----
       const pulse = 1 + Math.sin(t * 5) * 0.025;
       const hasSave = G.Data.hasAnySave();
-      const isApp = !!(G.isStandaloneApp && G.isStandaloneApp());
-      const btnCenterY = isApp ? 622 : 591;
+      const showFs = G.shouldShowFullscreenButton ? G.shouldShowFullscreenButton() : !(G.isStandaloneApp && G.isStandaloneApp());
+      const btnCenterY = showFs ? 591 : 622;
 
       if (hasSave) {
         // Left Big Button: ▶ 이어하기
@@ -392,9 +393,9 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.restore();
       }
 
-      // Row 2: Big Prominent Fullscreen Button [⛶ 화면 최대화] (Browser mode ONLY — hidden in PWA / Store App mode!)
-      if (!isApp) {
-        const isFs = G.isFullscreenActive && G.isFullscreenActive();
+      // Row 2: Big Prominent Fullscreen Toggle Button (Browser mode OR active DOM fullscreen — hidden in installed PWA/Store App!)
+      if (showFs) {
+        const isFs = G.isDomFullscreen ? G.isDomFullscreen() : (G.isFullscreenActive && G.isFullscreenActive());
         ctx.save();
         ctx.translate(640, 668);
         ctx.fillStyle = isFs ? '#10b981' : '#fde047';
@@ -404,7 +405,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = isFs ? '#ffffff' : '#78350f';
         ctx.font = '900 22px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-        ctx.fillText(isFs ? '✅ 전체화면으로 즐기는 중!' : '⛶ 화면 최대화 (꽉 찬 화면!)', 0, 8);
+        ctx.fillText(isFs ? '↙️ 전체화면 끄기 (원래 화면)' : '⛶ 화면 최대화 (꽉 찬 화면!)', 0, 8);
         ctx.restore();
       }
 
