@@ -108,7 +108,7 @@ window.DalsuGame = window.DalsuGame || {};
           <div class="ui-title">💾 달수의 저장소 (슬롯 1 · 2 · 3)</div>
           <div style="display:flex;gap:6px;align-items:center;">
             <button class="ui-tab active" id="save-quick-now" type="button">💾 현재 슬롯 즉시 저장</button>
-            <button class="ui-close-btn" id="save-modal-close" type="button">○ 닫기</button>
+            <button class="ui-close-btn" id="save-modal-close" type="button">닫기</button>
           </div>
         </div>
         <div class="save-body">
@@ -119,16 +119,16 @@ window.DalsuGame = window.DalsuGame || {};
           <div class="save-actions-panel">
             <div class="save-actions-group">
               <button class="ui-tab active" id="save-act-play" type="button">
-                ${selData ? `▶ 슬롯 ${selectedSlot + 1} (${escapeHtml(selData.slotName)}) 플레이 (✕)` : `✨ 슬롯 ${selectedSlot + 1} 새 모험 시작 (✕)`}
+                ${selData ? `▶ 슬롯 ${selectedSlot + 1} (${escapeHtml(selData.slotName)}) 플레이` : `✨ 슬롯 ${selectedSlot + 1} 새 모험 시작`}
               </button>
-              <button class="ui-tab" id="save-act-write" type="button">💾 슬롯 ${selectedSlot + 1}에 지금 상태 저장 (□)</button>
+              <button class="ui-tab" id="save-act-write" type="button">💾 슬롯 ${selectedSlot + 1}에 지금 상태 저장</button>
               <button class="ui-tab" id="save-act-rename" type="button">✏️ 이름 바꾸기</button>
               ${selData ? '<button class="ui-tab" id="save-act-copy" type="button">📋 다른 슬롯에 복사</button>' : ''}
               ${selData ? `<button class="ui-close-btn" id="save-act-delete" type="button" ${confirmDeleteSlot === selectedSlot ? 'style="background:#dc2626;color:#fff;border-color:#7f1d1d;"' : ''}>${confirmDeleteSlot === selectedSlot ? '⚠️ 정말 삭제? (한 번 더 누르기!)' : '🗑️ 슬롯 비우기'}</button>` : ''}
             </div>
 
             <div class="save-transfer-bar">
-              <span class="save-transfer-label">📦 백업 & 기기 이동 (GitHub 배포 호환):</span>
+              <span class="save-transfer-label">📦 백업 & 기기 이동:</span>
               <button class="mini-act-btn" id="save-export-file" type="button" ${selData ? '' : 'disabled'}>📥 파일 저장 (.json)</button>
               <button class="mini-act-btn" id="save-import-file" type="button">📤 파일 불러오기</button>
               <button class="mini-act-btn" id="save-export-code" type="button" ${selData ? '' : 'disabled'}>🔑 백업 코드 복사</button>
@@ -225,7 +225,7 @@ window.DalsuGame = window.DalsuGame || {};
       delBtn.onclick = () => {
         const cur = G.Data.getAllSlots()[selectedSlot];
         if (!cur) return;
-        // Two-tap in-app confirmation (100% reliable in KakaoTalk webview, iOS PWA, Chrome & PC!)
+        // Two-tap in-app confirmation (100% reliable across mobile webviews, PWA & desktop!)
         if (confirmDeleteSlot !== selectedSlot) {
           confirmDeleteSlot = selectedSlot;
           G.Audio.sfx.uiMove();
@@ -304,7 +304,7 @@ window.DalsuGame = window.DalsuGame || {};
           if (navigator.clipboard && navigator.clipboard.writeText) {
             await navigator.clipboard.writeText(code);
             G.Audio.sfx.buy();
-            G.UI.toast('🔑 백업 코드를 복사했어요! 카톡이나 메모에 붙여넣어 보관하세요!');
+            G.UI.toast('🔑 백업 코드를 복사했어요! 메모장이나 메시지에 붙여넣어 보관하세요!');
             return;
           }
         } catch (e) {

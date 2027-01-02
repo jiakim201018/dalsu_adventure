@@ -187,7 +187,9 @@ window.DalsuGame = window.DalsuGame || {};
       const partyBtn = document.getElementById('home-btn-party');
       const photoBtn = document.getElementById('home-btn-photo');
       if (rankBtn) {
-        rankBtn.textContent = `🏆 ${rep.rank.emoji} Lv.${rep.rank.lv} · ${rep.score}점`;
+        const rankTxt = `🏆 ${rep.rank.emoji} Lv.${rep.rank.lv} · ${rep.score}점`;
+        if (G.Icons && G.Icons.setHtmlWithIcons) G.Icons.setHtmlWithIcons(rankBtn, rankTxt);
+        else rankBtn.textContent = rankTxt;
         rankBtn.onclick = () => { G.Audio.sfx.uiOk(); this.openRankModal(); };
       }
       if (decorBtn) decorBtn.onclick = () => { G.Audio.sfx.uiOk(); this.openDecorator(); };
@@ -460,7 +462,7 @@ window.DalsuGame = window.DalsuGame || {};
         <div class="ui-card" style="max-width:560px;">
           <div class="ui-header">
             <div class="ui-title">🏗️ 새 방 확장 공사: ${rm.emoji} ${rm.name}</div>
-            <button class="ui-close-btn" id="exp-close" type="button">○ 닫기</button>
+            <button class="ui-close-btn" id="exp-close" type="button">닫기</button>
           </div>
           <div style="padding:14px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;">
             <canvas id="exp-room-preview" width="320" height="180" style="width:100%;max-width:340px;border-radius:14px;border:3px solid #334155;"></canvas>
@@ -527,7 +529,7 @@ window.DalsuGame = window.DalsuGame || {};
         <div class="ui-card" style="max-width:780px;">
           <div class="ui-header">
             <div class="ui-title">🏆 ${G.state.slotName || '달수'}의 집 등급표 (${rep.score}점 · 방 ${rep.unlockedRoomsCount}/4개)</div>
-            <button class="ui-close-btn" id="rank-close" type="button">○ 닫기</button>
+            <button class="ui-close-btn" id="rank-close" type="button">닫기</button>
           </div>
           <div style="padding:14px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;">
             <div style="background:#fffbeb;border:2.5px solid #f59e0b;border-radius:16px;padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
@@ -659,7 +661,7 @@ window.DalsuGame = window.DalsuGame || {};
           G.Audio.sfx.coin();
           const wishes = [
             '⛲ 10원 소원 퐁당! 오늘 모험 대박 행운이 올 거예요! ✨',
-            '⛲ 반짝 소원 빌기 완료! 달수와 지아 모두 행복하자! 💖',
+            '⛲ 반짝 소원 빌기 완료! 우리 모두 행복하자! 💖',
             '⛲ 무지개 물보라가 반짝!! 기분 최고야!! 🌈'
           ];
           this.reactTimer = 3.0; this.reactExpr = 'cheer';
@@ -752,7 +754,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.sfx.uiOk();
     },
 
-    // ---- In-House Owned Interior Decorator Panel (△ button, decorates CURRENT room!) ----
+    // ---- In-House Owned Interior Decorator Panel (decorates CURRENT room!) ----
     openDecorator() {
       this.decorOpen = true;
       this.decorSelIdx = 0;
@@ -761,10 +763,10 @@ window.DalsuGame = window.DalsuGame || {};
       if (G.Input && G.Input.set360Mode) G.Input.set360Mode(false);
       this.renderDecorator();
       G.UI.setHints([
-        { badge: 'L1/R1', cls: 'ds-dpad', label: '카테고리 (Q/E)' },
-        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '선택' },
-        { badge: '✕', cls: 'ds-x', label: '현재 방에 적용!' },
-        { badge: '○', cls: 'ds-o', label: '꾸미기 닫기 (Esc)' }
+        { badge: 'LB/RB', cls: 'hint-pad', label: '카테고리 (Q/E)' },
+        { badge: '▲▼◀▶', cls: 'hint-pad', label: '선택' },
+        { badge: '★', cls: 'hint-confirm', label: '현재 방에 적용!' },
+        { badge: '↩', cls: 'hint-cancel', label: '꾸미기 닫기 (Esc)' }
       ]);
     },
 
@@ -821,7 +823,7 @@ window.DalsuGame = window.DalsuGame || {};
                 <button class="ui-tab ${i === this.decorTabIdx ? 'active' : ''}" data-dtab="${i}" type="button">${tb.label}</button>
               `).join('')}
             </div>
-            <button class="ui-close-btn" id="decor-close" type="button">○ 닫기</button>
+            <button class="ui-close-btn" id="decor-close" type="button">닫기</button>
           </div>
           <div class="decor-drawer-body">
             <div class="shelf-grid decor-drawer-grid">
@@ -985,7 +987,7 @@ window.DalsuGame = window.DalsuGame || {};
         return;
       }
 
-      // TRUE 2D FREE MOVEMENT (Keyboard WASD/Arrows + DualShock Stick + 360° Touch Joystick!)
+      // TRUE 2D FREE MOVEMENT (Keyboard WASD/Arrows + Gamepad Stick + 360° Touch Joystick!)
       let mx = 0;
       let my = 0;
       if (G.Input.moveVec && (Math.abs(G.Input.moveVec.x) > 0.1 || Math.abs(G.Input.moveVec.y) > 0.1)) {
@@ -1215,7 +1217,7 @@ window.DalsuGame = window.DalsuGame || {};
       if (!this.decorOpen && !this.rankModalOpen && !this.expandModalRoom) {
         const near = this.getNearbyHotspot();
         if (near) {
-          G.Art.drawSpeechBubble(ctx, Math.max(170, Math.min(W - 170, near.x)), Math.max(130, near.y - 118) + Math.sin(t * 6) * 4, `[✕] ${near.label}`, {
+          G.Art.drawSpeechBubble(ctx, Math.max(170, Math.min(W - 170, near.x)), Math.max(130, near.y - 118) + Math.sin(t * 6) * 4, `[★] ${near.label}`, {
             bg: '#fef08a', border: '#b45309', color: '#78350f', fontSize: 15
           });
         }
@@ -1254,7 +1256,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       // (Home Action Pills now live cleanly in #home-hud-bar DOM strictly below top HUD -> ZERO Energy Bar overlap!)
 
-      // Polaroid House Photo Stamp & Camera Flash
+      // Instant House Photo Frame Stamp & Camera Flash
       if (this.photoCardTimer > 0) {
         ctx.save(); ctx.globalAlpha = Math.min(1, this.photoCardTimer * 1.4);
         ctx.fillStyle = 'rgba(255, 253, 247, 0.96)'; ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 4;
@@ -1310,11 +1312,11 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.playBgm('shop');
       this.renderOverlay();
       G.UI.setHints([
-        { badge: 'L1/R1', cls: 'ds-dpad', label: '코너 이동 (Q/E)' },
-        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '테마 · 물건 선택' },
-        { badge: '✕', cls: 'ds-x', label: '사기 / 바로 꾸미기 (Enter)' },
-        { badge: '□', cls: 'ds-sq', label: '다른 테마 보기 / 일괄 구입 (X)' },
-        { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
+        { badge: 'LB/RB', cls: 'hint-pad', label: '코너 이동 (Q/E)' },
+        { badge: '▲▼◀▶', cls: 'hint-pad', label: '테마 · 물건 선택' },
+        { badge: '★', cls: 'hint-confirm', label: '사기 / 바로 꾸미기 (Enter)' },
+        { badge: '✦', cls: 'hint-action', label: '다른 테마 보기 / 일괄 구입 (X)' },
+        { badge: '↩', cls: 'hint-cancel', label: '마을로 나가기 (Esc)' }
       ]);
     },
 
@@ -1489,7 +1491,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.sfx.uiOk();
       G.Input.vibrate(120, 0.3, 0.45);
       G.UI.setHints([
-        { badge: '✕', cls: 'ds-x', label: '인테리어 레전드 키오스크 바로 열기 (Enter/터치)' }
+        { badge: '★', cls: 'hint-confirm', label: '인테리어 레전드 키오스크 바로 열기 (Enter/터치)' }
       ]);
     },
 
@@ -1497,10 +1499,10 @@ window.DalsuGame = window.DalsuGame || {};
       this.kioskAnim = null;
       this.renderOverlay();
       G.UI.setHints([
-        { badge: 'L1/R1', cls: 'ds-dpad', label: '코너 이동 (Q/E)' },
-        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '테마 · 물건 선택' },
-        { badge: '✕', cls: 'ds-x', label: '사기 / 바로 꾸미기 (Enter)' },
-        { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
+        { badge: 'LB/RB', cls: 'hint-pad', label: '코너 이동 (Q/E)' },
+        { badge: '▲▼◀▶', cls: 'hint-pad', label: '테마 · 물건 선택' },
+        { badge: '★', cls: 'hint-confirm', label: '사기 / 바로 꾸미기 (Enter)' },
+        { badge: '↩', cls: 'hint-cancel', label: '마을로 나가기 (Esc)' }
       ]);
     },
 
@@ -1797,7 +1799,7 @@ window.DalsuGame = window.DalsuGame || {};
                 <button class="ui-tab ${tb.id === 'legend' ? `legend-tab${hasLegend ? ' legend-vip-front' : ''}` : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
               `).join('')}
             </div>
-            <button class="ui-close-btn" id="int-close" type="button">○ 나가기</button>
+            <button class="ui-close-btn" id="int-close" type="button">나가기</button>
           </div>
           <div class="ui-body shop-body consult-studio-body">
             <!-- LEFT PANE: Big Lively Designer Mimi + Short Bubble + Live Full Room Preview + Bulk Buy CTA -->
@@ -1959,7 +1961,7 @@ window.DalsuGame = window.DalsuGame || {};
                   <button class="ui-tab ${tb.id === 'legend' ? 'legend-tab' : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
                 `).join('')}
               </div>
-              <button class="ui-close-btn" id="int-close" type="button">○ 나가기</button>
+              <button class="ui-close-btn" id="int-close" type="button">나가기</button>
             </div>
             <div class="legend-locked-box">
               <div class="legend-locked-icon">👑🏡🔒</div>
@@ -1996,17 +1998,17 @@ window.DalsuGame = window.DalsuGame || {};
       const unlockedRooms = (G.state.house && Array.isArray(G.state.house.unlockedRooms)) ? G.state.house.unlockedRooms : ['living'];
 
       let ctaCls = 'shop-cta-btn cta-buy';
-      let ctaTxt = '✕ 구매하기';
+      let ctaTxt = '🛒 구매하기';
       if (selItem && selSt) {
         if (tab.id === 'rooms') {
           if (selSt.equipped) { ctaCls = 'shop-cta-btn cta-equipped'; ctaTxt = `★ [${selItem.name}] 꾸미는 중!`; }
-          else if (selSt.owned) { ctaCls = 'shop-cta-btn cta-owned'; ctaTxt = `🏡 [${selItem.name}] 꾸미기로 선택 (✕)`; }
-          else if (G.state.money >= selItem.price) { ctaCls = 'shop-cta-btn cta-buy'; ctaTxt = `🏗️ ${selItem.price}원으로 새 방 열기! (✕)`; }
+          else if (selSt.owned) { ctaCls = 'shop-cta-btn cta-owned'; ctaTxt = `🏡 [${selItem.name}] 꾸미기로 선택`; }
+          else if (G.state.money >= selItem.price) { ctaCls = 'shop-cta-btn cta-buy'; ctaTxt = `🏗️ ${selItem.price}원으로 새 방 열기!`; }
           else { ctaCls = 'shop-cta-btn cta-locked'; ctaTxt = `🔒 ${selItem.price - G.state.money}원 더 필요해요`; }
         } else {
           if (selSt.equipped) { ctaCls = 'shop-cta-btn cta-equipped'; ctaTxt = '★ 현재 방에 배치됨'; }
-          else if (selSt.owned) { ctaCls = 'shop-cta-btn cta-owned'; ctaTxt = '🏡 이 방에 바로 배치! (✕)'; }
-          else if (G.state.money >= selItem.price) { ctaCls = 'shop-cta-btn cta-buy'; ctaTxt = `🛒 ${selItem.price}원에 사고 배치! (✕)`; }
+          else if (selSt.owned) { ctaCls = 'shop-cta-btn cta-owned'; ctaTxt = '🏡 이 방에 바로 배치!'; }
+          else if (G.state.money >= selItem.price) { ctaCls = 'shop-cta-btn cta-buy'; ctaTxt = `🛒 ${selItem.price}원에 사고 배치!`; }
           else { ctaCls = 'shop-cta-btn cta-locked'; ctaTxt = `🔒 ${selItem.price - G.state.money}원 더 필요해요`; }
         }
       }
@@ -2031,7 +2033,7 @@ window.DalsuGame = window.DalsuGame || {};
                 <button class="ui-tab ${tb.id === 'legend' ? `legend-tab${hasLegend ? ' legend-vip-front' : ''}` : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
               `).join('')}
             </div>
-            <button class="ui-close-btn" id="int-close" type="button">○ 나가기</button>
+            <button class="ui-close-btn" id="int-close" type="button">나가기</button>
           </div>
           <div class="ui-body shop-body">
             <div class="preview-pane shop-preview interior-left-pane">

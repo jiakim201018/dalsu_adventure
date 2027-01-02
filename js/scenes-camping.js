@@ -178,9 +178,9 @@ window.DalsuGame = window.DalsuGame || {};
       G.UI.hideOverlay();
       G.Audio.playBgm('camping');
       G.UI.setHints([
-        { badge: '◀▶', cls: 'ds-dpad', label: '선택 이동' },
-        { badge: '✕', cls: 'ds-x', label: '결정 (Enter/터치)' },
-        { badge: '○', cls: 'ds-o', label: '바로 출발하기 (Esc)' }
+        { badge: '◀▶', cls: 'hint-pad', label: '선택 이동' },
+        { badge: '★', cls: 'hint-confirm', label: '결정 (Enter/터치)' },
+        { badge: '↩', cls: 'hint-cancel', label: '바로 출발하기 (Esc)' }
       ]);
     },
 
@@ -215,8 +215,8 @@ window.DalsuGame = window.DalsuGame || {};
       G.Input.vibrate(140, 0.3, 0.4);
       this.spawnSparkles(640, 480, 16);
       G.UI.setHints([
-        { badge: '✕', cls: 'ds-x', label: '불 지피기 / 다음 장면 (터치)' },
-        { badge: '○', cls: 'ds-o', label: '아침으로 바로 넘어가기' }
+        { badge: '★', cls: 'hint-confirm', label: '불 지피기 / 다음 장면 (터치)' },
+        { badge: '↩', cls: 'hint-cancel', label: '아침으로 바로 넘어가기' }
       ]);
     },
 
@@ -856,8 +856,8 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.fillText(label, bx + 176, 355 - (active ? 4 : 0));
           ctx.restore();
         };
-        drawChoiceBtn(268, '🏕️ 네! 캠핑하고 갈래요! (✕)', this.selChoice === 0, '#fb7185', '#be185d');
-        drawChoiceBtn(660, '🏃 아니요, 바로 출발! (○)', this.selChoice === 1, '#3b82f6', '#1d4ed8');
+        drawChoiceBtn(268, '🏕️ 네! 캠핑하고 갈래요!', this.selChoice === 0, '#fb7185', '#be185d');
+        drawChoiceBtn(660, '🏃 아니요, 바로 출발!', this.selChoice === 1, '#3b82f6', '#1d4ed8');
       } else if (this.phase === 'cook') {
         // Act 1: Dalsu happily cooking beside the crackling campfire!
         const hop = Math.abs(Math.sin(t * 7)) * -8;
@@ -915,7 +915,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.strokeStyle = '#10b981'; ctx.lineWidth = 4.5;
         G.Art.drawRoundedRect(ctx, 370, 622, 540, 58, 29); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#047857'; ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('❤️ 에너지 풀 회복!  ·  🪙 +10원!  →  모험 출발! (✕)', 640, 658);
+        ctx.fillText('❤️ 에너지 풀 회복!  ·  🪙 +10원!  →  모험 출발! (★)', 640, 658);
         ctx.restore();
       }
 

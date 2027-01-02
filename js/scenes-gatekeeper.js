@@ -110,9 +110,9 @@ window.DalsuGame = window.DalsuGame || {};
       const bgmMap = { cave: 'cave', mountain: 'mountain', ice: 'ski', ocean: 'ocean' };
       G.Audio.playBgm(bgmMap[this.gk.theme] || 'village');
       G.UI.setHints([
-        { badge: '◀▶', cls: 'ds-dpad', label: '정답 고르기' },
-        { badge: '✕', cls: 'ds-x', label: '정답 외치기! (Enter/터치)' },
-        { badge: '○', cls: 'ds-o', label: '보물찾기 맵으로 (Esc)' }
+        { badge: '◀▶', cls: 'hint-pad', label: '정답 고르기' },
+        { badge: '★', cls: 'hint-confirm', label: '정답 외치기! (Enter/터치)' },
+        { badge: '↩', cls: 'hint-cancel', label: '보물찾기 맵으로 (Esc)' }
       ]);
     },
 
@@ -168,8 +168,8 @@ window.DalsuGame = window.DalsuGame || {};
         const nextRunNum = Math.min(3, (adv.rainbowCards || 0) + 1);
         G.UI.setHints([
           {
-            badge: '✕',
-            cls: 'ds-x',
+            badge: '★',
+            cls: 'hint-confirm',
             label: this.isFinalLoopClear
               ? `💎 보물섬 ${nextRunNum}회차 엔딩 보러가기! (Enter/터치)`
               : '🎁 커다란 뽑기 보상 받기! (Enter/터치)'
@@ -501,8 +501,8 @@ window.DalsuGame = window.DalsuGame || {};
           !ready
             ? (this.gk.isWeepingClam ? '🫧 진주 받는 중... 두근두근!' : '✨ 선물 받는 중...')
             : this.isFinalLoopClear
-              ? '💎 전설의 보물섬 엔딩 보러가기! (✕ / 터치)'
-              : '🎁 커다란 뽑기 보상 받으러 가기! (✕ / 터치)',
+              ? '💎 전설의 보물섬 엔딩 보러가기! (★ / 터치)'
+              : '🎁 커다란 뽑기 보상 받으러 가기! (★ / 터치)',
           640, 643
         );
       }

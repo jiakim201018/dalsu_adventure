@@ -103,6 +103,12 @@ window.DalsuGame = window.DalsuGame || {};
     cv.classList.toggle('low-pulse', pct <= 35);
   }
 
+  function setElIcons(el, text) {
+    if (!el) return;
+    if (G.Icons && G.Icons.setHtmlWithIcons) G.Icons.setHtmlWithIcons(el, text);
+    else el.textContent = text;
+  }
+
   function syncHudVisibility(sceneName) {
     const leftHud = document.getElementById('hud-top-left');
     const rightHud = document.getElementById('hud-top-right');
@@ -121,7 +127,7 @@ window.DalsuGame = window.DalsuGame || {};
       const showMap = sceneName === 'village' || sceneName === 'home';
       mapBtn.classList.toggle('hidden', !showMap);
       if (showMap) {
-        mapBtn.textContent = sceneName === 'home' ? '🗺️ 집 지도' : '🗺️ 마을 지도';
+        setElIcons(mapBtn, sceneName === 'home' ? '🗺️ 집 지도' : '🗺️ 마을 지도');
       }
     }
     syncFullscreenUI();
@@ -167,10 +173,10 @@ window.DalsuGame = window.DalsuGame || {};
     // Keep adventure item pills visible ONLY during adventure scenes so peaceful scenes stay super clean!
     if (weaponEl) {
       if (inAdv && s.weapon === 'star_gun' && s.starAmmo > 0) {
-        weaponEl.textContent = `🔫 물총 ${s.starAmmo}`;
+        setElIcons(weaponEl, `🔫 물총 ${s.starAmmo}`);
         weaponEl.classList.remove('hidden');
       } else if (inAdv && s.weapon === 'bow' && s.arrows > 0) {
-        weaponEl.textContent = `🏹 화살 ${s.arrows}`;
+        setElIcons(weaponEl, `🏹 화살 ${s.arrows}`);
         weaponEl.classList.remove('hidden');
       } else {
         weaponEl.classList.add('hidden');
@@ -178,7 +184,7 @@ window.DalsuGame = window.DalsuGame || {};
     }
     if (medkitEl) {
       if (inAdv && s.medkits > 0) {
-        medkitEl.textContent = `🧰 ${s.medkits}`;
+        setElIcons(medkitEl, `🧰 ${s.medkits}`);
         medkitEl.classList.remove('hidden');
       } else {
         medkitEl.classList.add('hidden');
@@ -189,12 +195,24 @@ window.DalsuGame = window.DalsuGame || {};
   function toast(msg, durationMs = 2800) {
     const box = document.getElementById('toast-box');
     if (!box) return;
-    box.textContent = msg;
+    setElIcons(box, msg);
     box.classList.remove('hidden');
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       box.classList.add('hidden');
     }, durationMs);
+  }
+
+  function formatHintBadge(it) {
+    const raw = String((it && it.badge) || '').trim();
+    const uiG = G.Icons && G.Icons.uiGlyph ? G.Icons.uiGlyph : null;
+    if (uiG) {
+      if (raw === '★' || raw === 'confirm') return uiG('confirm', 'hint-glyph');
+      if (raw === '↩' || raw === 'cancel') return uiG('cancel', 'hint-glyph');
+      if (raw === '✦' || raw === 'action') return uiG('action', 'hint-glyph');
+      if (raw === '♥' || raw === 'special') return uiG('special', 'hint-glyph');
+    }
+    return G.Icons ? G.Icons.replaceHtml(raw) : raw;
   }
 
   function setHints(items) {
@@ -208,8 +226,8 @@ window.DalsuGame = window.DalsuGame || {};
     el.classList.remove('hidden');
     el.innerHTML = items.map((it) => `
       <span class="hint-item">
-        <span class="ds-badge ${it.cls}">${it.badge}</span>
-        <span>${it.label}</span>
+        <span class="hint-badge ${it.cls || 'hint-pad'}">${formatHintBadge(it)}</span>
+        <span>${G.Icons ? G.Icons.replaceHtml(it.label) : it.label}</span>
       </span>
     `).join('');
   }
@@ -217,7 +235,7 @@ window.DalsuGame = window.DalsuGame || {};
   function showOverlay(html) {
     const el = document.getElementById('ui-overlay');
     if (!el) return;
-    el.innerHTML = html;
+    el.innerHTML = G.Icons ? G.Icons.replaceHtml(html) : html;
     el.classList.remove('hidden');
   }
 
@@ -243,7 +261,7 @@ window.DalsuGame = window.DalsuGame || {};
   function flashAutoSave(manual) {
     const el = document.getElementById('autosave-badge');
     if (!el) return;
-    el.textContent = manual ? '💾 저장 완료!' : '💾 자동 저장됨';
+    setElIcons(el, manual ? '💾 저장 완료!' : '💾 자동 저장됨');
     el.classList.remove('hidden');
     if (autosaveTimer) clearTimeout(autosaveTimer);
     autosaveTimer = setTimeout(() => {
@@ -503,18 +521,18 @@ window.DalsuGame = window.DalsuGame || {};
     const html = isIOS ? `
       <div class="ui-card" style="max-width:560px;">
         <div class="ui-header">
-          <div class="ui-title">🍎 아이폰 화면 최대화 방법!</div>
+          <div class="ui-title">📱 모바일 화면 최대화 방법!</div>
           <button class="ui-close-btn" id="ios-fs-close-x" type="button">닫기</button>
         </div>
         <div style="padding:16px 20px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;">
           <div style="background:#f0f9ff;border:2.5px solid #38bdf8;border-radius:16px;padding:12px 14px;font-size:14.5px;font-weight:800;color:#0c4a6e;line-height:1.5;">
-            아이폰 사파리는 버튼 하나로 바로 커지지 않지만, 딱 한 번만 <b>홈 화면에 추가</b>해두면 주소창 없이 <b>화면 가득 꽉 차게</b> 즐길 수 있어요! ✨
+            현재 모바일 브라우저에서는 딱 한 번만 <b>홈 화면에 추가</b>해두면 주소창 없이 <b>화면 가득 꽉 차게</b> 즐길 수 있어요! ✨
           </div>
           <div style="display:flex;flex-direction:column;gap:9px;">
             <div style="display:flex;align-items:center;gap:12px;background:#fffbeb;border:2.5px solid #f59e0b;border-radius:15px;padding:10px 13px;">
               <div style="font-size:28px;flex-shrink:0;">⬆️</div>
               <div style="font-size:14px;font-weight:800;color:#1e293b;line-height:1.4;">
-                <b style="color:#b45309;">1단계.</b> 사파리 맨 아래(또는 위)의 <b>공유 버튼 [⬆️]</b>을 눌러주세요!
+                <b style="color:#b45309;">1단계.</b> 브라우저 맨 아래(또는 위)의 <b>공유 버튼 [⬆️]</b>을 눌러주세요!
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:12px;background:#fdf2f8;border:2.5px solid #f472b6;border-radius:15px;padding:10px 13px;">
@@ -531,7 +549,7 @@ window.DalsuGame = window.DalsuGame || {};
             </div>
           </div>
           <div style="font-size:12.5px;font-weight:800;color:#64748b;line-height:1.4;">
-            💡 카카오톡이나 다른 앱에서 열었다면, 오른쪽 아래 <b>[Safari로 열기]</b>로 먼저 연 다음 따라해 주세요!
+            💡 메신저나 다른 앱에서 열었다면, 오른쪽 아래 메뉴에서 <b>[기본 브라우저로 열기]</b>로 먼저 연 다음 따라해 주세요!
           </div>
           <button id="ios-fs-ok" class="shop-cta-btn cta-owned" style="font-size:16px;padding:11px;" type="button">
             👍 알겠어요! 닫기
@@ -541,24 +559,24 @@ window.DalsuGame = window.DalsuGame || {};
     ` : `
       <div class="ui-card" style="max-width:560px;">
         <div class="ui-header">
-          <div class="ui-title">📱 안드로이드 화면 최대화 · 앱 설치!</div>
+          <div class="ui-title">📱 모바일 화면 최대화 · 앱 설치!</div>
           <button class="ui-close-btn" id="ios-fs-close-x" type="button">닫기</button>
         </div>
         <div style="padding:16px 20px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;">
           <div style="background:#f0f9ff;border:2.5px solid #38bdf8;border-radius:16px;padding:12px 14px;font-size:14.5px;font-weight:800;color:#0c4a6e;line-height:1.5;">
-            지금 열린 앱 내 브라우저에서는 전체화면이 제한되어 있어요. <b>크롬(Chrome)이나 삼성 인터넷</b>에서 <b>홈 화면에 추가</b>하면 앱처럼 꽉 찬 화면으로 즐길 수 있어요! ✨
+            지금 열린 앱 내 브라우저에서는 전체화면이 제한되어 있어요. <b>기본 모바일 웹 브라우저</b>에서 <b>홈 화면에 추가</b>하면 앱처럼 꽉 찬 화면으로 즐길 수 있어요! ✨
           </div>
           <div style="display:flex;flex-direction:column;gap:9px;">
             <div style="display:flex;align-items:center;gap:12px;background:#fffbeb;border:2.5px solid #f59e0b;border-radius:15px;padding:10px 13px;">
               <div style="font-size:28px;flex-shrink:0;">🌐</div>
               <div style="font-size:14px;font-weight:800;color:#1e293b;line-height:1.4;">
-                <b style="color:#b45309;">1단계.</b> 오른쪽 위/아래 메뉴에서 <b>[다른 브라우저로 열기 (Chrome)]</b>를 눌러주세요!
+                <b style="color:#b45309;">1단계.</b> 오른쪽 위/아래 메뉴에서 <b>[기본 브라우저로 열기]</b>를 눌러주세요!
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:12px;background:#fdf2f8;border:2.5px solid #f472b6;border-radius:15px;padding:10px 13px;">
-              <div style="font-size:28px;flex-shrink:0;">⋮</div>
+              <div style="font-size:28px;flex-shrink:0;">➕</div>
               <div style="font-size:14px;font-weight:800;color:#1e293b;line-height:1.4;">
-                <b style="color:#be185d;">2단계.</b> 크롬 메뉴 <b>[⋮]</b> → <b>[홈 화면에 추가]</b> 또는 <b>[앱 설치]</b>를 눌러주세요!
+                <b style="color:#be185d;">2단계.</b> 브라우저 메뉴 <b>[⋮]</b> → <b>[홈 화면에 추가]</b> 또는 <b>[앱 설치]</b>를 눌러주세요!
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:12px;background:#f0fdf4;border:2.5px solid #22c55e;border-radius:15px;padding:10px 13px;">
@@ -1192,20 +1210,20 @@ window.DalsuGame = window.DalsuGame || {};
     const html = `
       <div class="ui-card" style="max-width:720px;">
         <div class="ui-header">
-          <div class="ui-title">🎮 듀얼쇼크4 (8BitDo) 테스트 & 설정</div>
+          <div class="ui-title">🎮 게임패드 테스트 & 설정</div>
           <button class="ui-close-btn" id="pad-modal-close" type="button">닫기</button>
         </div>
         <div style="padding:16px 20px;overflow-y:auto;">
           <div id="pad-info-line" style="font-weight:800;font-size:15px;margin-bottom:8px;">
-            연결된 컨트롤러 확인 중... (듀얼쇼크4 버튼을 아무거나 한 번 눌러보세요!)
+            연결된 컨트롤러 확인 중... (게임패드 버튼을 아무거나 한 번 눌러보세요!)
           </div>
           <div style="font-size:13px;color:#475569;line-height:1.5;margin-bottom:10px;">
-            • 8BitDo USB 어댑터는 Windows 기본 <b>XInput 모드</b>에서 가장 잘 맞아요.<br/>
-            • 만약 ✕/□ 버튼 위치가 다르게 눌린다면 아래 <b>모드 전환</b> 버튼을 눌러보세요!
+            • 대부분의 USB·블루투스 게임패드는 기본 <b>표준 모드 (XInput)</b>에서 바로 동작해요.<br/>
+            • 만약 확인/공격 버튼 위치가 다르게 눌린다면 아래 <b>모드 전환</b> 버튼을 눌러보세요!
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-            <button id="btn-rumble-test" class="ui-tab active" type="button">📳 듀얼쇼크4 진동 테스트</button>
-            <button id="btn-dinput-toggle" class="ui-tab" type="button">🔄 현재 모드: ${isDinput ? 'D-Input (원본 DS4)' : 'XInput (8BitDo 기본)'}</button>
+            <button id="btn-rumble-test" class="ui-tab active" type="button">📳 게임패드 진동 테스트</button>
+            <button id="btn-dinput-toggle" class="ui-tab" type="button">🔄 현재 모드: ${isDinput ? '호환 모드 (D-Input)' : '표준 모드 (XInput)'}</button>
             ${inAdventure || currentSceneName === 'worldmap' || currentSceneName === 'gatekeeper' || currentSceneName === 'camping' ? '<button id="btn-go-village" class="ui-tab" type="button">🏡 마을로 돌아가기</button>' : ''}
             ${localDevMode ? '<button id="btn-dev-money" class="ui-tab" style="background:#fef3c7;border-color:#d97706;color:#92400e;" type="button">🧪 테스트 +5,000원</button><button id="btn-dev-hurt" class="ui-tab" style="background:#ffe4e6;border-color:#e11d48;color:#9f1239;" type="button">🩹 테스트 다치기(-4)</button><button id="btn-dev-cook" class="ui-tab" style="background:#fce7f3;border-color:#db2777;color:#9d174d;" type="button">🍓 요리 재료·레시피 채우기</button><button id="btn-dev-unlock" class="ui-tab" style="background:#dcfce7;border-color:#16a34a;color:#166534;" type="button">🗺️ 모든 스테이지·엔딩 해금</button><button id="btn-dev-craft" class="ui-tab" style="background:#f3e8ff;border-color:#9333ea;color:#6b21a8;" type="button">💎 보물재료·공방레시피 채우기</button><button id="btn-dev-clam" class="ui-tab" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" type="button">🐚 울보조개 수문장 바로가기</button><button id="btn-dev-camp" class="ui-tab" style="background:#fef9c3;border-color:#ca8a04;color:#854d0e;" type="button">🏕️ 캠핑 이벤트 바로보기</button>' : ''}
             ${localDevMode && inAdventure ? '<button id="btn-dev-super" class="ui-tab" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" type="button">⚡ 슈퍼 박사 변신 테스트</button>' : ''}
@@ -1216,12 +1234,12 @@ window.DalsuGame = window.DalsuGame || {};
             <div class="pad-cell" data-act="down">▼ 아래</div>
             <div class="pad-cell" data-act="left">◀ 왼쪽</div>
             <div class="pad-cell" data-act="right">▶ 오른쪽</div>
-            <div class="pad-cell" data-act="confirm">✕ 확인/점프</div>
-            <div class="pad-cell" data-act="cancel">○ 취소/날개</div>
-            <div class="pad-cell" data-act="action">□ 무기/포즈</div>
-            <div class="pad-cell" data-act="special">△ 옷장/구급상자</div>
-            <div class="pad-cell" data-act="prevTab">L1 이전탭</div>
-            <div class="pad-cell" data-act="nextTab">R1 다음탭</div>
+            <div class="pad-cell" data-act="confirm">★ 확인/점프</div>
+            <div class="pad-cell" data-act="cancel">↩ 뒤로/슬라이드</div>
+            <div class="pad-cell" data-act="action">✨ 무기/포즈</div>
+            <div class="pad-cell" data-act="special">♥ 회복/우리집</div>
+            <div class="pad-cell" data-act="prevTab">LB 이전탭</div>
+            <div class="pad-cell" data-act="nextTab">RB 다음탭</div>
           </div>
           <div id="pad-raw-debug" style="margin-top:10px;font-size:12px;color:#64748b;"></div>
         </div>
@@ -1233,7 +1251,7 @@ window.DalsuGame = window.DalsuGame || {};
     document.getElementById('btn-rumble-test').onclick = () => {
       G.Input.vibrate(320, 0.6, 0.8);
       G.Audio.sfx.uiOk();
-      toast('📳 듀얼쇼크4 진동 신호를 보냈어요!');
+      toast('📳 게임패드 진동 신호를 보냈어요!');
     };
     document.getElementById('btn-dinput-toggle').onclick = () => {
       G.Input.setDinputMode(!G.Input.isDinputMode());
@@ -1352,9 +1370,9 @@ window.DalsuGame = window.DalsuGame || {};
       const info = document.getElementById('pad-info-line');
       const raw = G.Input.getRawPad();
       if (info) {
-        info.textContent = G.Input.isGamepadConnected()
+        setElIcons(info, G.Input.isGamepadConnected()
           ? `✅ 연결됨: ${G.Input.getGamepadName()}`
-          : '🔌 컨트롤러 대기 중... 듀얼쇼크4의 아무 버튼이나 눌러보세요!';
+          : '🔌 컨트롤러 대기 중... 게임패드의 아무 버튼이나 눌러보세요!');
       }
       document.querySelectorAll('#pad-live-grid .pad-cell').forEach((cell) => {
         const act = cell.dataset.act;
@@ -1429,7 +1447,7 @@ window.DalsuGame = window.DalsuGame || {};
     });
 
     const syncSoundIcon = () => {
-      if (soundBtn) soundBtn.textContent = G.Audio.isEnabled() ? '🔊' : '🔇';
+      if (soundBtn) setElIcons(soundBtn, G.Audio.isEnabled() ? '🔊' : '🔇');
     };
     G.Audio.setEnabled(G.state.soundOn !== false);
     syncSoundIcon();
@@ -1475,7 +1493,7 @@ window.DalsuGame = window.DalsuGame || {};
     if (chip && txt) {
       chip.classList.toggle('connected', connected);
       chip.classList.toggle('disconnected', !connected);
-      txt.textContent = connected ? '🎮 듀얼쇼크4 연결됨' : '키보드 / 터치';
+      setElIcons(txt, connected ? '🎮 게임패드 연결됨' : '키보드 / 터치');
     }
     if (connected) {
       toast(`🎮 게임패드가 연결되었어요! (${name.slice(0, 22)})`);
@@ -1535,6 +1553,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   function boot() {
+    if (G.Icons && G.Icons.installCanvasHook) G.Icons.installCanvasHook();
     G.state = G.Data.peekState();
     G.Data.setOnSaveListener((slotIdx, saved, manual) => {
       flashAutoSave(manual);
@@ -1542,6 +1561,9 @@ window.DalsuGame = window.DalsuGame || {};
     canvas = document.getElementById('game-canvas');
     ctx = canvas.getContext('2d');
 
+    if (G.Icons && G.Icons.upgradeDomElement) {
+      G.Icons.upgradeDomElement(document.getElementById('stage-wrap'));
+    }
     G.Input.init(updateGamepadStatusChip);
     setupTopButtons();
     updateHUD();
@@ -1590,7 +1612,7 @@ window.DalsuGame = window.DalsuGame || {};
         .catch(() => {});
     }
 
-    // Check if running on local home dev server (enables dev test helpers; hidden on GitHub Pages)
+    // Check if running on local home dev server (enables dev test helpers; hidden on public static hosting)
     G.Data.checkLanSyncAvailable().then((avail) => {
       localDevMode = !!avail;
       if (!avail) return;

@@ -3,7 +3,7 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '3.7';
+  const APP_VERSION = '4.0';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
   const DEFAULT_SLOT_NAMES = ['달수 1', '달수 2', '달수 3'];
@@ -12,7 +12,7 @@ window.DalsuGame = window.DalsuGame || {};
   let migratedPreV1Notice = false;
 
   const OUTFITS = [
-    { id: 'none', name: '기본 달수 (옷 없음)', emoji: '👼', price: 0, desc: '지아가 그린 처음 그대로의 귀여운 달수!' },
+    { id: 'none', name: '기본 달수 (옷 없음)', emoji: '👼', price: 0, desc: '처음 모습 그대로의 귀여운 날개 달수!' },
     { id: 'berry_overalls', name: '딸기 멜빵바지', emoji: '🍓', price: 60, desc: '빨간 딸기 주머니가 달린 발랄한 멜빵바지!' },
     { id: 'rainbow_hoodie', name: '무지개 구름 후드', emoji: '🌈', price: 90, desc: '포근한 파스텔 무지개 후드티!' },
     { id: 'bunny_hoodie', name: '핑크 토끼 후드티', emoji: '🐰', price: 110, desc: '쫑긋 귀여운 토끼 귀와 방울이 달린 폭신 후드티!' },
@@ -159,7 +159,7 @@ window.DalsuGame = window.DalsuGame || {};
       name: '별빛 물총 (14발)',
       emoji: '🔫',
       price: 55,
-      desc: '동굴·썰매에서 □ 버튼으로 반짝 별탄을 14번 쏠 수 있는 소비형 무기! (재구매로 충전)'
+      desc: '동굴·썰매에서 공격 버튼으로 반짝 별탄을 14번 쏠 수 있는 소비형 무기! (재구매로 충전)'
     },
     {
       id: 'bow',
@@ -176,7 +176,7 @@ window.DalsuGame = window.DalsuGame || {};
       name: '휴대용 구급상자',
       emoji: '🧰',
       price: 50,
-      desc: '동굴·썰매 탐험 중 △ 버튼으로 언제든 에너지 +8 즉시 회복!'
+      desc: '동굴·썰매 탐험 중 회복 버튼으로 언제든 에너지 +8 즉시 회복!'
     }
   ];
 
@@ -2026,7 +2026,7 @@ window.DalsuGame = window.DalsuGame || {};
     return fresh;
   }
 
-  // ---- Compact Backup Code & JSON Import/Export (100% GitHub Pages friendly!) ----
+  // ---- Compact Backup Code & JSON Import/Export (100% static web friendly!) ----
   function simpleChecksum(str) {
     let hash = 2166136261;
     for (let i = 0; i < str.length; i++) {
@@ -2106,7 +2106,7 @@ window.DalsuGame = window.DalsuGame || {};
     }
   }
 
-  // ---- Optional Local Home Wi-Fi Server Sync (gracefully hidden on GitHub Pages) ----
+  // ---- Optional Local Home Wi-Fi Server Sync (gracefully hidden on public static hosting) ----
   async function checkLanSyncAvailable() {
     if (lanSyncAvailable !== null) return lanSyncAvailable;
     if (location.protocol !== 'http:' && location.protocol !== 'https:') {

@@ -40,9 +40,9 @@ window.DalsuGame = window.DalsuGame || {};
       G.UI.hideOverlay();
       G.Audio.playBgm('village');
       G.UI.setHints([
-        { badge: '◀▶', cls: 'ds-dpad', label: '스테이지 선택 (한 칸씩 이동)' },
-        { badge: '✕', cls: 'ds-x', label: '모험 출발! (Enter/터치)' },
-        { badge: '○', cls: 'ds-o', label: '마을로 돌아가기 (Esc)' }
+        { badge: '◀▶', cls: 'hint-pad', label: '스테이지 선택 (한 칸씩 이동)' },
+        { badge: '★', cls: 'hint-confirm', label: '모험 출발! (Enter/터치)' },
+        { badge: '↩', cls: 'hint-cancel', label: '마을로 돌아가기 (Esc)' }
       ]);
     },
 
@@ -424,7 +424,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = selUnlocked ? '#ffffff' : '#64748b';
       ctx.font = '900 21px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(selNode.index === 8 ? '💎 엔딩 보기 (✕)' : '▶ 출발하기! (✕)', 917, 654);
+      ctx.fillText(selNode.index === 8 ? '💎 엔딩 보기' : '▶ 출발하기!', 917, 654);
 
       // Back to Village Button
       ctx.fillStyle = '#ffffff';
@@ -432,7 +432,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#1e293b';
       ctx.font = '900 19px "Malgun Gothic", sans-serif';
-      ctx.fillText('🏡 마을로 (○)', 1138, 654);
+      ctx.fillText('🏡 마을로', 1138, 654);
       ctx.restore();
     }
   };
@@ -490,7 +490,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.UI.hideOverlay();
       G.Audio.playBgm('ending');
       G.UI.setHints([
-        { badge: '✕', cls: 'ds-x', label: '보물 상자 열기 / 다음 (Enter/터치)' }
+        { badge: '★', cls: 'hint-confirm', label: '보물 상자 열기 / 다음 (Enter/터치)' }
       ]);
     },
 
@@ -529,7 +529,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.Input.vibrate(260, 0.4, 0.5);
         this.spawnCelebration(70);
         G.UI.setHints([
-          { badge: '✕', cls: 'ds-x', label: '✨ 어? 상자 안에 뭔가 더?! (Enter/터치)' }
+          { badge: '★', cls: 'hint-confirm', label: '✨ 어? 상자 안에 뭔가 더?! (Enter/터치)' }
         ]);
       } else if (this.act === 3 && this.actTimer > 1.1) {
         // Trigger Full-Screen "앗!!" Rainbow Card Discovery Cutscene!
@@ -542,8 +542,8 @@ window.DalsuGame = window.DalsuGame || {};
         this.spawnCelebration(75, 360);
         G.UI.setHints([
           {
-            badge: '✕',
-            cls: 'ds-x',
+            badge: '★',
+            cls: 'hint-confirm',
             label: this.rainbowCount >= 3
               ? '👑 무지개 카드 3장 합체!! (Enter/터치)'
               : '🏡 마을로 돌아가 다음 회차 출발! (Enter/터치)'
@@ -560,7 +560,7 @@ window.DalsuGame = window.DalsuGame || {};
           G.Input.vibrate(420, 0.8, 1.0);
           this.spawnCelebration(110, 260);
           G.UI.setHints([
-            { badge: '✕', cls: 'ds-x', label: '👑 마을로 가서 레전드 키오스크 써보기! (Enter/터치)' }
+            { badge: '★', cls: 'hint-confirm', label: '👑 마을로 가서 레전드 키오스크 써보기! (Enter/터치)' }
           ]);
         } else {
           G.Audio.sfx.uiOk();
@@ -797,8 +797,8 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.textAlign = 'center';
       ctx.fillText(
         this.rainbowCount >= 3
-          ? '👑 전설의 카드 소환하기!! (✕ / 터치)'
-          : `🏡 마을로 가서 ${this.rainbowCount + 1}회차 준비! (✕ / 터치)`,
+          ? '👑 전설의 카드 소환하기!! (★ / 터치)'
+          : `🏡 마을로 가서 ${this.rainbowCount + 1}회차 준비! (★ / 터치)`,
         W / 2, 655
       );
       ctx.restore();
@@ -890,7 +890,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = '#1e1b4b';
       ctx.font = '900 22px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('👑 마을로 가서 레전드 키오스크 열기! (✕ / 터치)', W / 2, 656);
+      ctx.fillText('👑 마을로 가서 레전드 키오스크 열기! (★ / 터치)', W / 2, 656);
       ctx.restore();
     },
 
@@ -962,7 +962,7 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
           G.Art.drawRoundedRect(ctx, 465, 622, 350, 58, 29); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#ffffff'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('💎 보물 상자 열기! (✕ / 터치)', 640, 658);
+          ctx.fillText('💎 보물 상자 열기! (★ / 터치)', 640, 658);
           ctx.restore();
         } else if (this.act === 1) {
           G.Art.drawDalsu(ctx, 415, 590 - Math.abs(Math.sin(t * 10)) * 18, { time: t, scale: 1.55, facing: 1, expression: 'cheer' });
@@ -1042,7 +1042,7 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
           G.Art.drawRoundedRect(ctx, 515, 622, 250, 54, 27); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#ffffff'; ctx.font = '900 20px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('▶ 다음으로 (✕ / 터치)', 640, 656);
+          ctx.fillText('▶ 다음으로 (★ / 터치)', 640, 656);
           ctx.restore();
         } else if (this.act === 3) {
           // ---- ACT 3: MOM & DAD HUG (1회차 감동 / 2회차 코믹 / 3회차 대완결!) ----
@@ -1130,7 +1130,7 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.fillStyle = '#ec4899'; ctx.strokeStyle = '#831843'; ctx.lineWidth = 4;
           G.Art.drawRoundedRect(ctx, 415, 624, 450, 58, 29); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#ffffff'; ctx.font = '900 22px "Malgun Gothic", sans-serif';
-          ctx.fillText('✨ 어? 상자 바닥에 뭔가 반짝여!! (✕ / 터치)', 640, 660);
+          ctx.fillText('✨ 어? 상자 바닥에 뭔가 반짝여!! (★ / 터치)', 640, 660);
           ctx.restore();
         }
       }

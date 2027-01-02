@@ -29,9 +29,9 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.playBgm('shop');
       this.renderRecipeBar();
       G.UI.setHints([
-        { badge: '◀▶', cls: 'ds-dpad', label: '레시피 선택' },
-        { badge: '✕', cls: 'ds-x', label: '요리 시작! (Enter/터치)' },
-        { badge: '○', cls: 'ds-o', label: '달수의 집으로 (Esc)' }
+        { badge: '◀▶', cls: 'hint-pad', label: '레시피 선택' },
+        { badge: '★', cls: 'hint-confirm', label: '요리 시작! (Enter/터치)' },
+        { badge: '↩', cls: 'hint-cancel', label: '달수의 집으로 (Esc)' }
       ]);
     },
 
@@ -103,7 +103,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.sfx.sizzle();
       G.Input.vibrate(150, 0.3, 0.4);
       G.UI.setHints([
-        { badge: '✕', cls: 'ds-x', label: '반짝 맛 더하기! (Space/터치)' }
+        { badge: '★', cls: 'hint-confirm', label: '반짝 맛 더하기! (Space/터치)' }
       ]);
     },
 
@@ -133,7 +133,7 @@ window.DalsuGame = window.DalsuGame || {};
         <div class="ui-card compact-bottom hospital-dock" style="max-width:1000px;">
           <div class="ui-header">
             <div class="ui-title">🍳 달수의 요리 레시피 북</div>
-            <button class="ui-close-btn" id="cook-close" type="button">○ 달수 집으로</button>
+            <button class="ui-close-btn" id="cook-close" type="button">달수 집으로</button>
           </div>
           <div class="hospital-bar">
             ${recipes.map((r, i) => {
@@ -287,7 +287,7 @@ window.DalsuGame = window.DalsuGame || {};
           this.phase = 'eating';
           this.phaseTimer = 0;
           this.bitesDone = 0;
-          G.UI.setHints([{ badge: '🍰', cls: 'ds-x', label: '달수가 맛있게 먹는 중!' }]);
+          G.UI.setHints([{ badge: '🍰', cls: 'hint-confirm', label: '달수가 맛있게 먹는 중!' }]);
         }
       } else if (this.phase === 'eating') {
         // 3 snappy adorable munching bites -> joy & heal!
@@ -305,9 +305,9 @@ window.DalsuGame = window.DalsuGame || {};
           this.phase = 'done';
           this.phaseTimer = 0;
           G.UI.setHints([
-            { badge: '□', cls: 'ds-sq', label: '🎉 친구들 초대 요리파티! (X)' },
-            { badge: '✕', cls: 'ds-x', label: '또 요리하기 (Enter)' },
-            { badge: '○', cls: 'ds-o', label: '달수의 집으로 (Esc)' }
+            { badge: '✦', cls: 'hint-action', label: '🎉 친구들 초대 요리파티! (X)' },
+            { badge: '★', cls: 'hint-confirm', label: '또 요리하기 (Enter)' },
+            { badge: '↩', cls: 'hint-cancel', label: '달수의 집으로 (Esc)' }
           ]);
         }
       } else if (this.phase === 'done') {
@@ -485,7 +485,7 @@ window.DalsuGame = window.DalsuGame || {};
           }
           const stirText = this.stirBoost > 0
             ? `보글보글~ 더 맛있어져라!! (✨x${this.stirBoost})`
-            : '보글보글~ 지글지글~ [✕] 눌러서 맛 더하기! 🍳';
+            : '보글보글~ 지글지글~ [★] 눌러서 맛 더하기! 🍳';
           G.Art.drawSpeechBubble(ctx, 640, 165, stirText, {
             bg: '#fef08a', border: '#d97706', color: '#78350f', fontSize: 19
           });
@@ -547,21 +547,21 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#ffffff';
           ctx.font = '900 18.5px "Malgun Gothic", sans-serif';
-          ctx.fillText('🎉 친구 초대 파티! (□)', 332, 612);
+          ctx.fillText('🎉 친구 초대 파티!', 332, 612);
 
           // Cook Again button
           ctx.fillStyle = '#fb7185';
           G.Art.drawRoundedRect(ctx, 495, 576, 280, 58, 29);
           ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#ffffff';
-          ctx.fillText('🍳 또 요리하기 (✕)', 635, 612);
+          ctx.fillText('🍳 또 요리하기', 635, 612);
 
           // Back to House button
           ctx.fillStyle = '#ffffff';
           G.Art.drawRoundedRect(ctx, 795, 576, 280, 58, 29);
           ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#1e293b';
-          ctx.fillText('🏡 달수 집으로 (○)', 935, 612);
+          ctx.fillText('🏡 달수 집으로', 935, 612);
           ctx.restore();
         }
       }

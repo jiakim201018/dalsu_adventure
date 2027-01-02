@@ -163,10 +163,10 @@ window.DalsuGame = window.DalsuGame || {};
       G.UI.hideOverlay();
       G.Audio.playBgm('ski');
       G.UI.setHints([
-        { badge: '✕', cls: 'ds-x', label: '썰매 점프 / 2단 회전 (Space)' },
-        { badge: '▼/○', cls: 'ds-o', label: '썰매 쏙 숙이기 (얼음 동굴 통과!)' },
-        { badge: '□', cls: 'ds-sq', label: '무기 발사 (X)' },
-        { badge: '△', cls: 'ds-tri', label: '구급상자 (C)' }
+        { badge: '★', cls: 'hint-confirm', label: '썰매 점프 / 2단 회전 (Space)' },
+        { badge: '▼/↩', cls: 'hint-cancel', label: '썰매 쏙 숙이기 (얼음 동굴 통과!)' },
+        { badge: '✦', cls: 'hint-action', label: '무기 발사 (X)' },
+        { badge: '♥', cls: 'hint-special', label: '구급상자 (C)' }
       ]);
       G.UI.toast(`🛷 ${this.stage.name} 출발! 반짝 별사탕 길을 따라 신나게 썰매 타요!`);
     },
@@ -567,7 +567,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      // ---- CONTROLS: Responsive Double Jump (✕ / Space / ▲) + Slide (▼ / ○ / Shift)! ----
+      // ---- CONTROLS: Responsive Double Jump (Confirm / Space / Up) + Slide (Down / Cancel / Shift)! ----
       // Includes 160ms Jump Buffer + 140ms Coyote Time + zero conflict when holding Slide & pressing Jump simultaneously!
       const onGround = this.playerY >= RUNNER_GROUND_Y - 1 && !this.isOverGap(this.distance);
       if (onGround) {
@@ -1513,9 +1513,9 @@ window.DalsuGame = window.DalsuGame || {};
       if (G.Input && G.Input.set360Mode) G.Input.set360Mode(true);
       G.Audio.playBgm('ocean');
       G.UI.setHints([
-        { badge: '360°', cls: 'ds-dpad', label: '스틱/화살표/화면 드래그 자유 항해! (무기 자동 발사)' },
-        { badge: '□', cls: 'ds-sq', label: '추가 무기 발사 (X)' },
-        { badge: '△', cls: 'ds-tri', label: '구급상자 (C)' }
+        { badge: '360°', cls: 'hint-pad', label: '스틱/화살표/화면 드래그 자유 항해! (무기 자동 발사)' },
+        { badge: '✦', cls: 'hint-action', label: '추가 무기 발사 (X)' },
+        { badge: '♥', cls: 'hint-special', label: '구급상자 (C)' }
       ]);
       G.UI.toast(`⛵ ${this.stage.name} 시작! 화면 어디든 드래그하거나 스틱으로 360° 자유롭게 항해해요!! ✨`);
     },
@@ -3005,7 +3005,7 @@ window.DalsuGame = window.DalsuGame || {};
           G.Art.drawRoundedRect(ctx, bx + 38, by + 252 - (sel ? 10 : 0), bw - 76, 44, 22);
           ctx.fill();
           ctx.fillStyle = sel ? '#ffffff' : '#334155'; ctx.font = '900 17px "Malgun Gothic", sans-serif';
-          ctx.fillText(sel ? '✨ 선택! (✕ / 터치)' : '터치로 선택', bx + bw / 2, by + 280 - (sel ? 10 : 0));
+          ctx.fillText(sel ? '✨ 선택! (★ / 터치)' : '터치로 선택', bx + bw / 2, by + 280 - (sel ? 10 : 0));
         });
         ctx.restore();
       }

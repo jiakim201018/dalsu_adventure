@@ -1431,7 +1431,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fillStyle = 'rgba(255,255,255,0.78)';
     ctx.font = '800 16px "Malgun Gothic", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(verified ? '✨ 비밀 레전드 상품 진열대가 열립니다!! ✨' : '💳 레전드 카드 투입 중… (터치/✕ 바로 열기)', W / 2, H - 30);
+    ctx.fillText(verified ? '✨ 비밀 레전드 상품 진열대가 열립니다!! ✨' : '💳 레전드 카드 투입 중… (터치 / ★ 바로 열기)', W / 2, H - 30);
     ctx.restore();
   }
 

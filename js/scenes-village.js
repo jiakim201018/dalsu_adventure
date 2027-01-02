@@ -310,7 +310,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       ctx.font = '900 21px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
       ctx.fillStyle = '#1e293b';
-      ctx.fillText('✨ 지아가 만든 보물찾기 대모험 ✨', 640, 178);
+      ctx.fillText('✨ 4개의 세계를 누비는 보물찾기 대모험 ✨', 640, 178);
 
       // Big, chunky 3-button Difficulty Selector (y = 202..268)
       const curDiff = (G.state && G.state.difficulty) || 'normal';
@@ -489,11 +489,11 @@ window.DalsuGame = window.DalsuGame || {};
       G.UI.hideOverlay();
       G.Audio.playBgm('village');
       G.UI.setHints([
-        { badge: '◀▶', cls: 'ds-dpad', label: '마을 산책' },
-        { badge: '✕', cls: 'ds-x', label: '들어가기 / 주민 대화' },
-        { badge: '□', cls: 'ds-sq', label: '귀여운 포즈 (X)' },
-        { badge: '△', cls: 'ds-tri', label: '달수의 집 바로가기 (C)' },
-        { badge: '○', cls: 'ds-o', label: '팔짝 점프 (Shift)' }
+        { badge: '◀▶', cls: 'hint-pad', label: '마을 산책' },
+        { badge: '★', cls: 'hint-confirm', label: '들어가기 / 주민 대화' },
+        { badge: '✦', cls: 'hint-action', label: '귀여운 포즈 (X)' },
+        { badge: '♥', cls: 'hint-special', label: '달수의 집 바로가기 (C)' },
+        { badge: '↩', cls: 'hint-cancel', label: '팔짝 점프 (Shift)' }
       ]);
 
       if (G.Data.getInjuryLevel(G.state) > 0 && opts.fromCave) {
@@ -524,11 +524,11 @@ window.DalsuGame = window.DalsuGame || {};
       this.chatNeighbor = null;
       G.UI.hideOverlay();
       G.UI.setHints([
-        { badge: '◀▶', cls: 'ds-dpad', label: '마을 산책' },
-        { badge: '✕', cls: 'ds-x', label: '들어가기 / 주민 대화' },
-        { badge: '□', cls: 'ds-sq', label: '귀여운 포즈 (X)' },
-        { badge: '△', cls: 'ds-tri', label: '달수의 집 바로가기 (C)' },
-        { badge: '○', cls: 'ds-o', label: '팔짝 점프 (Shift)' }
+        { badge: '◀▶', cls: 'hint-pad', label: '마을 산책' },
+        { badge: '★', cls: 'hint-confirm', label: '들어가기 / 주민 대화' },
+        { badge: '✦', cls: 'hint-action', label: '귀여운 포즈 (X)' },
+        { badge: '♥', cls: 'hint-special', label: '달수의 집 바로가기 (C)' },
+        { badge: '↩', cls: 'hint-cancel', label: '팔짝 점프 (Shift)' }
       ]);
     },
     runNeighborAction(idx) {
@@ -583,7 +583,7 @@ window.DalsuGame = window.DalsuGame || {};
         <div class="ui-card neighbor-chat-right">
           <div class="ui-header">
             <div class="ui-title">${nb.emoji} ${nb.name} <span class="shop-count-pill">${heartsStr}</span></div>
-            <button class="ui-close-btn" id="nb-close" type="button">○ 닫기</button>
+            <button class="ui-close-btn" id="nb-close" type="button">닫기</button>
           </div>
           <div class="neighbor-chat-body">
             <div style="font-size:12px;font-weight:800;color:#64748b;">✨ ${nb.role}</div>
@@ -633,7 +633,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.Audio.sfx.uiMove();
       } else {
         this.poseType = 'cheer';
-        this.poseBubble = '안녕 지아야! 우리 집이랑 가게 구경하자! ✨';
+        this.poseBubble = '안녕! 우리 집이랑 가게 구경하자! ✨';
         G.Audio.sfx.jump();
       }
     },
@@ -1325,13 +1325,13 @@ window.DalsuGame = window.DalsuGame || {};
       if (!this.chatNeighbor) {
         if (nearNb && (!near || Math.abs(this.x - nearNb.x) <= Math.abs(this.x - near.x))) {
           const floatY = Math.sin(t * 6) * 5;
-          G.Art.drawSpeechBubble(ctx, nearNb.x, nearNb.y - 115 + floatY, `[✕] ${nearNb.nb.emoji} ${nearNb.nb.name}랑 얘기하기!`, {
+          G.Art.drawSpeechBubble(ctx, nearNb.x, nearNb.y - 115 + floatY, `[★] ${nearNb.nb.emoji} ${nearNb.nb.name}랑 얘기하기!`, {
             bg: '#fce7f3', border: '#ec4899', color: '#9d174d', fontSize: 16
           });
         } else if (near) {
           const floatY = Math.sin(t * 6) * 5;
           const promptY = near.id === 'cave' ? 364 : 422;
-          G.Art.drawSpeechBubble(ctx, near.x, promptY + floatY, `[✕] ${near.label} 들어가기!`, {
+          G.Art.drawSpeechBubble(ctx, near.x, promptY + floatY, `[★] ${near.label} 들어가기!`, {
             bg: '#fef08a',
             border: '#b45309',
             color: '#78350f',
@@ -1406,10 +1406,10 @@ window.DalsuGame = window.DalsuGame || {};
       }
       this.renderBar();
       G.UI.setHints([
-        { badge: 'L1/R1', cls: 'ds-dpad', label: '코너 이동 (Q/E)' },
-        { badge: '◀▶', cls: 'ds-dpad', label: '치료 선택' },
-        { badge: '✕', cls: 'ds-x', label: '치료 받기 (Enter/터치)' },
-        { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
+        { badge: 'LB/RB', cls: 'hint-pad', label: '코너 이동 (Q/E)' },
+        { badge: '◀▶', cls: 'hint-pad', label: '치료 선택' },
+        { badge: '★', cls: 'hint-confirm', label: '치료 받기 (Enter/터치)' },
+        { badge: '↩', cls: 'hint-cancel', label: '마을로 나가기 (Esc)' }
       ]);
     },
     getStageShiftY() {
@@ -1497,7 +1497,7 @@ window.DalsuGame = window.DalsuGame || {};
                 <button class="ui-tab ${i === this.tabIdx ? 'active' : ''}" data-htab="${i}" type="button">${tb.label}</button>
               `).join('')}
             </div>
-            <button class="ui-close-btn" id="hosp-close" type="button">○ 나가기</button>
+            <button class="ui-close-btn" id="hosp-close" type="button">나가기</button>
           </div>
           <div class="hosp-top-body">
             <div class="hosp-shelf-row">
@@ -2282,10 +2282,10 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.playBgm('shop');
       this.renderOverlay();
       G.UI.setHints([
-        { badge: 'L1/R1', cls: 'ds-dpad', label: '코너 이동 (Q/E)' },
-        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '상하좌우 선택' },
-        { badge: '✕', cls: 'ds-x', label: '사기 / 바로 착용 (Enter/터치)' },
-        { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
+        { badge: 'LB/RB', cls: 'hint-pad', label: '코너 이동 (Q/E)' },
+        { badge: '▲▼◀▶', cls: 'hint-pad', label: '상하좌우 선택' },
+        { badge: '★', cls: 'hint-confirm', label: '사기 / 바로 착용 (Enter/터치)' },
+        { badge: '↩', cls: 'hint-cancel', label: '마을로 나가기 (Esc)' }
       ]);
     },
     getTabs() {
@@ -2312,17 +2312,17 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.sfx.uiOk();
       G.Input.vibrate(120, 0.3, 0.45);
       G.UI.setHints([
-        { badge: '✕', cls: 'ds-x', label: '레전드 키오스크 바로 열기 (Enter/터치)' }
+        { badge: '★', cls: 'hint-confirm', label: '레전드 키오스크 바로 열기 (Enter/터치)' }
       ]);
     },
     finishLegendKioskAnim() {
       this.kioskAnim = null;
       this.renderOverlay();
       G.UI.setHints([
-        { badge: 'L1/R1', cls: 'ds-dpad', label: '코너 이동 (Q/E)' },
-        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '상하좌우 선택' },
-        { badge: '✕', cls: 'ds-x', label: '사기 / 바로 착용 (Enter/터치)' },
-        { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
+        { badge: 'LB/RB', cls: 'hint-pad', label: '코너 이동 (Q/E)' },
+        { badge: '▲▼◀▶', cls: 'hint-pad', label: '상하좌우 선택' },
+        { badge: '★', cls: 'hint-confirm', label: '사기 / 바로 착용 (Enter/터치)' },
+        { badge: '↩', cls: 'hint-cancel', label: '마을로 나가기 (Esc)' }
       ]);
     },
     getItemsForTab() {
@@ -2717,8 +2717,8 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.sfx.uiOk();
       G.Input.vibrate(240, 0.35, 0.5);
       G.UI.setHints([
-        { badge: '✕', cls: 'ds-x', label: '바로 열기 / 상점으로 돌아가기' },
-        { badge: '□', cls: 'ds-sq', label: '한 번 더 뽑기! (140원)' }
+        { badge: '★', cls: 'hint-confirm', label: '바로 열기 / 상점으로 돌아가기' },
+        { badge: '✦', cls: 'hint-action', label: '한 번 더 뽑기! (140원)' }
       ]);
     },
     popGoldReveal() {
@@ -2751,10 +2751,10 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.sfx.uiOk();
       this.renderOverlay();
       G.UI.setHints([
-        { badge: 'L1/R1', cls: 'ds-dpad', label: '코너 이동 (Q/E)' },
-        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '상하좌우 선택' },
-        { badge: '✕', cls: 'ds-x', label: '사기 / 바로 착용 (Enter/터치)' },
-        { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
+        { badge: 'LB/RB', cls: 'hint-pad', label: '코너 이동 (Q/E)' },
+        { badge: '▲▼◀▶', cls: 'hint-pad', label: '상하좌우 선택' },
+        { badge: '★', cls: 'hint-confirm', label: '사기 / 바로 착용 (Enter/터치)' },
+        { badge: '↩', cls: 'hint-cancel', label: '마을로 나가기 (Esc)' }
       ]);
     },
     pullGoldAgain() {
@@ -2926,7 +2926,7 @@ window.DalsuGame = window.DalsuGame || {};
                   <button class="ui-tab ${tb.id === 'legend' ? 'legend-tab' : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
                 `).join('')}
               </div>
-              <button class="ui-close-btn" id="shop-close" type="button">○ 나가기</button>
+              <button class="ui-close-btn" id="shop-close" type="button">나가기</button>
             </div>
             <div class="legend-locked-box">
               <div class="legend-locked-icon">👑🔒</div>
@@ -2963,7 +2963,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       // Action button state in left Fitting Room
       let actionBtnCls = 'shop-cta-btn cta-buy';
-      let actionBtnTxt = '✕ 구매하기';
+      let actionBtnTxt = '🛒 구매하기';
       if (selItem && selSt) {
         if (tabId === 'craft') {
           const gem = G.Data.WORLD_GEMS.find((g) => g.id === selItem.gemId);
@@ -2972,10 +2972,10 @@ window.DalsuGame = window.DalsuGame || {};
             actionBtnTxt = '★ 현재 착용 중이에요';
           } else if (selSt.owned) {
             actionBtnCls = 'shop-cta-btn cta-owned';
-            actionBtnTxt = '✨ 바로 갈아입기 (✕)';
+            actionBtnTxt = '✨ 바로 갈아입기';
           } else if (selSt.canCraft) {
             actionBtnCls = 'shop-cta-btn cta-buy';
-            actionBtnTxt = `🔨 ${gem ? gem.emoji : '✨'} 무료로 만들기! (재료 유지 · ✕)`;
+            actionBtnTxt = `🔨 ${gem ? gem.emoji : '✨'} 무료로 만들기! (재료 유지)`;
           } else if (!selSt.hasRecipe) {
             actionBtnCls = 'shop-cta-btn cta-locked';
             actionBtnTxt = '❓ 뽑기에서 레시피를 뽑아보세요!';
@@ -2987,10 +2987,10 @@ window.DalsuGame = window.DalsuGame || {};
           if (G.state.money >= selItem.price) {
             actionBtnCls = 'shop-cta-btn cta-buy';
             actionBtnTxt = tabId === 'gold_gacha'
-              ? `🎰 140원으로 황금 캡슐 뽑기! (✕)`
+              ? `🎰 140원으로 황금 캡슐 뽑기!`
               : selItem.ammoPerBuy
-                ? `🛒 ${selItem.price}원에 +${selItem.ammoPerBuy}발 사기! (✕)`
-                : `🛒 ${selItem.price}원에 사기! (✕)`;
+                ? `🛒 ${selItem.price}원에 +${selItem.ammoPerBuy}발 사기!`
+                : `🛒 ${selItem.price}원에 사기!`;
           } else {
             actionBtnCls = 'shop-cta-btn cta-locked';
             actionBtnTxt = `🔒 ${selItem.price - G.state.money}원 더 필요해요`;
@@ -3003,8 +3003,8 @@ window.DalsuGame = window.DalsuGame || {};
           actionBtnTxt = tabId === 'books'
             ? '⚡ 진화 완료! (박사책으로 변신!)'
             : (tabId === 'legend' && selItem.kind === 'recipe')
-              ? '🍳 집 주방으로 요리하러 가기! (✕)'
-              : '✨ 바로 갈아입기 (✕)';
+              ? '🍳 집 주방으로 요리하러 가기!'
+              : '✨ 바로 갈아입기';
         } else if (tabId === 'books' && selItem.requiredWorld > 0 && !G.Data.isWorldCleared(G.state, selItem.requiredWorld)) {
           actionBtnCls = 'shop-cta-btn cta-locked';
           actionBtnTxt = `🔒 ${selItem.requiredLabel}`;
@@ -3013,7 +3013,7 @@ window.DalsuGame = window.DalsuGame || {};
           actionBtnTxt = `🔒 Lv.${selItem.level - 1} 책부터 읽어요`;
         } else if (G.state.money >= selItem.price) {
           actionBtnCls = 'shop-cta-btn cta-buy';
-          actionBtnTxt = `🛒 ${selItem.price}원에 사기! (✕)`;
+          actionBtnTxt = `🛒 ${selItem.price}원에 사기!`;
         } else {
           actionBtnCls = 'shop-cta-btn cta-locked';
           actionBtnTxt = `🔒 ${selItem.price - G.state.money}원 더 필요해요`;
@@ -3057,7 +3057,7 @@ window.DalsuGame = window.DalsuGame || {};
                 <button class="ui-tab ${tb.id === 'legend' ? `legend-tab${hasLegend ? ' legend-vip-front' : ''}` : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
               `).join('')}
             </div>
-            <button class="ui-close-btn" id="shop-close" type="button">○ 나가기</button>
+            <button class="ui-close-btn" id="shop-close" type="button">나가기</button>
           </div>
           <div class="ui-body shop-body">
             <div class="preview-pane shop-preview">
@@ -3663,11 +3663,11 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.playBgm('shop');
       this.renderOverlay();
       G.UI.setHints([
-        { badge: 'L1/R1', cls: 'ds-dpad', label: '탭 전환 (Q/E)' },
-        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '상하좌우 선택' },
-        { badge: '✕', cls: 'ds-x', label: '갈아입기 (Enter/터치)' },
-        { badge: '□', cls: 'ds-sq', label: '포즈 바꾸기 (X)' },
-        { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
+        { badge: 'LB/RB', cls: 'hint-pad', label: '탭 전환 (Q/E)' },
+        { badge: '▲▼◀▶', cls: 'hint-pad', label: '상하좌우 선택' },
+        { badge: '★', cls: 'hint-confirm', label: '갈아입기 (Enter/터치)' },
+        { badge: '✦', cls: 'hint-action', label: '포즈 바꾸기 (X)' },
+        { badge: '↩', cls: 'hint-cancel', label: '마을로 나가기 (Esc)' }
       ]);
     },
     getOwnedItems() {
@@ -3688,10 +3688,10 @@ window.DalsuGame = window.DalsuGame || {};
         { id: 'weapon_none', name: '무기 내려놓기', emoji: '🙌', desc: '맨손으로 동굴 탐험!' }
       ];
       if (s.starAmmo > 0) {
-        list.push({ id: 'star_gun', name: `별빛 물총 (${s.starAmmo}발)`, emoji: '🔫', desc: `남은 별탄 ${s.starAmmo}발! 동굴·썰매에서 □ 버튼으로 발사!` });
+        list.push({ id: 'star_gun', name: `별빛 물총 (${s.starAmmo}발)`, emoji: '🔫', desc: `남은 별탄 ${s.starAmmo}발! 동굴·썰매에서 공격 버튼으로 발사!` });
       }
       if (s.arrows > 0) {
-        list.push({ id: 'bow', name: `하트 활 (${s.arrows}발)`, emoji: '🏹', desc: `남은 하트 화살 ${s.arrows}발! 동굴·썰매에서 □ 버튼으로 발사!` });
+        list.push({ id: 'bow', name: `하트 활 (${s.arrows}발)`, emoji: '🏹', desc: `남은 하트 화살 ${s.arrows}발! 동굴·썰매에서 공격 버튼으로 발사!` });
       }
       return list;
     },
@@ -3723,7 +3723,10 @@ window.DalsuGame = window.DalsuGame || {};
       else if (p.expr === 'aha') G.Audio.sfx.bookAha();
       else G.Audio.sfx.jump();
       const cap = document.getElementById('wardrobe-caption');
-      if (cap) cap.textContent = p.line;
+      if (cap) {
+        if (G.Icons && G.Icons.setHtmlWithIcons) G.Icons.setHtmlWithIcons(cap, p.line);
+        else cap.textContent = p.line;
+      }
     },
     renderOverlay() {
       const tabId = WARDROBE_TABS[this.tabIdx].id;
@@ -3741,7 +3744,7 @@ window.DalsuGame = window.DalsuGame || {};
                 <button class="ui-tab ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
               `).join('')}
             </div>
-            <button class="ui-close-btn" id="wardrobe-close" type="button">○ 나가기</button>
+            <button class="ui-close-btn" id="wardrobe-close" type="button">나가기</button>
           </div>
           <div class="ui-body shop-body">
             <div class="preview-pane shop-preview">
@@ -3753,7 +3756,7 @@ window.DalsuGame = window.DalsuGame || {};
                   <div id="wardrobe-caption" class="preview-item-desc">${this.poses[this.poseIdx].line}</div>
                 </div>
               </div>
-              <button id="btn-pose" class="shop-cta-btn cta-buy" type="button">📸 포즈 바꾸기 (□)</button>
+              <button id="btn-pose" class="shop-cta-btn cta-buy" type="button">📸 포즈 바꾸기</button>
             </div>
             <div class="shelf-scroll">
               <div class="shelf-section">

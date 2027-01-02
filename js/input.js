@@ -21,7 +21,7 @@ window.DalsuGame = window.DalsuGame || {};
   let activeGamepadIndex = -1;
   let activeGamepadName = '';
   let gamepadConnected = false;
-  let dinputMode = false; // Fallback mode if 8BitDo adapter is set to D-Input instead of XInput
+  let dinputMode = false; // Alternate compatibility mode for D-Input USB/Bluetooth controllers
   let lastRawPad = { buttons: [], axes: [] };
   let onConnectionChange = null;
   let ignoreMouseUntil = 0;
@@ -88,12 +88,12 @@ window.DalsuGame = window.DalsuGame || {};
       if (act) keyState[act] = false;
     });
 
-    // ---- 2. GAMEPAD (DualShock 4 via 8BitDo / Bluetooth) ----
+    // ---- 2. GAMEPAD (Standard XInput / D-Input USB & Bluetooth Controllers) ----
     window.addEventListener('gamepadconnected', (e) => {
       activeGamepadIndex = e.gamepad.index;
-      activeGamepadName = e.gamepad.id || 'DualShock 4';
+      activeGamepadName = e.gamepad.id || 'Game Controller';
       gamepadConnected = true;
-      if (e.gamepad.mapping !== 'standard' && /054c|dualshock|wireless controller/i.test(activeGamepadName)) {
+      if (e.gamepad.mapping !== 'standard' && /054c|wireless controller/i.test(activeGamepadName)) {
         dinputMode = true;
       }
       if (onConnectionChange) onConnectionChange(true, activeGamepadName);
@@ -108,11 +108,11 @@ window.DalsuGame = window.DalsuGame || {};
       }
     });
 
-    // ---- 3. TRUE MULTI-TOUCH RIGHT ACTION CLUSTER (△ □ ○ ✕) ----
+    // ---- 3. TRUE MULTI-TOUCH RIGHT ARCADE CLUSTER (Special / Action / Cancel / Confirm) ----
     // Tracks EVERY finger independently by touch.identifier so Left Pad + Right Jump/Slide
-    // work 100% simultaneously on iPhone Safari, Android, and tablets — with generous hitboxes!
+    // work 100% simultaneously on mobile webviews, phones, and tablets — with generous hitboxes!
     const touchRightZone = document.querySelector('#touch-controls .touch-right');
-    const ds4Cluster = document.querySelector('#touch-controls .ds4-cluster');
+    const padCluster = document.querySelector('#touch-controls .pad-cluster');
     const touchBtns = Array.from(document.querySelectorAll('#touch-controls .tbtn'));
     const btnByAction = {};
     touchBtns.forEach((btn) => { btnByAction[btn.dataset.action] = btn; });
@@ -135,7 +135,7 @@ window.DalsuGame = window.DalsuGame || {};
       });
     }
 
-    // Generous hit-test: checks exact button + generous radius so slightly off-center thumbs NEVER miss Jump (✕)!
+    // Generous hit-test: checks exact button + generous radius so slightly off-center thumbs NEVER miss Jump!
     function resolveRightButtonAt(clientX, clientY) {
       let bestAct = null;
       let bestScore = Infinity;
@@ -147,10 +147,10 @@ window.DalsuGame = window.DalsuGame || {};
         const cy = rect.top + rect.height / 2;
         const dist = Math.hypot(clientX - cx, clientY - cy);
         const isJump = btn.dataset.action === 'confirm';
-        // Generous hit radius (especially forgiving on ✕ Jump and ○ Slide!)
+        // Generous hit radius (especially forgiving on Confirm/Jump and Cancel/Slide!)
         const maxR = (rect.width * 0.5) + (isJump ? 24 : 18);
         if (dist <= maxR) {
-          // Slight priority boost for Jump (✕) in tight boundary overlaps
+          // Slight priority boost for Confirm/Jump in tight boundary overlaps
           const score = isJump ? dist - 6 : dist;
           if (score < bestScore) {
             bestScore = score;
@@ -161,9 +161,9 @@ window.DalsuGame = window.DalsuGame || {};
       return bestAct;
     }
 
-    const rightBindTarget = touchRightZone || ds4Cluster;
+    const rightBindTarget = touchRightZone || padCluster;
     if (rightBindTarget && touchBtns.length > 0) {
-      // Native Touch Events with { passive: false } — rock-solid iOS Safari multi-touch!
+      // Native Touch Events with { passive: false } — rock-solid mobile multi-touch!
       rightBindTarget.addEventListener('touchstart', (ev) => {
         ignoreMouseUntil = Date.now() + 650;
         if (ev.cancelable) ev.preventDefault();
@@ -191,7 +191,7 @@ window.DalsuGame = window.DalsuGame || {};
           const prevAct = activeRightTouches.get(t.identifier);
           const nextAct = resolveRightButtonAt(t.clientX, t.clientY);
           if (nextAct && nextAct !== prevAct) {
-            // Smooth thumb roll (e.g., rolling thumb from ✕ Jump straight to ○ Slide!)
+            // Smooth thumb roll (e.g., rolling thumb from Jump straight to Slide!)
             latchPress(nextAct);
             activeRightTouches.set(t.identifier, nextAct);
           } else if (!nextAct) {
@@ -577,7 +577,7 @@ window.DalsuGame = window.DalsuGame || {};
         if (pads[i] && pads[i].connected) {
           gp = pads[i];
           activeGamepadIndex = i;
-          activeGamepadName = gp.id || 'DualShock 4';
+          activeGamepadName = gp.id || 'Game Controller';
           if (!gamepadConnected) {
             gamepadConnected = true;
             if (onConnectionChange) onConnectionChange(true, activeGamepadName);
@@ -593,7 +593,7 @@ window.DalsuGame = window.DalsuGame || {};
       return;
     }
 
-    // Smooth radial deadzone rescaling for DualShock 4 left stick (silky 360° analog!)
+    // Smooth radial deadzone rescaling for controller left analog stick (silky 360° analog!)
     const b = (idx) => !!(gp.buttons[idx] && (gp.buttons[idx].pressed || gp.buttons[idx].value > 0.25));
     const ax0 = gp.axes[0] || 0;
     const ax1 = gp.axes[1] || 0;
@@ -626,7 +626,7 @@ window.DalsuGame = window.DalsuGame || {};
     padState.up = ax1 < -dead || b(12);
     padState.down = ax1 > dead || b(13);
 
-    // Full 8-way Hat switch fallback in D-Input mode (axis 9 on raw DS4, including diagonals!)
+    // Full 8-way Hat switch fallback in D-Input mode (axis 9 on raw controllers, including diagonals!)
     if (dinputMode && gp.axes.length >= 10) {
       const hat = gp.axes[9];
       if (hat >= -1.05 && hat <= 1.05) {
@@ -642,8 +642,8 @@ window.DalsuGame = window.DalsuGame || {};
     }
 
     if (!dinputMode) {
-      // Standard XInput / 8BitDo XInput / Bluetooth DS4 mapping:
-      // 0 = Cross (✕), 1 = Circle (○), 2 = Square (□), 3 = Triangle (△)
+      // Standard Gamepad / XInput mapping:
+      // 0 = Confirm (Bottom), 1 = Cancel (Right), 2 = Action (Left), 3 = Special (Top)
       padState.confirm = b(0);
       padState.cancel = b(1);
       padState.action = b(2);
@@ -652,8 +652,8 @@ window.DalsuGame = window.DalsuGame || {};
       padState.nextTab = b(5);
       padState.pause = b(9);
     } else {
-      // Raw D-Input DualShock 4 mapping:
-      // 0 = Square (□), 1 = Cross (✕), 2 = Circle (○), 3 = Triangle (△)
+      // Alternate D-Input compatibility mapping:
+      // 0 = Action (Left), 1 = Confirm (Bottom), 2 = Cancel (Right), 3 = Special (Top)
       padState.action = b(0);
       padState.confirm = b(1);
       padState.cancel = b(2);

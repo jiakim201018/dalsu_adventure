@@ -569,11 +569,11 @@ window.DalsuGame = window.DalsuGame || {};
       };
 
       G.UI.setHints([
-        { badge: '◀▶', cls: 'ds-dpad', label: '이동' },
-        { badge: '✕', cls: 'ds-x', label: '점프 / 날개 2단점프 (Space)' },
-        { badge: '□', cls: 'ds-sq', label: '무기 발사 (X)' },
-        { badge: '△', cls: 'ds-tri', label: '구급상자 사용 (C)' },
-        { badge: '○', cls: 'ds-o', label: '날개 점프 (Shift)' }
+        { badge: '◀▶', cls: 'hint-pad', label: '이동' },
+        { badge: '★', cls: 'hint-confirm', label: '점프 / 날개 2단점프 (Space)' },
+        { badge: '✦', cls: 'hint-action', label: '무기 발사 (X)' },
+        { badge: '♥', cls: 'hint-special', label: '구급상자 사용 (C)' },
+        { badge: '↩', cls: 'hint-cancel', label: '날개 점프 (Shift)' }
       ]);
       G.UI.toast(`⛰️ ${this.stage.name} 출발! 보물을 향해 앞으로 나아가요!`);
     },
@@ -1181,7 +1181,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.spawnBurst(p.x, p.y - 10, '#ffffff', 6);
       }
 
-      // Weapon, Weapon Swap (L1/R1) & Medkit
+      // Weapon, Weapon Swap (LB/RB) & Medkit
       if (G.Input.justPressed.action) this.shootWeapon();
       if (G.Input.justPressed.prevTab || G.Input.justPressed.nextTab) this.swapWeapon();
       if (G.Input.justPressed.special) this.useMedkit();
@@ -1873,24 +1873,24 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.playBgm(this.superTimer > 0 ? 'super' : (bgmMap[this.stage.mode] || 'ski'));
       if (this.stage.mode === 'car') {
         G.UI.setHints([
-          { badge: '▲▼', cls: 'ds-dpad', label: '3차선 차선 변경' },
-          { badge: '✕', cls: 'ds-x', label: '자동차 점프 / 점프대 360° 스턴트!' },
-          { badge: '⚡', cls: 'ds-sq', label: '터보패드 무적 돌진! / 무기(□)' },
-          { badge: '△', cls: 'ds-tri', label: '구급상자 (C)' }
+          { badge: '▲▼', cls: 'hint-pad', label: '3차선 차선 변경' },
+          { badge: '★', cls: 'hint-confirm', label: '자동차 점프 / 점프대 360° 스턴트!' },
+          { badge: '✦', cls: 'hint-action', label: '터보패드 무적 돌진! / 무기 발사' },
+          { badge: '♥', cls: 'hint-special', label: '구급상자 (C)' }
         ]);
       } else if (this.stage.mode === 'boat') {
         G.UI.setHints([
-          { badge: '▲▼', cls: 'ds-dpad', label: '파도 항해 조종' },
-          { badge: '✕', cls: 'ds-x', label: '파도 점프 (소용돌이 탈출!)' },
-          { badge: '□', cls: 'ds-sq', label: '무기 / 파도 물대포 발사 (X)' },
-          { badge: '△', cls: 'ds-tri', label: '구급상자 (C)' }
+          { badge: '▲▼', cls: 'hint-pad', label: '파도 항해 조종' },
+          { badge: '★', cls: 'hint-confirm', label: '파도 점프 (소용돌이 탈출!)' },
+          { badge: '✦', cls: 'hint-action', label: '무기 / 파도 물대포 발사 (X)' },
+          { badge: '♥', cls: 'hint-special', label: '구급상자 (C)' }
         ]);
       } else {
         G.UI.setHints([
-          { badge: '▲▼', cls: 'ds-dpad', label: '설원 카빙 조종' },
-          { badge: '✕', cls: 'ds-x', label: '스키 점프 / 점프대 360° 트릭!' },
-          { badge: '□', cls: 'ds-sq', label: '무기 발사 (X)' },
-          { badge: '△', cls: 'ds-tri', label: '구급상자 (C)' }
+          { badge: '▲▼', cls: 'hint-pad', label: '설원 카빙 조종' },
+          { badge: '★', cls: 'hint-confirm', label: '썰매 점프 / 점프대 360° 트릭!' },
+          { badge: '✦', cls: 'hint-action', label: '무기 발사 (X)' },
+          { badge: '♥', cls: 'hint-special', label: '구급상자 (C)' }
         ]);
       }
       if (!this.seatbeltCutin) {

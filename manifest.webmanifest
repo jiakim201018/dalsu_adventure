@@ -1,8 +1,9 @@
 {
   "id": "./index.html",
-  "name": "달수의 모험 — 지아의 게임",
+  "name": "달수의 모험",
   "short_name": "달수의 모험",
-  "description": "지아가 구상한 날개 달린 달수의 4세계 보물찾기, 대형 캡슐 뽑기, 마을 병원 & 집·옷 꾸미기 게임!",
+  "description": "날개 달린 귀여운 달수와 떠나는 4개 세계 보물찾기, 대형 캡슐 뽑기, 마을 병원, 요리 & 집·옷 꾸미기 어드벤처 게임!",
+  "categories": ["games", "family", "kids"],
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
