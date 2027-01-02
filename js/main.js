@@ -5,7 +5,15 @@ window.DalsuGame = window.DalsuGame || {};
   let ctx = null;
   let currentSceneName = 'title';
   let currentScene = null;
-  let lastTs = 0;
+  const STEP=1/60, MAX_STEPS=6;
+  let lastTs=null, lag=0, epoch=0, background=false;
+  const nativeApp=window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.App : null;
+  function resetClock() {
+    lastTs=null;
+    lag=0;
+    epoch++;
+    G.Input.releaseAll();
+  }
   let toastTimer = null;
   let autosaveTimer = null;
   let playTimeAccum = 0;
@@ -67,6 +75,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   function setFocusMode(enabled) {
+    if (dynamicFocusMode !== !!enabled) resetClock();
     dynamicFocusMode = !!enabled;
     syncFocusModeUI();
   }
@@ -314,11 +323,23 @@ window.DalsuGame = window.DalsuGame || {};
 
   G.openSaveManager = openSaveManager;
 
+  function leaveRun(destination) {
+    if (!isAdventureScene(currentSceneName)) return;
+    // The whale bonus already lives in coinsEarned. No clear flags on early exit.
+    const coins=currentScene.coinsEarned || 0;
+    currentScene.coinsEarned=0;
+    G.state.money+=coins;
+    G.Data.saveState(G.state);
+    switchScene(destination, {spawnAt:'cave'});
+    toast('🪙 모은 동전 '+coins+'개를 챙겼어요!');
+  }
+
   function openPauseModal() {
     if (!isAdventureScene(currentSceneName)) return;
     closePadModal(true);
     closeSettingsModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
+    resetClock();
     pauseModalOpen = true;
     const dc = G.Data.getDifficultyConfig(G.state);
     const html = `
@@ -348,16 +369,13 @@ window.DalsuGame = window.DalsuGame || {};
     document.getElementById('pause-resume-btn').onclick = () => { G.Audio.sfx.uiOk(); closePauseModal(); };
     document.getElementById('pause-settings-btn').onclick = () => { G.Audio.sfx.uiOk(); openSettingsModal(); };
     document.getElementById('pause-giveup-btn').onclick = () => {
-      G.Audio.sfx.uiBack();
-      closePauseModal(true);
-      G.Data.saveState(G.state);
-      switchScene('village', { spawnAt: 'cave' });
-      toast('🏡 모험을 멈추고 마을로 돌아왔어요! 언제든 다시 도전해요!');
+      if (pauseModalOpen) leaveRun('village');
     };
   }
 
   function closePauseModal(silent = false) {
     if (!pauseModalOpen) return;
+    resetClock();
     pauseModalOpen = false;
     hideOverlay();
     if (!silent) restoreSceneOverlay();
@@ -450,6 +468,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   function handleAdventureDefeat(stage, coinsEarned = 0) {
+    if (!isAdventureScene(currentSceneName)) return;
     G.state.energy = 2;
     G.state.money += (coinsEarned || 0);
     G.state.arrivedByAmbulance = true;
@@ -657,7 +676,7 @@ window.DalsuGame = window.DalsuGame || {};
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fffbeb;border:2.5px solid #f59e0b;border-radius:16px;padding:11px 14px;">
           <div style="min-width:0;">
             <div style="font-size:16px;font-weight:900;color:#1e293b;">📖 ${i + 1}번 칸 · ${esc(sl.slotName || `하롱이 ${i + 1}`)}</div>
-            <div style="font-size:16px;font-weight:800;color:#64748b;">🪙 ${sl.money}원 · 모험 ${cleared}/8 완료</div>
+            <div style="font-size:16px;font-weight:800;color:#64748b;">🪙 ${sl.money}개 · 모험 ${cleared}/8 완료</div>
           </div>
           <div style="display:flex;gap:6px;flex-shrink:0;">
             <button class="ui-tab newgame-cont-btn" data-slot="${i}" style="font-size:16px;padding:7px 11px;" type="button">▶ 이어하기</button>
@@ -781,8 +800,8 @@ window.DalsuGame = window.DalsuGame || {};
       const chosen = (raw || '하롱이').slice(0, 12);
       const fresh = G.Data.createDefaultState(chosen);
       fresh.difficulty = curDiff;
+      if (!G.Data.saveState(fresh, { slotIdx, manual: true })) return;
       G.state = fresh;
-      G.Data.saveState(G.state, { slotIdx, manual: true });
       updateHUD();
       G.Audio.sfx.buy();
       closeNameCreateModal(true);
@@ -992,7 +1011,7 @@ window.DalsuGame = window.DalsuGame || {};
                     ? '<span class="map-here-badge">👼 지금 여기!</span>'
                     : isOpen
                       ? '<span class="map-go-badge">바로 이동 →</span>'
-                      : `<span class="map-lock-badge">🔒 열기 (${rm.price}원)</span>`}
+                      : `<span class="map-lock-badge">🔒 열기 (🪙 ${rm.price}개)</span>`}
                 </button>
               `;
             }).join('')}
@@ -1107,8 +1126,9 @@ window.DalsuGame = window.DalsuGame || {};
             ${nav('set-info-btn','🔒 저장과 개인정보')}
           </div>
           <div class="opt-note" id="opt-info" hidden>
-            모험 이름과 진행 기록은 이 기기에 저장돼요. 실명 대신 별명을 써 주세요.
-            저장 기록 관리에서 백업하거나 슬롯을 비울 수 있어요. 기기에서 지워도 따로 보관한 백업은 남아요.
+            게임 동전은 놀이용이에요. 광고나 결제가 없어요.
+            모험 이름과 기록은 기기에 저장돼요. 실명 대신 별명을 써 주세요.
+            저장 기록 관리에서 백업하거나 슬롯을 비울 수 있어요. 내보낸 파일에는 별명과 기록이 남아요. 필요 없을 때는 파일도 지워 주세요.
           </div>
           <div class="opt-version">하롱이의 모험 v${G.Data.APP_VERSION}</div>
         </div>
@@ -1142,10 +1162,11 @@ window.DalsuGame = window.DalsuGame || {};
     bind('set-pad-btn',openPadModal);
     bind('set-save-btn',openSaveManager);
     bind('set-village-btn',()=>{
-      G.Data.saveState(G.state);
-      switchScene('village',{spawnAt:'cave'});
+      if (settingsModalOpen) leaveRun('village');
     });
     bind('set-title-btn',()=>{
+      if (!settingsModalOpen) return;
+      if(isAdventureScene(currentSceneName)) return leaveRun('title');
       if(G.Data.hasAnySave()) G.Data.saveState(G.state,{silent:true});
       switchScene('title');
     });
@@ -1161,12 +1182,14 @@ window.DalsuGame = window.DalsuGame || {};
     closeInteractiveMapModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     if (!settingsModalOpen) settingsPage='play';
+    resetClock();
     settingsModalOpen = true;
     renderSettings();
   }
 
   function closeSettingsModal(silent = false) {
     if (!settingsModalOpen) return;
+    resetClock();
     settingsModalOpen = false;
     hideOverlay();
     if (!silent) restoreSceneOverlay();
@@ -1177,6 +1200,7 @@ window.DalsuGame = window.DalsuGame || {};
   function switchScene(name, opts) {
     const next = G.Scenes[name];
     if (!next) return;
+    resetClock();
     closePadModal(true);
     closeSettingsModal(true);
     closePauseModal(true);
@@ -1231,8 +1255,8 @@ window.DalsuGame = window.DalsuGame || {};
             <button id="btn-rumble-test" class="ui-tab active" type="button">📳 게임패드 진동 테스트</button>
             <button id="btn-dinput-toggle" class="ui-tab" type="button">🔄 현재 모드: ${isDinput ? '호환 모드 (D-Input)' : '표준 모드 (XInput)'}</button>
             ${inAdventure || currentSceneName === 'worldmap' || currentSceneName === 'gatekeeper' || currentSceneName === 'camping' ? '<button id="btn-go-village" class="ui-tab" type="button">🏡 마을로 돌아가기</button>' : ''}
-            ${localDevMode ? '<button id="btn-dev-money" class="ui-tab" style="background:#fef3c7;border-color:#d97706;color:#92400e;" type="button">🧪 테스트 +5,000원</button><button id="btn-dev-hurt" class="ui-tab" style="background:#ffe4e6;border-color:#e11d48;color:#9f1239;" type="button">🩹 테스트 다치기(-4)</button><button id="btn-dev-cook" class="ui-tab" style="background:#fce7f3;border-color:#db2777;color:#9d174d;" type="button">🍓 요리 재료·레시피 채우기</button><button id="btn-dev-unlock" class="ui-tab" style="background:#dcfce7;border-color:#16a34a;color:#166534;" type="button">🗺️ 모든 스테이지·엔딩 해금</button><button id="btn-dev-craft" class="ui-tab" style="background:#f3e8ff;border-color:#9333ea;color:#6b21a8;" type="button">💎 보물재료·공방레시피 채우기</button><button id="btn-dev-clam" class="ui-tab" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" type="button">🐚 울보조개 수문장 바로가기</button><button id="btn-dev-camp" class="ui-tab" style="background:#fef9c3;border-color:#ca8a04;color:#854d0e;" type="button">🏕️ 캠핑 이벤트 바로보기</button>' : ''}
-            ${localDevMode && inAdventure ? '<button id="btn-dev-super" class="ui-tab" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" type="button">⚡ 슈퍼 박사 변신 테스트</button>' : ''}
+${"" /* dev:start */}            ${localDevMode ? '<button id="btn-dev-money" class="ui-tab" style="background:#fef3c7;border-color:#d97706;color:#92400e;" type="button">🧪 테스트 🪙 +5,000개</button><button id="btn-dev-hurt" class="ui-tab" style="background:#ffe4e6;border-color:#e11d48;color:#9f1239;" type="button">🩹 테스트 다치기(-4)</button><button id="btn-dev-cook" class="ui-tab" style="background:#fce7f3;border-color:#db2777;color:#9d174d;" type="button">🍓 요리 재료·레시피 채우기</button><button id="btn-dev-unlock" class="ui-tab" style="background:#dcfce7;border-color:#16a34a;color:#166534;" type="button">🗺️ 모든 스테이지·엔딩 해금</button><button id="btn-dev-craft" class="ui-tab" style="background:#f3e8ff;border-color:#9333ea;color:#6b21a8;" type="button">💎 보물재료·공방레시피 채우기</button><button id="btn-dev-clam" class="ui-tab" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" type="button">🐚 울보조개 수문장 바로가기</button><button id="btn-dev-camp" class="ui-tab" style="background:#fef9c3;border-color:#ca8a04;color:#854d0e;" type="button">🏕️ 캠핑 이벤트 바로보기</button>' : ''}
+            ${localDevMode && inAdventure ? '<button id="btn-dev-super" class="ui-tab" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" type="button">⚡ 슈퍼 박사 변신 테스트</button>' : ''}${"" /* dev:end */}
           </div>
           <div class="pad-grid" id="pad-live-grid">
             <div class="pad-cell" data-act="up">▲ 위</div>
@@ -1267,18 +1291,17 @@ window.DalsuGame = window.DalsuGame || {};
     if (goVillageBtn) {
       goVillageBtn.onclick = () => {
         G.Audio.sfx.uiBack();
-        closePadModal(true);
-        switchScene('village', { spawnAt: 'cave' });
+        if (padModalOpen) leaveRun('village');
       };
     }
-    const devMoneyBtn = document.getElementById('btn-dev-money');
+/* dev:start */    const devMoneyBtn = document.getElementById('btn-dev-money');
     if (devMoneyBtn) {
       devMoneyBtn.onclick = () => {
         G.state.money += 5000;
         G.Data.saveState(G.state, { manual: true });
         updateHUD();
         G.Audio.sfx.buy();
-        toast(`🧪 테스트 자금 +5,000원 지급! (보유 ${G.state.money}원)`);
+        toast(`🧪 테스트 자금 🪙 +5,000개 지급! (보유 🪙 ${G.state.money}개)`);
       };
     }
     const devHurtBtn = document.getElementById('btn-dev-hurt');
@@ -1358,7 +1381,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
       };
     }
-    if (padModalTimer) clearInterval(padModalTimer);
+/* dev:end */    if (padModalTimer) clearInterval(padModalTimer);
     padModalTimer = setInterval(() => {
       if (!padModalOpen) return;
       const info = document.getElementById('pad-info-line');
@@ -1435,33 +1458,45 @@ window.DalsuGame = window.DalsuGame || {};
     }
   }
 
-  function tick(ts) {
-    if (!lastTs) lastTs = ts;
-    const dt = Math.min(0.05, (ts - lastTs) / 1000);
-    lastTs = ts;
+  function blocked() {
+    return padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen ||
+      iosFsModalOpen || newGameModalOpen || nameCreateModalOpen || mapModalOpen || G.SaveUI?.isOpen();
+  }
 
+  function back(native=false) {
+    if (G.SaveUI?.isOpen()) G.SaveUI.close();
+    else if (mapModalOpen) closeInteractiveMapModal();
+    else if (iosFsModalOpen) closeIosFullscreenModal();
+    else if (nameCreateModalOpen) closeNameCreateModal();
+    else if (newGameModalOpen) closeNewGameModal();
+    else if (defeatAdviceOpen) closeDefeatAdviceModal();
+    else if (pauseModalOpen) {
+      if(native) leaveRun('village');
+      else closePauseModal();
+    } else if (settingsModalOpen) closeSettingsModal();
+    else if (padModalOpen) closePadModal();
+    else if (document.getElementById('album-close')) document.getElementById('album-close').click();
+    else if (isAdventureScene(currentSceneName)) openPauseModal();
+    else if (native && currentSceneName==='village' && currentScene.chatNeighbor) currentScene.closeNeighborChat();
+    else if (native && currentSceneName==='village' && currentScene.opening) currentScene.finishOpening();
+    else if (native && currentSceneName==='title') nativeApp?.minimizeApp?.();
+    else if (native && currentSceneName==='worldmap') switchScene('village',{spawnAt:'cave'});
+    else if (native && document.querySelector('#ui-overlay .ui-close-btn')) document.querySelector('#ui-overlay .ui-close-btn').click();
+    else if (native && currentSceneName==='home') switchScene('village',{spawnAt:'home'});
+    else if (native && currentSceneName==='village') switchScene('title');
+    else openSettingsModal();
+    resetClock();
+  }
+
+  function simulate(dt) {
     G.Input.update(dt);
-
-    if (G.Input.justPressed.pause) {
-      if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close();
-      else if (mapModalOpen) closeInteractiveMapModal();
-      else if (iosFsModalOpen) closeIosFullscreenModal();
-      else if (nameCreateModalOpen) closeNameCreateModal();
-      else if (newGameModalOpen) closeNewGameModal();
-      else if (defeatAdviceOpen) closeDefeatAdviceModal();
-      else if (pauseModalOpen) closePauseModal();
-      else if (settingsModalOpen) closeSettingsModal();
-      else if (padModalOpen) closePadModal();
-      else if (isAdventureScene(currentSceneName)) openPauseModal();
-      else openSettingsModal();
-    }
-
-    const modalBlocking = padModalOpen || settingsModalOpen || pauseModalOpen || defeatAdviceOpen || iosFsModalOpen || newGameModalOpen || nameCreateModalOpen || mapModalOpen || (G.SaveUI && G.SaveUI.isOpen());
+    if (G.Input.justPressed.pause) return back();
     if (G.SaveUI && G.SaveUI.isOpen()) {
       G.SaveUI.updateInput();
-    } else if (!modalBlocking && currentScene) {
+    } else if (!blocked() && currentScene) {
+      const cards=currentScene.levelUpCards;
       if (typeof currentScene.update === 'function') currentScene.update(dt);
-      // Track play time gently while in-game
+      if(cards || currentScene?.levelUpCards) return;
       if (currentSceneName !== 'title' && G.state) {
         playTimeAccum += dt;
         autoFlushAccum += dt;
@@ -1477,6 +1512,27 @@ window.DalsuGame = window.DalsuGame || {};
       }
     }
 
+  }
+
+  function tick(ts) {
+    requestAnimationFrame(tick);
+    if(background) return;
+    const elapsed=lastTs===null ? 0 : Math.max(0,(ts-lastTs)/1000);
+    lastTs=ts;
+    const start=epoch;
+    if (isAdventureScene(currentSceneName) && !blocked() && !currentScene.levelUpCards) {
+      // A press is consumed by exactly one simulated tick, including on 120 Hz displays.
+      lag=Math.min(lag+elapsed,MAX_STEPS*STEP);
+      while (lag+1e-9>=STEP) {
+        lag-=STEP;
+        simulate(STEP);
+        if (epoch!==start || blocked() || currentScene.levelUpCards) {lag=0;break;}
+      }
+    } else {
+      lag=0;
+      simulate(Math.min(.05,elapsed));
+    }
+    const modalBlocking=blocked();
     if (ctx && currentScene && typeof currentScene.draw === 'function') {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (touchControlsPref && !isFocusModeActive() && !modalBlocking) {
@@ -1485,7 +1541,20 @@ window.DalsuGame = window.DalsuGame || {};
       currentScene.draw(ctx);
     }
 
-    requestAnimationFrame(tick);
+  }
+
+  const interruptions=new Set();
+  let audioUnavailable=false;
+  function interrupt(reason,active) {
+    if(active) interruptions.add(reason); else interruptions.delete(reason);
+    if(background===(interruptions.size>0)) return;
+    background=!!interruptions.size;
+    resetClock();
+    G.Audio.suspend(background || audioUnavailable);
+    if(background) {
+      if (G.state && currentSceneName!=='title' && G.Data.hasAnySave()) G.Data.saveState(G.state,{silent:true});
+      if (isAdventureScene(currentSceneName) && !blocked() && !currentScene.levelUpCards) openPauseModal();
+    } else syncFullscreenUI();
   }
 
   function boot() {
@@ -1505,18 +1574,30 @@ window.DalsuGame = window.DalsuGame || {};
     setupTopButtons();
     updateHUD();
     if (G.Data.consumePreV1MigrationNotice && G.Data.consumePreV1MigrationNotice()) {
-      toast(`✨ 하롱이의 모험 v${G.Data.APP_VERSION} 정식 업데이트! 새로운 돈 밸런스에 맞춰 기존 보유 돈이 200원으로 초기화되었어요!`, 4600);
+      toast(`✨ 하롱이의 모험 v${G.Data.APP_VERSION} 정식 업데이트! 새로운 돈 밸런스에 맞춰 동전이 200개로 초기화되었어요!`, 4600);
     }
 
     // Protect progress when closing tab or switching apps on mobile (only if actively saved!)
     window.addEventListener('beforeunload', () => {
       if (G.state && currentSceneName !== 'title' && G.Data.hasAnySave()) G.Data.saveState(G.state, { silent: true });
     });
+    nativeApp?.addListener('backButton',()=>back(true));
+    nativeApp?.addListener('pause',()=>interrupt('activity',true));
+    nativeApp?.addListener('resume',()=>interrupt('activity',false));
+    nativeApp?.addListener('appStateChange',({isActive})=>interrupt('app',!isActive));
+    // Initial audio focus may be denied until the activity has a window. The
+    // foreground game must remain usable silently even without a gain callback.
+    window.addEventListener('harong-audio-focus',({detail})=>{
+      audioUnavailable=!detail;
+      G.Audio.suspend(background || audioUnavailable);
+      if(audioUnavailable && !background) {
+        resetClock();
+        if (isAdventureScene(currentSceneName) && !blocked() && !currentScene.levelUpCards) openPauseModal();
+      }
+    });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden' && G.state && currentSceneName !== 'title' && G.Data.hasAnySave()) {
-        G.Data.saveState(G.state, { silent: true });
-      } else if (document.visibilityState === 'visible') {
-        syncFullscreenUI();
+      interrupt('visibility',document.hidden);
+      if (!document.hidden) {
         if (swRegistration && currentSceneName === 'title' && typeof swRegistration.update === 'function') {
           swRegistration.update().catch(() => {});
         }
@@ -1543,36 +1624,15 @@ window.DalsuGame = window.DalsuGame || {};
     });
 
     // Register offline PWA service worker when hosted over http/https (updateViaCache: 'none' avoids stale SW!)
-    if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
+    if (!G.Data.development && !window.Capacitor?.isNativePlatform?.() && 'serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
         .then((reg) => { swRegistration = reg; })
         .catch(() => {});
     }
 
-    // Check if running on local home dev server (enables dev test helpers; hidden on public static hosting)
-    G.Data.checkLanSyncAvailable().then((avail) => {
-      localDevMode = !!avail;
-      if (!avail) return;
-      // One-time test fund & cooking pantry grant for Save Slot 2 (index 1) on local dev server!
-      const slots = G.Data.getAllSlots();
-      const s2 = slots[1];
-      if (s2 && (!s2.extra || !s2.extra.testGrant1 || !s2.extra.testGrantKitchen)) {
-        if (!s2.extra || !s2.extra.testGrant1) s2.money = Math.max(s2.money, 10000);
-        if (!s2.extra || !s2.extra.testGrantKitchen) {
-          G.Data.INGREDIENTS.forEach((ing) => { s2.kitchen.ingredients[ing.id] = Math.max(3, s2.kitchen.ingredients[ing.id] || 0); });
-          G.Data.RECIPES.forEach((r) => { if (!s2.kitchen.unlockedRecipes.includes(r.id)) s2.kitchen.unlockedRecipes.push(r.id); });
-        }
-        s2.extra = Object.assign({}, s2.extra, { testGrant1: true, testGrantKitchen: true });
-        G.Data.saveState(s2, { slotIdx: 1, silent: true, keepActiveSlot: true });
-        if (G.Data.getActiveSlotIndex() === 1) {
-          G.state = G.Data.loadState(1);
-          updateHUD();
-          toast('🧪 2번 테스트 슬롯에 테스트 자금과 요리 재료·레시피가 준비되었어요!');
-        }
-      }
-    });
+/* dev:start */    if (G.Data.development) G.Data.checkLanSyncAvailable().then(avail=>{localDevMode=avail;});
 
-    switchScene('title');
+/* dev:end */    switchScene('title');
     requestAnimationFrame(tick);
   }
 

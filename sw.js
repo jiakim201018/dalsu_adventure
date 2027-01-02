@@ -1,85 +1,60 @@
-const CACHE_NAME = 'dalsu-adventure-v4.8';
+const CACHE_NAME = 'dalsu-adventure-v4.9';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './art/logo.webp',
-  './art/clinic.webp',
   './art/sunset.webp',
-  './art/family.webp',
   './art/worlds.webp',
-  './css/style.css?v=4.8',
-  './art/village.webp',
-  './icons/apple-touch-icon.png?v=4.8',
-  './icons/icon-192.png?v=4.8',
-  './icons/icon-512.png?v=4.8',
-  './js/vector-icons.js?v=4.8',
-  './js/data.js?v=4.8',
-  './js/audio.js?v=4.8',
-  './js/input.js?v=4.8',
-  './js/dalsu-renderer.js?v=4.8',
-  './js/story-art.js?v=4.8',
-  './js/home-renderer.js?v=4.8',
-  './js/world-art.js?v=4.8',
-  './js/save-ui.js?v=4.8',
-  './js/scenes-neighbors.js?v=4.8',
-  './js/scenes-village.js?v=4.8',
-  './js/scenes-home.js?v=4.8',
-  './js/scenes-cooking.js?v=4.8',
-  './js/scenes-worldmap.js?v=4.8',
-  './js/scenes-gatekeeper.js?v=4.8',
-  './js/journeys.js?v=4.8',
-  './js/scenes-adventure.js?v=4.8',
-  './js/scenes-worlds-extra.js?v=4.8',
-  './js/scenes-camping.js?v=4.8',
-  './js/main.js?v=4.8'
+  './css/style.css?v=4.9',
+  './icons/apple-touch-icon.png?v=4.9',
+  './icons/icon-192.png?v=4.9',
+  './icons/icon-512.png?v=4.9',
+  './js/vector-icons.js?v=4.9',
+  './js/art-style.js?v=4.9',
+  './js/data.js?v=4.9',
+  './js/audio.js?v=4.9',
+  './js/input.js?v=4.9',
+  './js/dalsu-renderer.js?v=4.9',
+  './js/story-art.js?v=4.9',
+  './js/home-renderer.js?v=4.9',
+  './js/world-art.js?v=4.9',
+  './js/save-ui.js?v=4.9',
+  './js/scenes-neighbors.js?v=4.9',
+  './js/scenes-village.js?v=4.9',
+  './js/scenes-home.js?v=4.9',
+  './js/scenes-cooking.js?v=4.9',
+  './js/scenes-worldmap.js?v=4.9',
+  './js/scenes-gatekeeper.js?v=4.9',
+  './js/journeys.js?v=4.9',
+  './js/scenes-adventure.js?v=4.9',
+  './js/scenes-worlds-extra.js?v=4.9',
+  './js/scenes-camping.js?v=4.9',
+  './js/main.js?v=4.9'
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
-  );
-  self.skipWaiting();
+// Publish a complete version atomically. A waiting worker takes over after old tabs close.
+const urls = new Set(ASSETS.map(name => new URL(name, self.location.href).href));
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(ASSETS.map(name => new Request(name, {cache:'reload'})));
+  })());
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith('dalsu-adventure-') && key !== CACHE_NAME) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  let reqUrl;
-  try {
-    reqUrl = new URL(event.request.url);
-  } catch (e) {
-    return;
-  }
-  // Strictly same-origin HTTP(S) only; never cache local /api/ endpoints
-  if (reqUrl.origin !== self.location.origin) return;
-  if (reqUrl.pathname.includes('/api/')) return;
-
-  const isNav = event.request.mode === 'navigate';
-  const fetchReq = isNav
-    ? new Request(event.request, { cache: 'no-cache' })
-    : event.request;
-
-  event.respondWith(
-    caches.match(event.request).then((cached) =>
-      fetch(fetchReq)
-        .then((res) => {
-          // Only cache healthy HTTP 200 same-origin responses so errors never poison offline cache!
-          if (res && res.ok && res.type === 'basic') {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => cached || (isNav ? caches.match('./index.html') : undefined))
-    )
-  );
+self.addEventListener('fetch', event => {
+  const {request} = event;
+  if (request.method !== 'GET' || !urls.has(request.url)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    return (await cache.match(request)) || fetch(request);
+  })());
 });

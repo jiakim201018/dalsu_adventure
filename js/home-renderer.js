@@ -1511,13 +1511,13 @@ window.DalsuGame = window.DalsuGame || {};
 
       // === 1-HOP HUB DOORS: WEST (주방) · EAST (놀이방) · SOUTH (하늘 정원)! ===
       props.push({ id: 'arch_west', x: 108, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 108, 502, 'left', '주방', !kitchenUnlocked, 320, t) });
-      hotspots.push({ id: 'arch_west', x: 148, y: 502, radius: 74, label: kitchenUnlocked ? '← 🍳 햇살 주방' : '🏗️ 햇살 주방 열기 (320원)', targetRoom: 'kitchen', spawnSide: 'east' });
+      hotspots.push({ id: 'arch_west', x: 148, y: 502, radius: 74, label: kitchenUnlocked ? '← 🍳 햇살 주방' : '🏗️ 햇살 주방 열기 (🪙 320개)', targetRoom: 'kitchen', spawnSide: 'east' });
 
       props.push({ id: 'arch_east', x: 1172, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 1172, 502, 'right', '놀이방', !playUnlocked, 620, t) });
-      hotspots.push({ id: 'arch_east', x: 1132, y: 502, radius: 74, label: playUnlocked ? '🧸 별빛 놀이방 →' : '🏗️ 별빛 놀이방 열기 (620원)', targetRoom: 'playroom', spawnSide: 'west' });
+      hotspots.push({ id: 'arch_east', x: 1132, y: 502, radius: 74, label: playUnlocked ? '🧸 별빛 놀이방 →' : '🏗️ 별빛 놀이방 열기 (🪙 620개)', targetRoom: 'playroom', spawnSide: 'west' });
 
       props.push({ id: 'arch_south', x: 640, y: 650, r: 52, solid: false, draw: (ctx, t) => drawNorthSouthArchway(ctx, 640, 650, 'south', '정원', !gardenUnlocked, 1000, t) });
-      hotspots.push({ id: 'arch_south', x: 640, y: 626, radius: 76, label: gardenUnlocked ? '⬇ 🌸 하늘 정원' : '🏗️ 하늘 정원 열기 (1,000원)', targetRoom: 'garden', spawnSide: 'north' });
+      hotspots.push({ id: 'arch_south', x: 640, y: 626, radius: 76, label: gardenUnlocked ? '⬇ 🌸 하늘 정원' : '🏗️ 하늘 정원 열기 (🪙 1,000개)', targetRoom: 'garden', spawnSide: 'north' });
     } else if (rid === 'kitchen') {
       // West Wing: East Door goes 1-hop directly back to Living Room!
       props.push({ id: 'arch_east', x: 1172, y: 502, r: 46, solid: false, draw: (ctx, t) => drawRoomArchway(ctx, 1172, 502, 'right', '거실', false, 0, t) });
@@ -1561,13 +1561,13 @@ window.DalsuGame = window.DalsuGame || {};
       props.push({ id: 'decor', x: 640, y: 500, r: 58, solid: true, hw: 58, hh: 26, draw: (ctx, t) => drawDecor(ctx, cfg.decor, 640, 500, t, 1.02) });
       const fountain = cfg.decor === 'star_fountain';
       hotspots.push({ id: fountain ? 'fountain' : 'decor', x: 640, y: 500, radius: 96,
-        label: fountain ? '소원 빌기 10원 ⛲' : '소품 구경하기' });
+        label: fountain ? '소원 빌기 🪙 10개 ⛲' : '소품 구경하기' });
 
       props.push({ id: 'furniture', x: 965, y: 340, r: 68, solid: true, hw: 68, hh: 28, draw: (ctx, t) => drawFurniture(ctx, cfg.furniture, 965, 340, t, 0.96) });
       hotspots.push({ id: 'furniture', x: 965, y: 378, radius: 90, label: '테라스 티파티 즐기기 🧁' });
 
       props.push({ id: 'party_spot', x: 960, y: 580, r: 44, solid: false, draw: (ctx, t) => drawDecor(ctx, 'balloons', 960, 580, t, 0.85) });
-      hotspots.push({ id: 'party_spot', x: 960, y: 580, radius: 78, label: '🎉 주민 전원 홈파티 열기 (120원)' });
+      hotspots.push({ id: 'party_spot', x: 960, y: 580, radius: 78, label: '🎉 주민 전원 홈파티 열기 (🪙 120개)' });
     }
 
     return { roomId: rid, cfg, props, hotspots };

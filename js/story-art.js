@@ -1,6 +1,6 @@
 // Shared ink and shapes for the playable layers of the picture book.
 (function (G) {
-  const ink = '#39374e';
+  const {ink,paper,shape} = G.ArtStyle;
   function pen(c, edge = ink, width = 3) {
     c.lineCap = c.lineJoin = 'round';
     function paint(fill, line, w, shape) {
@@ -14,8 +14,8 @@
       box(x, y, a, b, r, fill, line = edge, w = width) {
         G.Art.drawRoundedRect(c, x, y, a, b, r); paint(fill, line, w);
       },
-      path(d, fill, line = edge, w = width) { paint(fill, line, w, new Path2D(d)); },
-      stroke(d, line = edge, w = width) { paint(null, line, w, new Path2D(d)); }
+      path(d, fill, line = edge, w = width) { paint(fill, line, w, shape(d)); },
+      stroke(d, line = edge, w = width) { paint(null, line, w, shape(d)); }
     };
   }
 
@@ -250,7 +250,7 @@
     ['shop', 1420, '#ffab44', '#fff0ec', '#ca5535'],
     ['hospital', 1790, '#52ccbd', '#e1fcff', '#197686']
   ];
-  function facade(c, [id,x,roof,wall,trim], t, open, snow) {
+  function facade(c, [id,x,roof,wall,trim], t, open, snow, count) {
     c.save(); c.translate(x,540);
     const {oval,box,path,stroke} = pen(c, ink, 4.5);
     const home = id === 'home', clinic = id === 'hospital', store = id === 'shop';
@@ -260,7 +260,7 @@
     box(-152,-13,304,20,10,'#fff3cc');
     box(-137,-183,274,43,14,'#73305326',null);
     if (home) {
-      G.Trips.storyRoof(c,t);
+      G.Trips.storyRoof(c,t,count);
       if(snow) stroke('M-135 -276 Q-76 -281 -33 -263 M31 -263 Q75 -281 132 -276','#fff',9);
     } else {
       box(-148,-250,296,98,35,roof);
@@ -656,7 +656,7 @@
 
 
   // Jia's expression and the gold stars reappear in both bookends.
-  function reader(c, mother, sleep, t, smile) {
+  function reader(c, mother, sleep, t, smile, gaze=0) {
     const {oval,path,stroke} = pen(c,'#422b42',6);
     const hair=mother?'#69433f':'#3d2a39',skin='#ffdab9';
     if(mother){
@@ -703,19 +703,28 @@
     } else oval(0,58,11,14,'#a63e57');
   }
 
-  function storybook(c, t, turn) {
-    const {oval,path,stroke}=pen(c,ink,6);
-    path('M0 -55 Q-55 -94 -148 -78 L-141 66 Q-65 54 0 86 Q69 56 141 66 L148 -78 Q71 -95 0 -55Z','#5250a0');
-    stroke('M-132 -62 Q-59 -70 0 -38 Q61 -70 132 -62','#fff5ca',8);
-    stroke('M0 -42 V77','#352651',10);
-    G.Art.drawDalsu(c,-69,37,{time:t,scale:1.02,noShadow:true,expression:'happy',injuryLevel:0,accessory:'none',outfit:'none',wings:'angel'});
-    G.Art.drawStar(c,72,6,5,39,21,'#ffe672','#a65139');
-    if(turn){
-      c.save(); c.translate(0,-47);c.scale(Math.cos(t*2.3),1);
-      path('M0 0 Q55 -63 132 -55 L132 -21 Q65 -20 0 0','#fff6da',ink,4);
-      c.restore();
+  function storybook(c, t, page, ease) {
+    const {oval,path,stroke}=pen(c,ink,5);
+    path('M0 -55 Q-55 -94 -164 -78 L-157 66 Q-65 54 0 86 Q69 56 157 66 L164 -78 Q71 -95 0 -55Z','#bc3d59');
+    path('M0 -48 Q-58 -93 -156 -83 L-149 54 Q-57 46 0 76 Q66 46 149 54 L156 -83 Q62 -93 0 -48Z',paper);
+    stroke('M0 -42 V70','#d49769',6);
+    G.Art.drawDalsu(c,-77,37,{time:t,scale:1.02,noShadow:true,expression:'happy',injuryLevel:0,accessory:'none',outfit:'none',wings:'angel'});
+    if(page>=3){
+      stroke('M0 67 Q86 44 75 26','#efb664',11);
+      c.save(); c.translate(76,29); c.scale(.44,.44); c.translate(-620,-540);
+      facade(c,houses[1],t,0,false,page===6?4:0); c.restore();
+    } else {
+      G.Art.drawHeart(c,76,-8,32,'#e65069');
+      if(page===2){
+        c.save(); c.translate(0,-47);c.scale(Math.cos(Math.PI*ease),1);
+        path('M0 0 Q55 -63 143 -55 L137 76 Q66 59 0 114Z','#fffaf0',ink,4);
+        stroke('M15 -5 Q70 -42 133 -40','#f6d195',5); c.restore();
+      }
     }
-    for(const sign of [-1,1]) oval(140*sign,12,21,32,'#ffd6b8');
+    for(const sign of [-1,1]){
+      c.save();c.scale(sign,1);
+      oval(156,19,19,30,'#ffd6b8');oval(145,3,11,18,'#ffd6b8',ink,4,-.32);c.restore();
+    }
   }
 
   function bedroom(c, page, age, time) {
@@ -738,16 +747,11 @@
       path('M-8 0 H96 Q100 115 27 193 L65 332 Q30 357 -9 331Z','#f18a9e');
       stroke('M-3 194 h34','#ffce56',23);c.restore();
     }
-    stroke('M410 12 Q761 182 1280 35','#563753',5);
-    for(let i=0;i<10;i++){
-      const a=i/10;
-      G.Art.drawStar(c,445+842*a,31+289*a*(1-a)+19*a,5,17+Math.sin(i+time*2)*3,9,'#ffe976','#6f423c');
-    }
     box(54,384,1088,359,82,'#b36963');
     box(74,401,1048,325,66,'#efb37c');
     box(124,426,643,235,91,'#fff6e5');
     // Mother leans in and turns a page.
-    c.save();c.translate(942,300); c.rotate(-.1-.07*Math.sin(time*1.7));
+    c.save();c.translate(942,230); c.rotate(-.1-.07*Math.sin(time*1.7));
     path('M-214 369 L-155 135 Q-106 61 0 73 Q166 57 186 233 L220 380Z','#e98597');
     path('M-92 92 Q-86 175 0 122 Q68 169 94 90Z','#fff4d9');
     c.save();c.scale(1.22,1.22);reader(c,true,0,time,true);c.restore();c.restore();
@@ -765,21 +769,16 @@
     c.save(); c.scale(1.18,1.18); reader(c,false,sleep,time,page!==0 || Math.sin(3*age)>0);c.restore();c.restore();
     path('M-9 567 Q199 482 421 543 Q616 477 878 573 L906 734 H-10Z','#9687d2');
     stroke('M-8 585 Q192 502 421 566 Q603 501 885 595','#ffe0d3',16);
-    for(let i=0;i<6;i++)G.Art.drawStar(c,74+135*i,609+28*Math.sin(i*4),5,28,14,'#ffdd86','#65425e');
-    c.save();c.translate(834,500+28*sleep+Math.sin(time*2)*6);
-    c.rotate(.1);c.scale(1.35,1.35);
-    storybook(c,time,page===2); c.restore();
+    const uStar=page===3?ease:0;
+    const by=465+28*sleep+Math.sin(time*2)*6;
+    c.save();c.translate(854,by);c.scale(1.48,1.48);
+    storybook(c,time,page,ease); c.restore();
+    // One star leaves the quilt, touches the spine and lands in the heart.
+    const first=Math.min(1,uStar*1.65), last=Math.max(0,(uStar*1.65-1)/.65);
+    const sx=486+368*first+113*last;
+    const sy=562+(by+45-562)*first-165*Math.sin(first*Math.PI)-113*last;
+    if(last<.96)G.Art.drawStar(c,sx,sy,5,34-25*last,17-12*last,'#ffdf64','#89483c');
     if(morning) G.Art.drawHeart(c,686,238-32*ease,43,'#ff6686');
-    if(page===3){
-      c.fillStyle=`rgba(34,31,83,${.38*ease})`; c.fillRect(0,0,1280,720);
-      for(let i=0;i<18;i++){
-        const p=(i/18+age*.35)%1;
-        G.Art.drawStar(c,806-380*p+80*Math.sin(i+p*4),423-274*Math.sin(p*2.7),5,9+p*18,5+6*p,'#fff09b');
-      }
-      if(age>2.5){
-        c.fillStyle=`rgba(255,245,208,${Math.min(1,(age-2.5)/1.2)})`; c.fillRect(0,0,1280,720);
-      }
-    }
     c.restore();
   }
 
@@ -787,25 +786,25 @@
     if (page<4||page===6) return bedroom(c,page,age,time);
     c.save();
     c.fillStyle='#ffde8e'; c.fillRect(0,0,1280,720);
-    c.save();c.translate(640,327); c.rotate(time*.11);
+    c.save();c.translate(640,327); c.rotate(G.ArtStyle.still()?0:time*.11);
     for(let i=0;i<16;i++){
       c.rotate(Math.PI/8);
       pen(c).path('M0 0 L-92 -800 L92 -800Z','#fff3bd',null);
     }
     c.restore();
-    for(let i=0;i<20;i++) G.Art.drawStar(c,52+i*167%1180,45+i*153%632,5,13+7*Math.sin(i+time*3),7,'#fff','#f6af51');
+    for(let i=0;i<4;i++) G.Art.drawStar(c,52+i*167%1180,45+i*153%632,5,13+7*Math.sin(i+time*3),7,'#fff','#f6af51');
     if(page===4){
-      const z=3+12.8*(1-Math.pow(1-Math.min(1,age/.88),3));
+      const z=4.4+(G.ArtStyle.still()?0:10*Math.pow(1-Math.min(1,Math.max(0,age-.34)/1.4),3));
       G.Art.drawDalsu(c,640,294+59*z,{time,scale:z,noShadow:true,injuryLevel:0,expression:'happy',outfit:'none',accessory:'none',wings:'angel'});
     } else {
       G.Art.drawCaveEntrance(c,840,481,time,1.55);
       G.WorldArt.drawTreasureChest(c,695,512,0,time,.87);
       G.Art.drawDalsu(c,359,480-Math.abs(Math.sin(age*4))*36,{time,scale:2.75,expression:'cheer',injuryLevel:0});
-      G.Art.drawStar(c,680,232+Math.sin(time*3)*18,5,58,27,'#ffe24a','#994725');
+      G.Art.drawStar(c,827,146+Math.sin(time*3)*18,5,58,27,'#ffe24a','#994725');
     }
     c.restore();
   }
 
 
-  G.Book = { drawControls, updateControls, dream, playdate, costume, ward, exchange, houses, facade, valley, weather, precipitation, outfit, pen, mimi };
+  G.Book = { drawControls, updateControls, reader, storybook, bedroom, dream, playdate, costume, ward, exchange, houses, facade, valley, weather, precipitation, outfit, pen, mimi };
 })(window.DalsuGame);

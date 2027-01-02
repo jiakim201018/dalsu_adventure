@@ -55,6 +55,18 @@ window.DalsuGame = window.DalsuGame || {};
     if (act) pendingPress[act] = true;
   }
 
+  const blocked = new Set();
+  const releasePointers = [];
+  function releaseAll() {
+    releasePointers.forEach(reset => reset());
+    for (const a of ACTIONS) {
+      if (padState[a]) blocked.add(a);
+      keyState[a]=touchState[a]=pendingPress[a]=held[a]=prevHeld[a]=justPressed[a]=menuDir[a]=false;
+      repeatTimers[a]=0;
+    }
+    stick.x=stick.y=touchStick.x=touchStick.y=padStick.x=padStick.y=0;
+  }
+
   function init(connectionCb) {
     onConnectionChange = connectionCb;
     ACTIONS.forEach((a) => {
@@ -75,6 +87,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.unlock();
       const act = KEY_MAP[e.code] || (e.key === ' ' ? 'confirm' : null);
       if (act) {
+        if (e.repeat && !keyState[act]) return;
         if (!e.repeat && !keyState[act]) latchPress(act);
         keyState[act] = true;
         if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code) || e.key === ' ') {
@@ -399,26 +412,14 @@ window.DalsuGame = window.DalsuGame || {};
         if (joyPointerId !== null) resetJoystick();
       });
 
-      window.addEventListener('blur', () => {
+      releasePointers.push(() => {
         resetJoystick();
         activeRightTouches.clear();
         activeRightPointers.clear();
         syncRightButtonsFromMaps();
-        ACTIONS.forEach((a) => {
-          keyState[a] = false;
-          touchState[a] = false;
-          pendingPress[a] = false;
-        });
-      });
-    } else {
-      window.addEventListener('blur', () => {
-        ACTIONS.forEach((a) => {
-          keyState[a] = false;
-          touchState[a] = false;
-          pendingPress[a] = false;
-        });
       });
     }
+    window.addEventListener('blur', releaseAll);
 
     // ---- 5. FLOATING 360° VIRTUAL JOYSTICK ON CANVAS (World 4 Ocean Arena!) ----
     // Touch or click-drag ANYWHERE on the ocean to steer effortlessly in true 360°!
@@ -563,7 +564,7 @@ window.DalsuGame = window.DalsuGame || {};
       canvasEl.addEventListener('pointerup', endCPtr);
       canvasEl.addEventListener('pointercancel', endCPtr);
       canvasEl.addEventListener('lostpointercapture', resetCanvasStick);
-      window.addEventListener('blur', resetCanvasStick);
+      releasePointers.push(resetCanvasStick);
     }
   }
 
@@ -667,7 +668,8 @@ window.DalsuGame = window.DalsuGame || {};
     pollGamepad();
     ACTIONS.forEach((a) => {
       prevHeld[a] = held[a];
-      const liveHeld = !!(keyState[a] || padState[a] || touchState[a]);
+      if (!padState[a]) blocked.delete(a);
+      const liveHeld = !blocked.has(a) && !!(keyState[a] || padState[a] || touchState[a]);
       const latched = !!pendingPress[a];
       pendingPress[a] = false;
 
@@ -727,7 +729,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   function vibrate(durationMs = 120, weak = 0.4, strong = 0.4) {
-    if(G.prefs?.vibration===false) return;
+    if(G.ArtStyle.still() || G.prefs?.vibration===false) return;
     try {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
       const gp = activeGamepadIndex >= 0 ? pads[activeGamepadIndex] : null;
@@ -767,6 +769,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   G.Input = {
+    releaseAll,
     init,
     update,
     held,

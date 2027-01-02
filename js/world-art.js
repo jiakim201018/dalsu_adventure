@@ -149,6 +149,7 @@ window.DalsuGame = window.DalsuGame || {};
       noShadow: true
     });
 
+    if (opts.holdScarf) G.Book.pen(ctx,OUTLINE,3).oval(-1,-49,7,6,'#fffdf7');
     // Boat hull in front
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 3.5;
@@ -519,9 +520,9 @@ window.DalsuGame = window.DalsuGame || {};
 
     // Loving arms (reach forward warmly when hugging Harong!)
     ctx.fillStyle = '#fffdf7';
-    if (hugging) {
+    if (hugging && !opts.frontArms) {
       ctx.beginPath(); ctx.ellipse(26, 8, 16, 7, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    } else {
+    } else if (!hugging) {
       ctx.beginPath(); ctx.ellipse(-22, 10, 8, 6, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.ellipse(22, 10, 8, 6, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
@@ -1424,7 +1425,36 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.restore();
   }
 
+  // One shared pose for the island and the printed spread. The last frame holds.
+  function drawHug(c,x,y,age,scale,child={}) {
+    const t=G.ArtStyle.still()?1.7:Math.min(1.7,age);
+    const p=Math.min(1,t/1.45), ease=p*p*(3-2*p);
+    const gap=137-81*ease;
+    const {oval,stroke}=G.Book.pen(c,G.ArtStyle.ink,3);
+    c.save();c.translate(x,y);c.scale(scale,scale);
+    oval(0,0,115,10,'#78385333',null);
+    for(const side of [-1,1]) {
+      c.save();c.translate(gap*side,-12);c.rotate(-side*.16*ease);
+      drawParentDalsu(c,side<0?'mom':'dad',0,0,t,{scale:1,facing:-side,hugging:p>.62,frontArms:true});
+      c.restore();
+    }
+    G.Art.drawDalsu(c,0,4,{time:t,scale:.88,expression:p>.72?'bed':'cheer',...child});
+    if(p>.62) {
+      for(const side of [-1,1]) {
+        c.save();c.scale(side,1);c.translate(gap,-36);
+        c.rotate(.75*(1-ease));
+        const sleeve=side<0?'#f9a8d4':'#60a5fa';
+        stroke('M-8 0 Q-15 10 -29 12',G.ArtStyle.ink,18);
+        stroke('M-8 0 Q-15 10 -29 12',sleeve,12);
+        oval(-35,13,10,7,'#fffdf7');c.restore();
+      }
+      G.Art.drawHeart(c,0,-114,11*ease,'#f65470');
+    }
+    c.restore();
+  }
+
   G.WorldArt = {
+    drawHug,
     drawDalsuCar,
     drawDalsuBoat,
     drawSeatbeltCutin,

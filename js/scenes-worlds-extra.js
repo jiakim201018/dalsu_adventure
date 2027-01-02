@@ -100,6 +100,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Trips.snowSky(this,RUNNER_PLAYER_X,RUNNER_GROUND_Y);
       this.swarmAnnounced = false;
       this.swarmBannerTimer = 0;
+      this.moment = null;
       this.finished = false;
       this.finishTimer = 0;
       this.ambulanceRescue = null;
@@ -199,10 +200,10 @@ window.DalsuGame = window.DalsuGame || {};
 
     spawnBurst(x, y, color = '#fde047', count = 10) {
       for (let i = 0; i < count; i++) {
-        const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-        const spd = 70 + Math.random() * 170;
+        const a = (Math.PI * 2 * i) / count + G.ArtStyle.fleck() * 0.4;
+        const spd = 70 + G.ArtStyle.fleck() * 170;
         this.particles.push({
-          x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 60, color, life: 0.55 + Math.random() * 0.3
+          x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 60, color, life: 0.55 + G.ArtStyle.fleck() * 0.3
         });
       }
     },
@@ -318,7 +319,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Input.vibrate(85, 0.35, 0.5);
       const sx = RUNNER_PLAYER_X + (ob.worldX - this.distance);
       this.spawnBurst(sx, ob.y - 35, color, 12);
-      this.addPop(sx, ob.y - 80, label || '💥 박사 피버 격파! +4원!', color);
+      this.addPop(sx, ob.y - 80, label || '💥 박사 피버 격파! 🪙 +4개!', color);
     },
 
     runSuperSkills(dt) {
@@ -335,7 +336,7 @@ window.DalsuGame = window.DalsuGame || {};
         for (const ob of this.obstacles) {
           const sx = RUNNER_PLAYER_X + (ob.worldX - this.distance);
           if (ob.alive && sx > RUNNER_PLAYER_X && sx < W + 40) {
-            this.smashObstacleSuper(ob, '👑 하이퍼 레이저!! +15원!', '#38bdf8');
+            this.smashObstacleSuper(ob, '👑 하이퍼 레이저!! 🪙 +15개!', '#38bdf8');
           }
         }
       }
@@ -359,7 +360,7 @@ window.DalsuGame = window.DalsuGame || {};
               color: lvl >= 5 ? '#f472b6' : i % 2 === 0 ? '#38bdf8' : '#fde047',
               seed: Math.floor(this.time * 40) + i * 7
             });
-            this.smashObstacleSuper(ob, '⚡ 썬더 피버 번개! +15원!', '#38bdf8', true);
+            this.smashObstacleSuper(ob, '⚡ 썬더 피버 번개! 🪙 +15개!', '#38bdf8', true);
           });
         } else {
           this.projectiles.push({ x: RUNNER_PLAYER_X + 35, y: this.playerY - 42, vx: 820, vy: 0, kind: 'elec_orb' });
@@ -495,10 +496,10 @@ window.DalsuGame = window.DalsuGame || {};
         if (this.finishTimer >= 1.55) {
           const st = this.stage;
           if (G.Data.GATEKEEPERS && G.Data.GATEKEEPERS[st.id]) {
-            G.switchScene('gatekeeper', { stage: st, coinsEarned: this.coinsEarned });
+            G.switchScene('gatekeeper', { stage: st, coinsEarned: this.coinsEarned, moment:this.moment });
           } else {
             const bonus = Math.round((st.clearBonus || 120) * G.Data.getDifficultyConfig(G.state).rewardScale);
-            G.Data.markStageCleared(G.state, st.id);
+            G.Data.markStageCleared(G.state, st.id, this.moment);
             G.state.money += this.coinsEarned + bonus;
             G.Data.saveState(G.state); G.UI.updateHUD();
             G.switchScene('gacha', { earnedSoFar: this.coinsEarned + bonus, clearedStage: st });
@@ -673,13 +674,13 @@ window.DalsuGame = window.DalsuGame || {};
           const sx = RUNNER_PLAYER_X + (ob.worldX - this.distance);
           if (Math.abs(pr.x - sx) < 62 && Math.abs(pr.y - (ob.y - 30)) < 68) {
             if (pr.kind !== 'star' && pr.kind !== 'arrow') {
-              this.smashObstacleSuper(ob, pr.kind === 'comet' ? '🌌 유성 격파! +4원' : '💡 박사빔! +4원', '#fde047');
+              this.smashObstacleSuper(ob, pr.kind === 'comet' ? '🌌 유성 격파! 🪙 +4개' : '💡 박사빔! 🪙 +4개', '#fde047');
               if (pr.kind !== 'comet') pr.dead = true;
             } else if (ob.kind === 'monster' || ob.kind === 'low_spike') {
               ob.alive = false; pr.dead = true;
               this.coinsEarned += 4; G.Audio.sfx.monsterDefeat();
               this.spawnBurst(sx, ob.y - 30, '#fde047', 10);
-              this.addPop(sx, ob.y - 68, '눈괴물 뿅! +4원 ✨', '#fde047');
+              this.addPop(sx, ob.y - 68, '눈괴물 뿅! 🪙 +4개 ✨', '#fde047');
             }
           }
         }
@@ -707,7 +708,7 @@ window.DalsuGame = window.DalsuGame || {};
               ob.alive = false; this.vy = -520; this.jumpsLeft = 2;
               this.coinsEarned += 4; G.Audio.sfx.monsterDefeat();
               this.spawnBurst(sx, ob.y - 30, '#fde047', 10);
-              this.addPop(sx, ob.y - 70, '폴짝 격파! +4원!', '#fde047');
+              this.addPop(sx, ob.y - 70, '폴짝 격파! 🪙 +4개!', '#fde047');
               continue;
             }
             hit = true;
@@ -716,7 +717,7 @@ window.DalsuGame = window.DalsuGame || {};
 
         if (hit) {
           if (this.superTimer > 0) {
-            this.smashObstacleSuper(ob, '💥 박사 피버 돌파! +4원!', '#fde047');
+            this.smashObstacleSuper(ob, '💥 박사 피버 돌파! 🪙 +4개!', '#fde047');
           } else {
             ob.alive = false;
             this.hurtDalsu(3, ob.kind === 'high_gate' ? '❄️ 앗! 쏙 숙여요! 🩹' : '❄️ 아야! 점프 조심! 🩹');
@@ -754,13 +755,13 @@ window.DalsuGame = window.DalsuGame || {};
             this.coinsEarned += 5; this.combo += 1; this.comboTimer = 2.6;
             if (G.Audio.sfx.bigStar) G.Audio.sfx.bigStar(); else G.Audio.sfx.peach();
             this.spawnBurst(sx, it.y, '#fde047', 10);
-            this.addPop(sx, it.y - 26, '🌟 대왕 별코인 +5원!', '#fde047');
+            this.addPop(sx, it.y - 26, '🌟 대왕 별코인 🪙 +5개!', '#fde047');
           } else {
             this.coinsEarned += 1; this.combo += 1; this.comboTimer = 2.4;
             if (G.Audio.sfx.starCandy) G.Audio.sfx.starCandy(this.combo); else G.Audio.sfx.coin();
             if (this.combo > 0 && this.combo % 20 === 0) {
               this.coinsEarned += 8;
-              this.addPop(RUNNER_PLAYER_X, this.playerY - 105, `🔥 ${this.combo} 콤보 보너스 +8원!!`, '#fb7185');
+              this.addPop(RUNNER_PLAYER_X, this.playerY - 105, `🔥 ${this.combo} 콤보 보너스 🪙 +8개!!`, '#fb7185');
             }
           }
         }
@@ -971,7 +972,7 @@ window.DalsuGame = window.DalsuGame || {};
       const t = this.time;
       const isAurora = this.stage && this.stage.id === '3-2';
       ctx.save();
-      if (G.prefs.shake && this.shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 7);
+      if (!G.ArtStyle.still() && this.shakeTimer > 0) ctx.translate((G.ArtStyle.fleck() - 0.5) * 9, (G.ArtStyle.fleck() - 0.5) * 7);
 
       // Subtle exhilarating downhill slope tilt (+3°) so the player feels like racing DOWN a snow mountain!
       ctx.translate(W * 0.5, H * 0.52);
@@ -1095,7 +1096,7 @@ window.DalsuGame = window.DalsuGame || {};
         } else if (it.kind === 'peach') {
           G.Art.drawMysticPeach(ctx, sx, it.y, t, 1.05);
         } else if (it.kind === 'big_star') {
-          G.Art.drawStar(ctx, sx, it.y + Math.sin(t * 7 + sx * 0.02) * 5, 5, 22, 10, '#fde047', '#d97706');
+          G.Art.drawStar(ctx, sx, it.y + Math.sin(t * 7 + sx * 0.02) * 5, 5, 24, 13, '#ffdf36', '#77415c');
         } else {
           G.Art.drawStar(ctx, sx, it.y + Math.sin(t * 6 + sx * 0.03) * 4, 5, 13, 6, candyColors[it.colorIdx || 0], '#1e293b');
         }
@@ -1241,6 +1242,8 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.beginPath(); ctx.moveTo(pr.x - 16, pr.y); ctx.lineTo(pr.x + 14, pr.y); ctx.stroke();
           G.Art.drawHeart(ctx, pr.x + 16, pr.y, 7, '#fb7185');
         } else {
+          ctx.save();ctx.translate(pr.x,pr.y);ctx.rotate(Math.atan2(pr.vy||0,pr.vx||1));
+          G.Book.pen(ctx).path('M-39 0 L-5 -6 V6Z','#f7bfea','#86449a',2);ctx.restore();
           G.Art.drawStar(ctx, pr.x, pr.y, 5, pr.kind === 'comet' ? 18 : 14, 6, pr.kind === 'comet' ? '#e879f9' : '#fde047', '#ec4899');
         }
       }
@@ -1515,6 +1518,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.ringWaveDone = false;
       this.swarmAnnounced = false;
       this.swarmBannerTimer = 0;
+      this.moment = null;
       this.finished = false;
       this.finishTimer = 0;
       this.ambulanceRescue = null;
@@ -1556,9 +1560,9 @@ window.DalsuGame = window.DalsuGame || {};
 
     spawnBurst(x, y, color = '#fde047', count = 8) {
       for (let i = 0; i < count; i++) {
-        const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-        const spd = 70 + Math.random() * 160;
-        this.particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, color, life: 0.48 + Math.random() * 0.25 });
+        const a = (Math.PI * 2 * i) / count + G.ArtStyle.fleck() * 0.4;
+        const spd = 70 + G.ArtStyle.fleck() * 160;
+        this.particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, color, life: 0.48 + G.ArtStyle.fleck() * 0.25 });
       }
     },
 
@@ -1608,7 +1612,7 @@ window.DalsuGame = window.DalsuGame || {};
           this.shakeTimer = 0.65;
           G.Audio.sfx.endingFanfare();
           G.Input.vibrate(420, 0.8, 0.9);
-          this.addPop(en.x, en.y - 80, en.isFinalKraken ? '👑 심해 대왕 크라켄 완전 격파!! +60원!! 💎' : '🐙 크라켄 대장 격파!! +30원!! 💎', '#fde047');
+          this.addPop(en.x, en.y - 80, en.isFinalKraken ? '👑 심해 대왕 크라켄 완전 격파!! 🪙 +60개!! 💎' : '🐙 크라켄 대장 격파!! 🪙 +30개!! 💎', '#fde047');
           for (let i = 0; i < 16; i++) {
             const a = (Math.PI * 2 * i) / 16;
             this.gems.push({ x: en.x + Math.cos(a) * 52, y: en.y + Math.sin(a) * 52, val: 2, color: '#facc15' });
@@ -1627,7 +1631,7 @@ window.DalsuGame = window.DalsuGame || {};
         } else if (en.boss) {
           this.shakeTimer = 0.3;
           G.Audio.sfx.gachaPop();
-          this.addPop(en.x, en.y - 45, '👑 대왕 바다괴물 격파!! +50원!! 💎', '#fde047');
+          this.addPop(en.x, en.y - 45, '👑 대왕 바다괴물 격파!! 🪙 +50개!! 💎', '#fde047');
           for (let i = 0; i < 12; i++) {
             const a = (Math.PI * 2 * i) / 12;
             this.gems.push({ x: en.x + Math.cos(a) * 38, y: en.y + Math.sin(a) * 38, val: 2, color: '#facc15' });
@@ -2336,10 +2340,10 @@ window.DalsuGame = window.DalsuGame || {};
         if (this.finishTimer >= 1.65) {
           const st = this.stage;
           if (G.Data.GATEKEEPERS && G.Data.GATEKEEPERS[st.id]) {
-            G.switchScene('gatekeeper', { stage: st, coinsEarned: this.coinsEarned });
+            G.switchScene('gatekeeper', { stage: st, coinsEarned: this.coinsEarned, moment:this.moment });
           } else {
             const bonus = Math.round((st.clearBonus || 165) * G.Data.getDifficultyConfig(G.state).rewardScale);
-            G.Data.markStageCleared(G.state, st.id);
+            G.Data.markStageCleared(G.state, st.id, this.moment);
             G.state.money += this.coinsEarned + bonus;
             G.Data.saveState(G.state); G.UI.updateHUD();
             G.switchScene('gacha', { earnedSoFar: this.coinsEarned + bonus, clearedStage: st });
@@ -2638,7 +2642,7 @@ window.DalsuGame = window.DalsuGame || {};
       const t = this.time;
       const isSunset = this.stage && this.stage.id === '4-2';
       ctx.save();
-      if (G.prefs.shake && this.shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 7);
+      if (!G.ArtStyle.still() && this.shakeTimer > 0) ctx.translate((G.ArtStyle.fleck() - 0.5) * 9, (G.ArtStyle.fleck() - 0.5) * 7);
 
       // Deep sparkling ocean floor gradient
       const bg = ctx.createLinearGradient(0, 0, 0, H);
@@ -2784,7 +2788,7 @@ window.DalsuGame = window.DalsuGame || {};
         const kd = this.krakenDying;
         ctx.save();
         ctx.globalAlpha = Math.max(0.15, 1 - kd.timer / kd.duration);
-        this.drawColossalKraken(ctx, { x: kd.x + (Math.random() - 0.5) * 14, y: kd.y + (Math.random() - 0.5) * 10, isFinalKraken: true, phase2: kd.phase2, flash: 1 }, t);
+        this.drawColossalKraken(ctx, { x: kd.x + (G.ArtStyle.fleck() - 0.5) * 14, y: kd.y + (G.ArtStyle.fleck() - 0.5) * 10, isFinalKraken: true, phase2: kd.phase2, flash: 1 }, t);
         ctx.restore();
       }
 
@@ -2892,6 +2896,8 @@ window.DalsuGame = window.DalsuGame || {};
         } else if (pr.kind === 'arrow') {
           G.Art.drawHeart(ctx, pr.x, pr.y, 9, '#fb7185');
         } else {
+          ctx.save();ctx.translate(pr.x,pr.y);ctx.rotate(Math.atan2(pr.vy||0,pr.vx||1));
+          G.Book.pen(ctx).path('M-39 0 L-5 -6 V6Z','#f7bfea','#86449a',2);ctx.restore();
           G.Art.drawStar(ctx, pr.x, pr.y, 5, pr.kind === 'comet' ? 18 : 13, 6, pr.kind === 'comet' ? '#e879f9' : '#fde047', '#ec4899');
         }
       }

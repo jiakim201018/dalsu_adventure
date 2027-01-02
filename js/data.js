@@ -3,12 +3,14 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '4.8';
+  const APP_VERSION = '4.9';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
   const DEFAULT_SLOT_NAMES = ['하롱이 1', '하롱이 2', '하롱이 3'];
   let onSaveListener = null;
-  let lanSyncAvailable = null;
+/* dev:start */  const development = !!window.document?.querySelector?.('meta[name="harong-dev"][content="enabled"]') &&
+    !window.Capacitor?.isNativePlatform?.();
+/* dev:end */  let lanSyncAvailable = null;
   let migratedPreV1Notice = false;
 
   const OUTFITS = [
@@ -234,12 +236,12 @@ window.DalsuGame = window.DalsuGame || {};
   ];
 
   const GACHA_POOL = [
-    { id: 'coins_mid', weight: 22, color: '#38bdf8', emoji: '💰', title: '반짝 돈 주머니!', desc: '돈 +25원 획득!', money: 25, arrows: 0, medkits: 0, fullHeal: false },
-    { id: 'coins_big', weight: 16, color: '#f472b6', emoji: '💵', title: '대박 돈다발!!', desc: '우와! 돈 +45원 획득!', money: 45, arrows: 0, medkits: 0, fullHeal: false },
-    { id: 'gold_bar', weight: 14, color: '#facc15', emoji: '🥇', title: '반짝이는 황금(금)!!', desc: '귀한 금을 뽑았어요! 돈 +70원 보너스!', money: 70, arrows: 0, medkits: 0, fullHeal: false },
-    { id: 'arrows_drop', weight: 18, color: '#fb923c', emoji: '🏹', title: '반짝 화살 다발!', desc: '화살 +10개 & 보너스 돈 +15원!', money: 15, arrows: 10, medkits: 0, fullHeal: false },
-    { id: 'golden_peach', weight: 15, color: '#fb7185', emoji: '🍑', title: '황금 신비의 복숭아!', desc: '에너지 풀(만피) 회복 + 돈 +20원!', money: 20, arrows: 0, medkits: 0, fullHeal: true },
-    { id: 'lucky_kit', weight: 15, color: '#34d399', emoji: '🧰', title: '행운의 구급상자!', desc: '구급상자 +1개 & 보너스 돈 +20원!', money: 20, arrows: 0, medkits: 1, fullHeal: false }
+    { id: 'coins_mid', weight: 22, color: '#38bdf8', emoji: '💰', title: '반짝 돈 주머니!', desc: '🪙 +25개 획득!', money: 25, arrows: 0, medkits: 0, fullHeal: false },
+    { id: 'coins_big', weight: 16, color: '#f472b6', emoji: '💵', title: '대박 돈다발!!', desc: '우와! 🪙 +45개 획득!', money: 45, arrows: 0, medkits: 0, fullHeal: false },
+    { id: 'gold_bar', weight: 14, color: '#facc15', emoji: '🥇', title: '반짝이는 황금(금)!!', desc: '귀한 금을 뽑았어요! 🪙 +70개 보너스!', money: 70, arrows: 0, medkits: 0, fullHeal: false },
+    { id: 'arrows_drop', weight: 18, color: '#fb923c', emoji: '🏹', title: '반짝 화살 다발!', desc: '화살 +10개 & 보너스 🪙 +15개!', money: 15, arrows: 10, medkits: 0, fullHeal: false },
+    { id: 'golden_peach', weight: 15, color: '#fb7185', emoji: '🍑', title: '황금 신비의 복숭아!', desc: '에너지 풀(만피) 회복 + 🪙 +20개!', money: 20, arrows: 0, medkits: 0, fullHeal: true },
+    { id: 'lucky_kit', weight: 15, color: '#34d399', emoji: '🧰', title: '행운의 구급상자!', desc: '구급상자 +1개 & 보너스 🪙 +20개!', money: 20, arrows: 0, medkits: 1, fullHeal: false }
   ];
 
   const INTERIOR_CATALOG = {
@@ -483,7 +485,7 @@ window.DalsuGame = window.DalsuGame || {};
       needs: { berry: 1, milk: 1 },
       heal: 8,
       bonusMoney: 8,
-      desc: '폭신한 생크림에 반짝 딸기를 얹은 달콤한 케이크! (에너지 +8, +8원)',
+      desc: '폭신한 생크림에 반짝 딸기를 얹은 달콤한 케이크! (에너지 +8, 🪙 +8개)',
       eatLine: '냠냠! 생크림이 입안에서 사르르 녹아! 🍰♡'
     },
     {
@@ -493,7 +495,7 @@ window.DalsuGame = window.DalsuGame || {};
       needs: { peach_jam: 1, honey: 1 },
       heal: 10,
       bonusMoney: 12,
-      desc: '향긋한 복숭아 잼과 황금 꿀이 듬뿍 올라간 팬케이크! (에너지 +10, +12원)',
+      desc: '향긋한 복숭아 잼과 황금 꿀이 듬뿍 올라간 팬케이크! (에너지 +10, 🪙 +12개)',
       eatLine: '와아~ 달콤한 꿀이랑 복숭아가 최고야! 🥞★'
     },
     {
@@ -503,7 +505,7 @@ window.DalsuGame = window.DalsuGame || {};
       needs: { milk: 1, star_sugar: 1 },
       heal: 10,
       bonusMoney: 15,
-      desc: '탱글탱글 흔들릴 때마다 별가루가 반짝이는 구름 푸딩! (에너지 +10, +15원)',
+      desc: '탱글탱글 흔들릴 때마다 별가루가 반짝이는 구름 푸딩! (에너지 +10, 🪙 +15개)',
       eatLine: '탱글탱글! 별빛처럼 반짝이는 맛이야! 🍮✨'
     },
     {
@@ -513,7 +515,7 @@ window.DalsuGame = window.DalsuGame || {};
       needs: { choco: 1, star_sugar: 1 },
       heal: 12,
       bonusMoney: 18,
-      desc: '진한 달콤 초코에 별빛 스프링클이 솔솔 뿌려진 도넛! (에너지 +12, +18원)',
+      desc: '진한 달콤 초코에 별빛 스프링클이 솔솔 뿌려진 도넛! (에너지 +12, 🪙 +18개)',
       eatLine: '바삭 달콤! 초코 도넛 너무 맛있어!! 🍩♡'
     },
     {
@@ -523,7 +525,7 @@ window.DalsuGame = window.DalsuGame || {};
       needs: { berry: 1, honey: 1 },
       heal: 14,
       bonusMoney: 20,
-      desc: '아이스크림과 반짝 딸기, 황금 꿀이 층층이 쌓인 파르페! (에너지 +14, +20원)',
+      desc: '아이스크림과 반짝 딸기, 황금 꿀이 층층이 쌓인 파르페! (에너지 +14, 🪙 +20개)',
       eatLine: '시원하고 달콤해! 기분이 하늘로 날아갈 것 같아! 🍨✨'
     },
     {
@@ -533,7 +535,7 @@ window.DalsuGame = window.DalsuGame || {};
       needs: { peach_jam: 1, choco: 1, star_sugar: 1 },
       heal: 999,
       bonusMoney: 35,
-      desc: '전설의 재료로 만드는 최고급 3단 무지개 케이크! (에너지 풀 회복 + 35원!)',
+      desc: '전설의 재료로 만드는 최고급 3단 무지개 케이크! (에너지 풀 회복 + 🪙 35개!)',
       eatLine: '우와아!! 세상에서 제일 맛있는 스페셜 케이크야!! 🎂👑'
     },
     {
@@ -545,7 +547,7 @@ window.DalsuGame = window.DalsuGame || {};
       needs: { legend_stardust: 1, berry: 1, star_sugar: 1 },
       heal: 999,
       bonusMoney: 55,
-      desc: '[레전드 키오스크 전용] 전설의 별빛 가루로 굽는 궁극의 4단 무지개 왕관 케이크! (풀 회복 + 55원!)',
+      desc: '[레전드 키오스크 전용] 전설의 별빛 가루로 굽는 궁극의 4단 무지개 왕관 케이크! (풀 회복 + 🪙 55개!)',
       eatLine: '우와아아!! 입안에서 무지개 별이 터지는 전설의 맛이야!! 🎂👑✨'
     }
   ];
@@ -684,9 +686,10 @@ window.DalsuGame = window.DalsuGame || {};
     };
   }
 
-  function markStageCleared(state, stageId) {
+  function markStageCleared(state, stageId, moment) {
     const st = STAGES.find((s) => s.id === stageId);
     if (!st) return;
+    for (const key of ['stunt','aurora','reunion']) if (moment?.[key]) state.memories[key]=true;
     if (!state.adventure) state.adventure = createDefaultAdventure();
     if (!state.adventure.clearedStages.includes(stageId)) {
       state.adventure.clearedStages.push(stageId);
@@ -756,7 +759,7 @@ window.DalsuGame = window.DalsuGame || {};
       quizCount: 2,
       intro: '잠깐 멈춰! 난 동굴 수문장 보석 두더지 모구야! 내 수수께끼 2문제를 모두 맞춰야 산길로 나갈 수 있어!',
       giftLine: '우와!! 두 문제 다 맞추다니 정말 천재다! 약속대로 「💎 별빛 수정」을 줄게! 상점 공방에서 써 봐!',
-      replayGiftLine: '이미 별빛 수정이 있네! 그래도 멋지게 다 맞췄으니까 용돈 +20원 줄게!',
+      replayGiftLine: '이미 별빛 수정이 있네! 그래도 멋지게 다 맞췄으니까 동전 20개 줄게!',
       dalsuThanks: '고마워 모구야!! 이제 자동차 타고 산길 레이싱 출발해 볼게! 🚗✨',
       riddles: [
         {
@@ -862,7 +865,7 @@ window.DalsuGame = window.DalsuGame || {};
       quizCount: 2,
       intro: '충성! 산길 관문 지킴이 다람쥐 대장 토리다! 내 수수께끼 2문제를 맞춰야 얼음왕국으로 통과할 수 있지!',
       giftLine: '대합격!! 충성!! 내 보물 「🌰 황금 도토리 보석」을 선물할게! 상점 공방에서 예쁜 아이템을 만들어 봐!',
-      replayGiftLine: '이미 황금 도토리 보석을 가지고 있군! 명예 보너스 +20원이다!',
+      replayGiftLine: '이미 황금 도토리 보석을 가지고 있군! 보너스 동전 20개다!',
       dalsuThanks: '와아~ 고마워 토리 대장! 이제 눈썰매 타고 얼음왕국으로 갈게! 🛷✨',
       riddles: [
         {
@@ -968,7 +971,7 @@ window.DalsuGame = window.DalsuGame || {};
       quizCount: 2,
       intro: '뒤뚱뒤뚱~ 안녕! 난 얼음왕국 수문장 펭귄 핑핑이야! 내 수수께끼 2문제를 모두 맞춰야 바다로 나갈 수 있어!',
       giftLine: '뒤뚱뒤뚱 만세!! 정답이야! 반짝이는 「❄️ 눈꽃 다이아」를 줄게! 상점 공방에서 얼음공주 아이템을 만들어 봐!',
-      replayGiftLine: '눈꽃 다이아는 이미 있구나! 멋지게 맞췄으니까 반짝 용돈 +20원 줄게!',
+      replayGiftLine: '눈꽃 다이아는 이미 있구나! 멋지게 맞췄으니까 반짝 동전 20개 줄게!',
       dalsuThanks: '고마워 핑핑아!! 이제 모험 배를 타고 바다로 출발할게! ⛵✨',
       riddles: [
         {
@@ -1076,7 +1079,7 @@ window.DalsuGame = window.DalsuGame || {};
       intro: '뽀글뽀글~ 난 바다 마지막 수문장 진주조개야! 내 진주가 탐나면 재미있는 수수께끼 2문제를 맞춰보시지!',
       giftLine: '으윽... 두 문제 다 맞추다니! 약속은 약속이니까 내 소중한 진주 여기 있어... 🫧',
       tearLine: '으아아앙~ 😭 나 이제 진주 없어어어!! 입속이 텅 비었어!! ㅠㅠ (그래도 예쁘게 써... 훌쩍!)',
-      replayGiftLine: '어? 이미 내 진주 가져갔잖아! 그래도 잘 맞췄으니까 용돈 +20원 줄게~ 훌쩍!',
+      replayGiftLine: '어? 이미 내 진주 가져갔잖아! 그래도 잘 맞췄으니까 동전 20개 줄게~ 훌쩍!',
       dalsuThanks: '고마워 조개야~ 울지 마! 상점에서 진주 목걸이랑 귀걸이 만들어서 꼭 보여줄게! 🫧✨',
       riddles: [
         {
@@ -1715,7 +1718,7 @@ window.DalsuGame = window.DalsuGame || {};
     m.schemaVersion = SCHEMA_VERSION;
     const isPreV1 = raw.gameVersion === undefined || raw.gameVersion === null || !isVerAtLeast(raw.gameVersion, '1.0');
     if (isPreV1) {
-      // One-time v1.0 economy reset for pre-v1.0 saves: initialize money cleanly to 200원!
+      // One-time v1.0 economy reset for pre-v1.0 saves: initialize money cleanly to 🪙 200개!
       m.money = 200;
       m.gameVersion = APP_VERSION;
     } else {
@@ -1937,6 +1940,7 @@ window.DalsuGame = window.DalsuGame || {};
       localStorage.setItem(SAVE_STORE_KEY, JSON.stringify(store));
       return true;
     } catch (e) {
+      G.UI?.toast?.('저장하지 못했어요. 저장 공간을 확인해 주세요.');
       return false;
     }
   }
@@ -2010,7 +2014,7 @@ window.DalsuGame = window.DalsuGame || {};
       store.slots[idx].slotName = trimmed;
       store.slots[idx].updatedAt = Date.now();
     }
-    writeSaveStore(store);
+    if (!writeSaveStore(store)) return false;
     if (idx === store.activeSlot && G.state) {
       G.state.slotName = trimmed;
     }
@@ -2108,7 +2112,7 @@ window.DalsuGame = window.DalsuGame || {};
 
   function importSlotObject(obj, targetSlotIdx) {
     const candidate = obj && obj.slot ? obj.slot : obj;
-    if (!candidate || typeof candidate !== 'object' || candidate.money === undefined) {
+    if (!candidate || typeof candidate !== 'object' || typeof candidate.money !== 'number' || !Number.isFinite(candidate.money) || candidate.money < 0) {
       return { ok: false, error: '하롱이의 모험 세이브 파일이 아닌 것 같아요!' };
     }
     const idx = Math.max(0, Math.min(SLOT_COUNT - 1, Number(targetSlotIdx) || 0));
@@ -2116,7 +2120,7 @@ window.DalsuGame = window.DalsuGame || {};
     migrated.updatedAt = Date.now();
     const store = getSaveStore();
     store.slots[idx] = migrated;
-    writeSaveStore(store);
+    if (!writeSaveStore(store)) return {ok:false,error:'저장 공간이 부족해요. 기록은 그대로예요.'};
     return { ok: true, state: migrated };
   }
 
@@ -2129,8 +2133,9 @@ window.DalsuGame = window.DalsuGame || {};
     }
   }
 
-  // ---- Optional Local Home Wi-Fi Server Sync (gracefully hidden on public static hosting) ----
+/* dev:start */  // ---- Optional Local Home Wi-Fi Server Sync (gracefully hidden on public static hosting) ----
   async function checkLanSyncAvailable() {
+    if (!development) return false;
     if (lanSyncAvailable !== null) return lanSyncAvailable;
     if (location.protocol !== 'http:' && location.protocol !== 'https:') {
       lanSyncAvailable = false;
@@ -2147,6 +2152,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   async function pushLanSaves() {
+    if (!development) return false;
     const store = getSaveStore();
     const res = await fetch('./api/saves', {
       method: 'POST',
@@ -2158,6 +2164,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   async function pullLanSaves() {
+    if (!development) return false;
     const res = await fetch('./api/saves', { method: 'GET', cache: 'no-store' });
     if (!res.ok) throw new Error('서버 불러오기 실패');
     const data = await res.json();
@@ -2171,7 +2178,7 @@ window.DalsuGame = window.DalsuGame || {};
     return store;
   }
 
-  function formatSaveTime(ts) {
+/* dev:end */  function formatSaveTime(ts) {
     if (!ts) return '저장 기록 없음';
     const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
     if (diffSec < 60) return '방금 전';
@@ -2296,9 +2303,10 @@ window.DalsuGame = window.DalsuGame || {};
     importSlotCode,
     exportSlotJson,
     importSlotJson,
+/* dev:start */    development,
     checkLanSyncAvailable,
     pushLanSaves,
-    pullLanSaves,
+    pullLanSaves,/* dev:end */
     formatSaveTime,
     formatPlayTime,
     setOnSaveListener,

@@ -86,7 +86,7 @@ window.DalsuGame = window.DalsuGame || {};
               <div class="save-slot-name">${st ? escapeHtml(st.slotName) : G.Data.DEFAULT_SLOT_NAMES[idx]}</div>
               ${st ? `
                 <div class="save-stat-grid">
-                  <span>🪙 ${st.money}원</span>
+                  <span>🪙 ${st.money}개</span>
                   <span>💚 ${st.energy}/${st.maxEnergy}</span>
                   <span>💡 Lv.${st.smartLevel}</span>
                   <span>⛰️ ${st.cavesCleared}회</span>
@@ -133,11 +133,11 @@ window.DalsuGame = window.DalsuGame || {};
               <button class="mini-act-btn" id="save-import-file" type="button">📤 파일 불러오기</button>
               <button class="mini-act-btn" id="save-export-code" type="button" ${selData ? '' : 'disabled'}>🔑 백업 코드 복사</button>
               <button class="mini-act-btn" id="save-import-code" type="button">📋 코드 불러오기</button>
-              ${lanReady ? `
+${"" /* dev:start */}              ${lanReady ? `
                 <button class="mini-act-btn lan-btn" id="save-lan-push" type="button">☁️ 집 Wi-Fi 서버에 저장</button>
                 <button class="mini-act-btn lan-btn" id="save-lan-pull" type="button">☁️ 집 Wi-Fi 서버에서 가져오기</button>
               ` : ''}
-              <input id="save-file-input" type="file" accept=".json,application/json" style="display:none;" />
+${"" /* dev:end */}              <input id="save-file-input" type="file" accept=".json,application/json" style="display:none;" />
             </div>
           </div>
         </div>
@@ -157,7 +157,7 @@ window.DalsuGame = window.DalsuGame || {};
     const quickNow = document.getElementById('save-quick-now');
     if (quickNow) {
       quickNow.onclick = () => {
-        G.Data.saveState(G.state, { manual: true });
+        if (!G.Data.saveState(G.state, { manual: true })) return;
         G.Audio.sfx.buy();
         G.UI.toast(`💾 슬롯 ${G.Data.getActiveSlotIndex() + 1} (${G.state.slotName}) 저장 완료!`);
         render();
@@ -191,7 +191,7 @@ window.DalsuGame = window.DalsuGame || {};
         const currentName = cur ? cur.slotName : G.Data.DEFAULT_SLOT_NAMES[selectedSlot];
         const next = window.prompt(`슬롯 ${selectedSlot + 1}의 이름을 입력해 주세요 (최대 14글자):`, currentName);
         if (next && next.trim()) {
-          G.Data.renameSlot(selectedSlot, next);
+          if (!G.Data.renameSlot(selectedSlot, next)) return;
           G.Audio.sfx.uiOk();
           G.UI.toast(`✏️ 슬롯 이름이 '${next.trim()}'(으)로 바뀌었어요!`);
           G.UI.updateHUD();
@@ -234,7 +234,7 @@ window.DalsuGame = window.DalsuGame || {};
           return;
         }
         confirmDeleteSlot = -1;
-        G.Data.deleteSlot(selectedSlot);
+        if (!G.Data.deleteSlot(selectedSlot)) return;
         G.Audio.sfx.uiBack();
         // Keep the deleted slot genuinely EMPTY! Switch to remaining slot or clean in-memory state.
         G.state = G.Data.peekState();
@@ -247,16 +247,22 @@ window.DalsuGame = window.DalsuGame || {};
     // Export JSON file
     const expFile = document.getElementById('save-export-file');
     if (expFile) {
-      expFile.onclick = () => {
+      expFile.onclick = async () => {
         const json = G.Data.exportSlotJson(selectedSlot);
         if (!json) return;
-        const st = G.Data.getAllSlots()[selectedSlot];
-        const safeName = (st ? st.slotName : `slot${selectedSlot + 1}`).replace(/[^\w가-힣-]/g, '');
+        const backup=window.Capacitor?.Plugins?.HarongBackup;
+        if(window.Capacitor?.getPlatform?.()==='android' && backup) {
+          try {
+            const result=await backup.write({json});
+            if(result.saved) G.UI.toast('📥 백업을 저장했어요!');
+          } catch {G.UI.toast('백업을 저장하지 못했어요.');}
+          return;
+        }
         const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `harong-save-${safeName || 'slot'}.json`;
+        a.download = `harong-save-${selectedSlot+1}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -336,12 +342,12 @@ window.DalsuGame = window.DalsuGame || {};
       };
     }
 
-    // Optional Home Wi-Fi LAN sync buttons
+/* dev:start */    // Optional Home Wi-Fi LAN sync buttons
     const lanPush = document.getElementById('save-lan-push');
     if (lanPush) {
       lanPush.onclick = async () => {
         try {
-          G.Data.saveState(G.state, { silent: true });
+          if (!G.Data.saveState(G.state, { silent: true })) return;
           await G.Data.pushLanSaves();
           G.Audio.sfx.buy();
           G.UI.toast('☁️ 집 Wi-Fi 서버에 3개 슬롯을 모두 저장했어요! 다른 기기에서 가져오세요!');
@@ -370,7 +376,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
       };
     }
-  }
+/* dev:end */  }
 
   function playSelectedSlot() {
     const existing = G.Data.getAllSlots()[selectedSlot];
@@ -381,7 +387,7 @@ window.DalsuGame = window.DalsuGame || {};
       );
       const finalName = (name && name.trim()) ? name.trim().slice(0, 14) : G.Data.DEFAULT_SLOT_NAMES[selectedSlot];
       G.state = G.Data.createDefaultState(finalName);
-      G.Data.saveState(G.state, { slotIdx: selectedSlot, manual: true });
+      if (!G.Data.saveState(G.state, { slotIdx: selectedSlot, manual: true })) return;
       G.Audio.sfx.buy();
       G.UI.toast(`✨ '${finalName}'의 새 모험이 시작되었어요!`);
     } else {
@@ -402,7 +408,7 @@ window.DalsuGame = window.DalsuGame || {};
         return;
       }
     }
-    G.Data.saveState(G.state, { slotIdx: selectedSlot, manual: true });
+    if (!G.Data.saveState(G.state, { slotIdx: selectedSlot, manual: true })) return;
     G.Audio.sfx.buy();
     G.UI.toast(`💾 슬롯 ${selectedSlot + 1} (${G.state.slotName})에 저장했어요!`);
     render();
@@ -414,13 +420,13 @@ window.DalsuGame = window.DalsuGame || {};
     onCloseCallback = closeCb || null;
     selectedSlot = G.Data.getActiveSlotIndex();
     render();
-    G.Data.checkLanSyncAvailable().then((avail) => {
+/* dev:start */    if (G.Data.development) G.Data.checkLanSyncAvailable().then((avail) => {
       if (avail !== lanReady) {
         lanReady = avail;
         if (open) render();
       }
     });
-  }
+/* dev:end */  }
 
   function close(silent = false) {
     if (!open) return;

@@ -1,0 +1,14 @@
+{
+  "appId": "local.harong.preview",
+  "appName": "하롱이의 모험",
+  "webDir": "www",
+  "backgroundColor": "#ffefd0",
+  "loggingBehavior": "debug",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true
+  },
+  "plugins": {
+    "SystemBars": {"hidden":true,"insetsHandling":"native"}
+  }
+}

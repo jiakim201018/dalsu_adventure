@@ -1177,7 +1177,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.restore();
   }
 
-  function drawFace(ctx, expression, injuryLevel, time) {
+  function drawFace(ctx, expression, injuryLevel, time, blink) {
     ctx.save();
     ctx.strokeStyle = OUTLINE;
     ctx.fillStyle = OUTLINE;
@@ -1313,14 +1313,18 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.lineTo(-8, -26.5);
         ctx.lineTo(-16, -22);
         ctx.stroke();
-        // Right glossy dot eye
-        ctx.beginPath();
-        ctx.arc(11, -27, 4.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(12.5, -28.5, 1.5, 0, Math.PI * 2);
-        ctx.fill();
+        if (blink) {
+          ctx.beginPath();ctx.moveTo(6,-27);ctx.quadraticCurveTo(11,-23,16,-27);ctx.stroke();
+        } else {
+          // Right glossy dot eye
+          ctx.beginPath();
+          ctx.arc(11, -27, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(12.5, -28.5, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
         // Cute cat `:3` / `ω` mouth
         ctx.beginPath();
         ctx.moveTo(-7, -17);
@@ -1376,7 +1380,9 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.scale(facing, 1);
       ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
       ctx.beginPath();
-      ctx.ellipse(0, 34 - bob, 22, 6, 0, 0, Math.PI * 2);
+      const altitude = Math.max(0, (opts.floorY ?? y)-y)/scale;
+      ctx.globalAlpha=1/(1+altitude/110);
+      ctx.ellipse(0, 34 - bob + altitude, 22, 6, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -1411,7 +1417,7 @@ window.DalsuGame = window.DalsuGame || {};
     // 1. Wings behind body
     ctx.save();
     if(opts.grounded) ctx.scale(.72,.68);
-    drawWings(ctx, wings, flap, time);
+    drawWings(ctx, wings, flap + (opts.wingLift || 0), time);
     ctx.restore();
 
     // 2. Cute little legs
@@ -1430,6 +1436,8 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fill();
     ctx.stroke();
 
+    ctx.save();
+    if (opts.squash) {ctx.translate(0,32*opts.squash);ctx.scale(1,1-opts.squash);}
     // 3. Chubby body base
     ctx.fillStyle = '#fffdf7';
     ctx.beginPath();
@@ -1451,6 +1459,7 @@ window.DalsuGame = window.DalsuGame || {};
 
     // 5. Outfit over body!
     drawOutfit(ctx, outfit, time);
+    ctx.restore();
 
     if (outfit === 'none' && accessory === 'none') {
       // The default scarf follows the wing beat and leaves dress-up layers free.
@@ -1467,6 +1476,8 @@ window.DalsuGame = window.DalsuGame || {};
 
     }
 
+    ctx.save();
+    if (opts.look) ctx.rotate(opts.look*facing*.085);
     // 6. Round head
     const porcelain = ctx.createRadialGradient(-9,-38,4,0,-25,28);
     porcelain.addColorStop(0, '#ffffff');
@@ -1482,7 +1493,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.stroke();
 
     // 7. Face expression
-    drawFace(ctx, expression, injuryLevel, time);
+    drawFace(ctx, expression, injuryLevel, time, opts.blink);
 
     // 8. Dynamic Band-Aids & Bandages (CORE DETAIL!)
     drawBandages(ctx, injuryLevel, time);
@@ -1512,6 +1523,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.lineWidth = 1.7;
     ctx.strokeStyle = '#fffbed';
     ctx.beginPath(); ctx.ellipse(0, -1, 17, 5.8, 0, 3.4, 4.85); ctx.stroke();
+    ctx.restore();
     ctx.restore();
 
     // 12. "AHA!!" Lightbulb above Harong when gaining knowledge!
@@ -1721,7 +1733,7 @@ window.DalsuGame = window.DalsuGame || {};
   /**
    * Draws Jia's iconic Cave Tunnel with "으앙" speech bubble from Photo #1!
    */
-  function drawCaveEntrance(ctx, x, y, time, scale = 1) {
+  function drawCaveEntrance(ctx, x, y, time, scale = 1, showBubble = true) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
@@ -1769,7 +1781,7 @@ window.DalsuGame = window.DalsuGame || {};
 
     // Iconic "으앙" speech bubble wobbling beside tunnel!
     const wob = Math.sin(time * 5) * 3;
-    drawSpeechBubble(ctx, 76, -54 + wob, '으앙!', {
+    if (showBubble) drawSpeechBubble(ctx, 76, -54 + wob, '으앙!', {
       bg: '#fff7ed',
       border: '#ea580c',
       color: '#c2410c',
@@ -2269,7 +2281,7 @@ window.DalsuGame = window.DalsuGame || {};
       }
     }
 
-    // Cave Monster alive before hit, star explosion + "+10원" after hit!
+    // Cave Monster alive before hit, star explosion + "🪙 +10개" after hit!
     if (loop < hitTime) {
       drawMonster(ctx, monsterX, floorY, {
         time,
@@ -2293,7 +2305,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.textAlign = 'center';
       ctx.lineWidth = 4;
       ctx.strokeStyle = '#1e293b';
-      const hitLabel = isArrow ? '🏹 화살 명중! +10원' : '⭐ 별탄 명중! +10원';
+      const hitLabel = isArrow ? '🏹 화살 명중! 🪙 +10개' : '⭐ 별탄 명중! 🪙 +10개';
       ctx.strokeText(hitLabel, monsterX - 18, floorY - 62 - ep * 24);
       ctx.fillStyle = '#fde047';
       ctx.fillText(hitLabel, monsterX - 18, floorY - 62 - ep * 24);
@@ -2903,7 +2915,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.textAlign = 'center';
       ctx.lineWidth = 4;
       ctx.strokeStyle = '#1e293b';
-      const pop = bookLevel >= 3 ? '⚡ 찌릿 처치! +15원' : '💥 무적 처치! +15원';
+      const pop = bookLevel >= 3 ? '⚡ 찌릿 처치! 🪙 +15개' : '💥 무적 처치! 🪙 +15개';
       ctx.strokeText(pop, monsterX - 20, floorY - 62 - ep * 20);
       ctx.fillStyle = '#fde047';
       ctx.fillText(pop, monsterX - 20, floorY - 62 - ep * 20);

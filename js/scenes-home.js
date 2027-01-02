@@ -192,6 +192,7 @@ window.DalsuGame = window.DalsuGame || {};
       else if (opts.spawnSide === 'north') { this.x = 640; this.y = 365; }
       else { this.x = 250; this.y = 415; }
 
+      this.landed=this.takeoff=-1;
       this.jumpZ = 0;
       this.jumpVz = 0;
       this.hopQueued = false;
@@ -384,13 +385,13 @@ window.DalsuGame = window.DalsuGame || {};
       if (choosing && shortfall > 0 && recommended >= 0) line = '하나씩 골라 볼까?';
       if (!choosing) {
         if (applied) line = '이미 꾸몄어!';
-        else if (shortfall > 0) line = `${shortfall}원 더 필요해!`;
+        else if (shortfall > 0) line = `🪙 ${shortfall}개 더 필요해!`;
         else if (single) line = price ? '이것만 살까?' : '내 물건이야. 놓아 볼까?';
-        else line = price ? `${plan.count}개를 살까?${plan.saved ? ' ' + plan.saved + '원 할인!' : ''}` : '모두 갖고 있어!';
+        else line = price ? `${plan.count}개를 살까?${plan.saved ? ' ' + plan.saved + '개 할인!' : ''}` : '모두 갖고 있어!';
       }
       const useSingle = choosing && shortfall > 0;
       const unavailable = applied || shortfall > 0;
-      const confirm = applied ? '사용 중' : price ? `${price}원에 사기` : '무료로 꾸미기';
+      const confirm = applied ? '사용 중' : price ? `🪙 ${price}개에 사기` : '무료로 꾸미기';
       const actions = choosing ? `
         <button id="mimi-all" class="${useSingle ? '' : 'suggest'}">방 전체 꾸미기</button>
         <button id="mimi-one" class="${useSingle ? 'suggest' : ''}">하나씩 고르기</button>` : `
@@ -399,7 +400,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.drawRecommendation = showMimiPreview({
         roomId: this.roomId, plan, single, line, actions,
         header: `<div class="ui-title">🎀 미미 실장 추천</div>
-          <span class="mimi-room-name">${room.name}</span><b>🪙 ${G.state.money}원</b>
+          <span class="mimi-room-name">${room.name}</span><b>🪙 ${G.state.money}개</b>
           <button class="ui-close-btn" id="mimi-close">닫기</button>`,
         move: dir => this.moveRecommendation(dir)
       });
@@ -608,7 +609,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.spawnCelebration(640, 340, 36);
         const top = newly[newly.length - 1];
         const sum = newly.reduce((acc, r) => acc + r.reward, 0);
-        G.UI.toast(`🏆 우리 집 등급 달성!! 「${top.emoji} ${top.name}」 축하 보너스 +${sum}원!! ✨`, 4200);
+        G.UI.toast(`🏆 우리 집 등급 달성!! 「${top.emoji} ${top.name}」 축하 보너스 🪙 +${sum}개!! ✨`, 4200);
       }
       this.syncHomeHudBar();
     },
@@ -675,7 +676,7 @@ window.DalsuGame = window.DalsuGame || {};
       const COST = 120;
       if (G.state.money < COST) {
         G.Audio.sfx.error();
-        G.UI.toast(`🎉 주민 전원 홈파티는 🪙 ${COST}원이 필요해요! (현재 ${G.state.money}원)`);
+        G.UI.toast(`🎉 주민 전원 홈파티는 🪙 ${COST}개가 필요해요! (현재 🪙 ${G.state.money}개)`);
         return;
       }
       if (!G.Neighbors || !G.Neighbors.LIST.length) return;
@@ -724,7 +725,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.UI.updateHUD();
         G.Audio.sfx.peach();
         this.spawnCelebration(v.x, v.y - 50, 20);
-        G.UI.toast(`${v.nb.name}의 선물 🪙 +${giftCoins}원`,1400);
+        G.UI.toast(`${v.nb.name}의 선물 🪙 +${giftCoins}개`,1400);
       } else {
         G.Audio.sfx.jump();
         this.spawnCelebration(v.x,v.y-80,14);
@@ -754,7 +755,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.spawnCelebration(this.petX, this.petY - 30, 22);
         this.reactTimer = 2.8;
         this.reactExpr = 'cheer';
-        this.reactBubble = `${pet ? pet.sound : '멍멍!'} (간식 -20원 · 애정도 ♥${G.state.petHearts[petId]}/5!)`;
+        this.reactBubble = `${pet ? pet.sound : '멍멍!'} (간식 🪙 -20개 · 애정도 ♥${G.state.petHearts[petId]}/5!)`;
         G.UI.toast(`🍖 ${pet ? pet.name : '펫'}에게 맛있는 간식을 줬어요! (애정도 ♥${G.state.petHearts[petId]}/5)`);
       } else {
         G.Audio.sfx.jump();
@@ -785,7 +786,7 @@ window.DalsuGame = window.DalsuGame || {};
               <span style="color:#b45309;">✨ 확장하면 집 아늑함 점수 +160점 UP & 이 방도 따로 꾸밀 수 있어요!</span>
             </div>
             <button id="exp-buy-btn" class="shop-cta-btn ${canAfford ? 'cta-buy' : 'cta-locked'}" style="width:100%;font-size:16px;padding:11px;" type="button">
-              ${canAfford ? `🏗️ 🪙 ${rm.price}원으로 「${rm.name}」 확장하기!` : `🔒 ${rm.price - G.state.money}원 더 필요해요 (현재 ${G.state.money}원)`}
+              ${canAfford ? `🏗️ 🪙 ${rm.price}개로 「${rm.name}」 확장하기!` : `🔒 🪙 ${rm.price - G.state.money}개 더 필요해요 (현재 🪙 ${G.state.money}개)`}
             </button>
           </div>
         </div>
@@ -797,7 +798,7 @@ window.DalsuGame = window.DalsuGame || {};
       document.getElementById('exp-buy-btn').onclick = () => {
         if (G.state.money < rm.price) {
           G.Audio.sfx.error();
-          G.UI.toast(`🪙 돈이 ${rm.price - G.state.money}원 더 필요해요!`);
+          G.UI.toast(`🪙 동전 ${rm.price - G.state.money}개 더 필요해요!`);
           return;
         }
         G.state.money -= rm.price;
@@ -852,7 +853,7 @@ window.DalsuGame = window.DalsuGame || {};
                     <div style="font-size:16px;font-weight:900;color:#1e293b;">${r.emoji} Lv.${r.lv} ${r.name}</div>
                     <div style="font-size:16px;font-weight:800;color:#475569;margin-top:2px;">필요 점수: ${r.minScore}점</div>
                     <div style="font-size:16px;font-weight:900;color:${done ? '#15803d' : '#b45309'};margin-top:2px;">
-                      ${r.reward === 0 ? '✓ 기본 달성!' : got ? `✅ +${r.reward}원 수령!` : `🎁 보상: +${r.reward}원`}
+                      🪙 ${r.reward === 0 ? '✓ 기본 달성!' : got ? `✅ +${r.reward}개 수령!` : `🎁 보상: 🪙 +${r.reward}개`}
                     </div>
                   </div>
                 `;
@@ -978,7 +979,7 @@ window.DalsuGame = window.DalsuGame || {};
           this.spawnCelebration(640, 440, 32);
           G.Audio.sfx.coin();
           const wishes = [
-            '⛲ 10원 소원 퐁당! 오늘 모험 대박 행운이 올 거예요! ✨',
+            '⛲ 🪙 10개 소원 퐁당! 오늘 모험 대박 행운이 올 거예요! ✨',
             '⛲ 반짝 소원 빌기 완료! 우리 모두 행복하자! 💖',
             '⛲ 무지개 물보라가 반짝!! 기분 최고야!! 🌈'
           ];
@@ -1432,13 +1433,14 @@ window.DalsuGame = window.DalsuGame || {};
       if (G.Input.justPressed.cancel) this.hopQueued = true;
       if (this.jumpZ <= 0 && (this.hopQueued || G.Input.held.cancel)) {
         this.hopQueued = false;
+        this.takeoff=this.time;
         this.jumpVz = 390;
         G.Audio.sfx.flutter();
       }
       if (this.jumpZ > 0 || this.jumpVz > 0) {
         this.jumpZ += this.jumpVz * dt;
         this.jumpVz -= 1260 * dt;
-        if (this.jumpZ < 0) { this.jumpZ = 0; this.jumpVz = 0; }
+        if (this.jumpZ < 0) { this.landed=this.time; this.jumpZ = 0; this.jumpVz = 0; }
       }
 
       if (G.Input.justPressed.special) { G.Audio.sfx.uiOk(); this.openDecorator(); return; }
@@ -1587,7 +1589,8 @@ window.DalsuGame = window.DalsuGame || {};
             scale: 1.14,
             facing: this.facing,
             walking: this.walking,
-            jumping: this.jumpZ > 2,
+            jumping: this.jumpZ > 2, floorY:this.y,
+            ...G.ArtStyle.hop(t,this),
             expression: expr
           });
         }
@@ -1772,7 +1775,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.UI.updateHUD();
         const top = newly[newly.length - 1];
         const bonus = newly.reduce((acc, r) => acc + r.reward, 0);
-        G.UI.toast(`🏆 집 등급 UP!! 「${top.emoji} ${top.name}」 축하 보너스 +${bonus}원!! ✨`, 4200);
+        G.UI.toast(`🏆 집 등급 UP!! 「${top.emoji} ${top.name}」 축하 보너스 🪙 +${bonus}개!! ✨`, 4200);
       }
     },
 
@@ -1927,7 +1930,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
         if (s.money < item.price) {
           G.Audio.sfx.error();
-          G.UI.toast(`🪙 돈이 ${item.price - s.money}원 더 필요해요!`);
+          G.UI.toast(`🪙 동전 ${item.price - s.money}개 더 필요해요!`);
           return;
         }
         s.money -= item.price;
@@ -1943,7 +1946,7 @@ window.DalsuGame = window.DalsuGame || {};
           G.Data.saveState(s, { manual: true }); G.UI.updateHUD();
           const top = newly[newly.length - 1];
           const bonus = newly.reduce((acc, r) => acc + r.reward, 0);
-          G.UI.toast(`🏆 집 등급 UP!! 「${top.emoji} ${top.name}」 축하 보너스 +${bonus}원!! ✨`, 4200);
+          G.UI.toast(`🏆 집 등급 UP!! 「${top.emoji} ${top.name}」 축하 보너스 🪙 +${bonus}개!! ✨`, 4200);
         }
         this.renderOverlay();
         return;
@@ -1961,7 +1964,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
         if (s.money < item.price) {
           G.Audio.sfx.error();
-          G.UI.toast(`🪙 돈이 ${item.price - s.money}원 더 필요해요!`);
+          G.UI.toast(`🪙 동전 ${item.price - s.money}개 더 필요해요!`);
           return;
         }
         s.money -= item.price;
@@ -1991,7 +1994,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       if (s.money < item.price) {
         G.Audio.sfx.error();
-        G.UI.toast(`🪙 돈이 ${item.price - s.money}원 더 필요해요!`);
+        G.UI.toast(`🪙 동전 ${item.price - s.money}개 더 필요해요!`);
         return;
       }
 
@@ -2007,7 +2010,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.UI.updateHUD();
         const top = newly[newly.length - 1];
         const bonus = newly.reduce((acc, r) => acc + r.reward, 0);
-        G.UI.toast(`🏆 집 등급 UP!! 「${top.emoji} ${top.name}」 축하 보너스 +${bonus}원!! ✨`, 4200);
+        G.UI.toast(`🏆 집 등급 UP!! 「${top.emoji} ${top.name}」 축하 보너스 🪙 +${bonus}개!! ✨`, 4200);
       }
       this.renderOverlay();
       const newIdx = this.orderedEntries.findIndex((e) => e.item.id === item.id);
@@ -2031,13 +2034,13 @@ window.DalsuGame = window.DalsuGame || {};
       if (tabId === 'rooms') {
         if (st.equipped) tagHtml = '<span class="tile-tag tag-equipped">★ 선택 중</span>';
         else if (st.owned) tagHtml = '<span class="tile-tag tag-owned">✓ 확장 완료</span>';
-        else if (canBuy) tagHtml = `<span class="tile-tag tag-buy">🏗️ ${item.price}원</span>`;
-        else tagHtml = `<span class="tile-tag tag-locked">🔒 ${item.price}원</span>`;
+        else if (canBuy) tagHtml = `<span class="tile-tag tag-buy">🏗️ 🪙 ${item.price}개</span>`;
+        else tagHtml = `<span class="tile-tag tag-locked">🔒 🪙 ${item.price}개</span>`;
       } else {
         if (st.equipped) tagHtml = '<span class="tile-tag tag-equipped">★ 놓았어</span>';
         else if (st.owned) tagHtml = '<span class="tile-tag tag-owned">✓ 내 물건</span>';
-        else if (canBuy) tagHtml = `<span class="tile-tag tag-buy">🪙 ${item.price}원</span>`;
-        else tagHtml = `<span class="tile-tag tag-locked">🔒 ${item.price}원</span>`;
+        else if (canBuy) tagHtml = `<span class="tile-tag tag-buy">🪙 ${item.price}개</span>`;
+        else tagHtml = `<span class="tile-tag tag-locked">🔒 🪙 ${item.price}개</span>`;
       }
 
       return `
@@ -2098,7 +2101,7 @@ window.DalsuGame = window.DalsuGame || {};
         const html = `
           <div class="ui-card shop-card">
             <div class="ui-header">
-              <div class="ui-title">🛋️ 인테리어 가게 <span class="shop-count-pill">🪙 ${G.state.money}원</span></div>
+              <div class="ui-title">🛋️ 인테리어 가게 <span class="shop-count-pill">🪙 ${G.state.money}개</span></div>
               <div class="ui-tabs">
                 ${tabs.map((tb, i) => `
                   <button class="ui-tab ${tb.id === 'legend' ? (i === 0 ? 'legend-tab legend-vip-front' : 'legend-tab') : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
@@ -2147,13 +2150,13 @@ window.DalsuGame = window.DalsuGame || {};
         if (tab.id === 'rooms') {
           if (selSt.equipped) { ctaCls = 'shop-cta-btn cta-equipped'; ctaTxt = `★ [${selItem.name}] 꾸미는 중!`; }
           else if (selSt.owned) { ctaCls = 'shop-cta-btn cta-owned'; ctaTxt = `🏡 [${selItem.name}] 꾸미기로 선택`; }
-          else if (G.state.money >= selItem.price) { ctaCls = 'shop-cta-btn cta-buy'; ctaTxt = `🏗️ ${selItem.price}원으로 새 방 열기!`; }
-          else { ctaCls = 'shop-cta-btn cta-locked'; ctaTxt = `🔒 ${selItem.price - G.state.money}원 더 필요해요`; }
+          else if (G.state.money >= selItem.price) { ctaCls = 'shop-cta-btn cta-buy'; ctaTxt = `🏗️ 🪙 ${selItem.price}개로 새 방 열기!`; }
+          else { ctaCls = 'shop-cta-btn cta-locked'; ctaTxt = `🔒 🪙 ${selItem.price - G.state.money}개 더 필요해요`; }
         } else {
           if (selSt.equipped) { ctaCls = 'shop-cta-btn cta-equipped'; ctaTxt = '★ 현재 방에 배치됨'; }
           else if (selSt.owned) { ctaCls = 'shop-cta-btn cta-owned'; ctaTxt = '🏡 이 방에 바로 배치!'; }
-          else if (G.state.money >= selItem.price) { ctaCls = 'shop-cta-btn cta-buy'; ctaTxt = `🛒 ${selItem.price}원에 사고 배치!`; }
-          else { ctaCls = 'shop-cta-btn cta-locked'; ctaTxt = `🔒 ${selItem.price - G.state.money}원 더 필요해요`; }
+          else if (G.state.money >= selItem.price) { ctaCls = 'shop-cta-btn cta-buy'; ctaTxt = `🛒 🪙 ${selItem.price}개에 사고 배치!`; }
+          else { ctaCls = 'shop-cta-btn cta-locked'; ctaTxt = `🔒 🪙 ${selItem.price - G.state.money}개 더 필요해요`; }
         }
       }
 
@@ -2171,7 +2174,7 @@ window.DalsuGame = window.DalsuGame || {};
       const html = `
         <div class="ui-card shop-card">
           <div class="ui-header">
-            <div class="ui-title">${tab.id === 'legend' ? '👑 인테리어 레전드 키오스크' : '🛋️ 인테리어 가게'} <span class="shop-count-pill">수집 ${owned.length}/${ordered.length} · 🪙 ${G.state.money}원</span></div>
+            <div class="ui-title">${tab.id === 'legend' ? '👑 인테리어 레전드 키오스크' : '🛋️ 인테리어 가게'} <span class="shop-count-pill">수집 ${owned.length}/${ordered.length} · 🪙 ${G.state.money}개</span></div>
             <div class="ui-tabs">
               ${tabs.map((tb, i) => `
                 <button class="ui-tab ${tb.id === 'legend' ? `legend-tab${hasLegend ? ' legend-vip-front' : ''}` : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>

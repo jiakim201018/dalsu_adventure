@@ -233,7 +233,7 @@ window.DalsuGame = window.DalsuGame || {};
     if (roll < 0.45) {
       const coins = 8 + hearts * 2 + (hasLegend ? 5 : 0);
       s.money += coins;
-      msg = `🪙 +${coins}원!`;
+      msg = `🪙 +${coins}개!`;
     } else if (roll < 0.80) {
       const normalIngs = G.Data.INGREDIENTS.filter((x) => !x.legendOnly);
       const ing = normalIngs[Math.floor(Math.random() * normalIngs.length)];

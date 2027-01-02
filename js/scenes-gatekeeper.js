@@ -87,6 +87,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.gk = G.Data.GATEKEEPERS[this.stage.id] || G.Data.GATEKEEPERS['1-2'];
       G.Icons.setHtmlWithIcons(document.getElementById('keeper-name'), this.gk.name);
       this.gem = G.Data.WORLD_GEMS.find((g) => g.id === this.gk.gemId) || G.Data.WORLD_GEMS[0];
+      this.moment = opts.moment || null;
       this.coinsEarned = (opts && opts.coinsEarned) || 0;
       this.time = 0;
       this.phase = 'riddle';
@@ -126,7 +127,7 @@ window.DalsuGame = window.DalsuGame || {};
         const label = !ready ? '선물 받는 중…' : this.isFinalLoopClear ? '💎 보물섬으로' : '🎁 보상 뽑기';
         G.UI.showOverlay(`
           <section class="quiz-panel quiz-success" role="status">
-            ${gift ? `<div>${heading} · 책갈피 ${[1,2,3,4].filter(i=>G.Data.isWorldCleared(G.state,i)).length}개! <b>+${this.totalRewardCoins}원</b></div>
+            ${gift ? `<div>${heading} · 책갈피 ${[1,2,3,4].filter(i=>G.Data.isWorldCleared(G.state,i)).length}개! <b>🪙 +${this.totalRewardCoins}개</b></div>
               <button class="story-btn" id="quiz-reward" ${ready ? '' : 'disabled'}>${label}</button>`
               : '✨ 정답! 한 문제 남았어!'}
           </section>`);
@@ -186,7 +187,7 @@ window.DalsuGame = window.DalsuGame || {};
         const adv = G.state.adventure || G.Data.createDefaultAdventure();
         // On playthroughs 1, 2, and 3 (until Legend Card is earned!), clearing 4-2 always leads to Treasure Island Ending!
         this.isFinalLoopClear = st.id === '4-2' && !adv.legendCard;
-        G.Data.markStageCleared(G.state, st.id);
+        G.Data.markStageCleared(G.state, st.id, this.moment);
         this.newlyGotGem = G.Data.grantWorldGem(G.state, this.gk.gemId);
         const clearBonus = (st.clearBonus || 40) + (this.newlyGotGem ? 0 : 20);
         this.totalRewardCoins = this.coinsEarned + clearBonus;
@@ -216,6 +217,7 @@ window.DalsuGame = window.DalsuGame || {};
     proceedAfterGift() {
       if (this.phase !== 'gift') return;
       if (!this.giftReady()) return;
+      this.phase = 'leaving';
       G.Audio.sfx.uiOk();
       if (this.isFinalLoopClear) {
         G.switchScene('ending', { replay: false, loopClear: true });

@@ -1,0 +1,30 @@
+{
+  "name": "harong-adventure",
+  "version": "4.9.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "android:build": "node tools/android.cjs build",
+    "android:run": "node tools/android.cjs run",
+    "android:test": "node tools/android.cjs test",
+    "android:regression": "node tools/android.cjs regression",
+    "android:bundle": "node tools/android.cjs bundle",
+    "android:sync": "node tools/android.cjs sync",
+    "android:doctor": "node tools/android.cjs doctor",
+    "web:test": "node tools/web-test.cjs",
+    "android:setup": "node tools/setup-sdk.cjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.2",
+    "@capacitor/app": "8.1.3",
+    "@capacitor/core": "8.7.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.2",
+    "pixelmatch": "8.0.0",
+    "playwright-core": "1.66.1",
+    "pngjs": "8.0.0"
+  }
+}

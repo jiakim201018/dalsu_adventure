@@ -59,7 +59,15 @@ window.DalsuGame = window.DalsuGame || {};
     } catch (e) {}
   }
 
+  let suspended=false;
+  function suspend(flag) {
+    suspended=flag;
+    if(!ctx) return;
+    if(flag) ctx.suspend().catch(()=>{});
+    else if(enabled) ctx.resume().catch(()=>{});
+  }
   function ensureContext() {
+    if(suspended) return null;
     if (!enabled) return null;
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -119,8 +127,10 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   function unlock() {
-    if (!enabled) return;
-    activateIOSPlaybackSession();
+    if (!enabled || suspended) return;
+    // A silent HTML media element competes with our own Android WebView for
+    // audio focus on the very first touch. Android only needs Web Audio.
+    if (window.Capacitor?.getPlatform?.() !== 'android') activateIOSPlaybackSession();
     const c = ensureContext();
     if (!c) return;
     if (c.state && c.state !== 'running') {
@@ -142,13 +152,13 @@ window.DalsuGame = window.DalsuGame || {};
     });
     if (typeof document !== 'undefined' && document.addEventListener) {
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && enabled && ctx && ctx.state !== 'running') {
+        if (document.visibilityState === 'visible' && !suspended && enabled && ctx && ctx.state !== 'running') {
           ctx.resume().catch(() => {});
         }
       });
     }
     window.addEventListener('pageshow', () => {
-      if (enabled && ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+      if (!suspended && enabled && ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
     });
   }
 
@@ -623,6 +633,7 @@ window.DalsuGame = window.DalsuGame || {};
   }
 
   G.Audio = {
+    suspend,
     unlock,
     setEnabled,
     setMix,

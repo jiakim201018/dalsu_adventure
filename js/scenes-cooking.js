@@ -121,7 +121,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Input.vibrate(240, 0.5, 0.7);
       this.spawnSparkles(640, 390, 26, 'mix');
       const healTxt = r.heal >= 999 ? '에너지 풀(만피)!' : `에너지 +${r.heal}`;
-      G.UI.toast(`🍰 '${r.name}' 꿀맛!! ${healTxt} & 보너스 +${r.bonusMoney}원!`);
+      G.UI.toast(`🍰 '${r.name}' 꿀맛!! ${healTxt} & 보너스 🪙 +${r.bonusMoney}개!`);
     },
 
     renderRecipeBar() {

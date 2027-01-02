@@ -1,6 +1,6 @@
-# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.8`)
+# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.9`)
 
-> Complete milestone log (`1563be8` → `v4.8`).
+> Complete milestone log (`1563be8` → `v4.9`).
 > Includes **design rationale** and **root causes of solved bugs** so future AI sessions never undo hard-won fixes.
 
 ---
@@ -137,3 +137,12 @@
 - Drew one open book with a sun and moon on the title and in the village. The opening, guardian gifts, living room album and family letter connect each world to its own ribbon bookmark. Old progress and pinned photos carry over.
 - Restored bottom thumb controls. The village camera allows walking beyond the outer houses while keeping names below the characters. Changed action pictograms and availability with the scene. Buffered one more hop when tapping in midair.
 - Split device preferences into play, sound/display and family sections. Separated audio gains and removed the reset shortcut from controller testing. Checked touch combinations, preference persistence and empty saves.
+
+## Phase 12 — A shared picture book and offline Android shell (v4.9)
+
+- Reused Harong's face, scarf, wings and halo for the cover, icon, pop-up house and island embrace. Added shared ink paths, crystal facets and chapter ribbon marks.
+- Reproduced different outcomes at low display rates. Adventures now advance in 1/60 second steps. A short press survives skipped frames and pauses discard stale input.
+- Early returns settle collected coins. Memories persist at stage clear. Failed saves and imports report failure.
+- Limited server paths and isolated optional development features. Offline updates wait for complete assets and existing tabs.
+- Android uses Web Audio directly. A duckable audio focus request leaves active input intact. Home, pause and an actual loss of focus still clear pressed actions.
+- Added the Capacitor Android shell, app state and back handling, document export, package checks and test-only device automation. See [Android development](ANDROID.md).

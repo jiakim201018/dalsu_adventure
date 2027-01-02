@@ -6,3 +6,7 @@ Thumbs.db
 
 # Local portrait reference only
 /jia_picture.jpg
+
+/node_modules/
+/www/
+/android/local.properties

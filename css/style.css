@@ -52,14 +52,14 @@ html, body {
   align-items: center;
   justify-content: center;
   background: radial-gradient(circle at top, #1e3a5f 0%, #0f172a 100%);
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)) max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)) max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)) max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
   overflow: hidden;
 }
 
 #stage-wrap {
   position: relative;
   aspect-ratio: 16 / 9;
-  width: min(100%, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 16 / 9));
+  width: min(100%, calc((100dvh - max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)) - max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))) * 16 / 9));
   height: auto;
   max-width: 100%;
   max-height: 100%;
@@ -95,7 +95,7 @@ html, body {
 @media (max-aspect-ratio: 4 / 3) {
   #app {
     justify-content: flex-start;
-    padding-top: max(12px, env(safe-area-inset-top, 0px));
+    padding-top: max(12px, max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)));
   }
 }
 
@@ -1717,8 +1717,8 @@ html, body {
 
 .touch-left {
   position: absolute;
-  bottom: max(12px, env(safe-area-inset-bottom));
-  left: max(12px, env(safe-area-inset-left));
+  bottom: max(12px, max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+  left: max(12px, max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)));
   padding: 14px;
   pointer-events: auto;
   touch-action: none;
@@ -1726,8 +1726,8 @@ html, body {
 
 .touch-right {
   position: absolute;
-  bottom: max(12px, env(safe-area-inset-bottom));
-  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+  right: max(12px, max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
   padding: 14px;
   pointer-events: auto;
   touch-action: none;
@@ -1831,8 +1831,8 @@ html, body {
   #hud-top-right { transform: scale(0.68); }
   .home-hud-bar { top: 38px; gap: 5px; }
   .home-pill-btn { height: 29px; padding: 0 9px; font-size: 11.5px; }
-  .touch-left { bottom: 4px; left: max(4px, env(safe-area-inset-left, 0px)); padding: 8px; }
-  .touch-right { bottom: 4px; right: max(4px, env(safe-area-inset-right, 0px)); padding: 8px; }
+  .touch-left { bottom: 4px; left: max(4px, max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px))); padding: 8px; }
+  .touch-right { bottom: 4px; right: max(4px, max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px))); padding: 8px; }
   .joystick-base { width: 132px; height: 132px; }
   .joy-arrow { width:38px; height:38px; }
   .joy-up { top:9px; margin-left:-19px; }
@@ -1843,7 +1843,7 @@ html, body {
   .tbtn { width:48px; height:48px; }
   .pad-confirm { width:54px; height:54px; }
 
-  .ui-overlay { padding: 4px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left)); }
+  .ui-overlay { padding: 4px max(8px, max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px))) 4px max(8px, max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px))); }
   .ui-card { border-width: 3px; border-radius: 16px; }
   .ui-header { padding: 5px 10px; }
   .ui-header:has(.ui-tabs) { padding: 5px 10px 4px; row-gap: 4px; }
@@ -1893,7 +1893,7 @@ html, body {
   #hud-top-right { transform: scale(0.64); }
   .home-hud-bar { top: 36px; gap: 4px; flex-wrap: nowrap; }
   .home-pill-btn { height: 28px; padding: 0 8px; font-size: 11px; }
-  .ui-overlay { padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom)); }
+  .ui-overlay { padding: max(6px, max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))) 6px max(6px, max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))); }
   .ui-header { flex-wrap: wrap; padding: 7px 9px; gap: 6px; }
   .ui-title { font-size: 15.5px; flex: 1; min-width: 0; }
   .shop-count-pill { display: none; }
@@ -1930,7 +1930,7 @@ html, body {
   .ui-overlay:has(.hospital-top-dock) {
     align-items: flex-end;
     justify-content: center;
-    padding: 8px 8px max(10px, env(safe-area-inset-bottom));
+    padding: 8px 8px max(10px, max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
   }
   .hospital-top-dock {
     width: 100%;
@@ -3002,7 +3002,7 @@ html, body {
 }
 
 /* Mimi's room previews. Only the home scene owns checkout. */
-#ui-overlay:has(.mimi-card) { padding: max(9px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); background:#183852ed; }
+#ui-overlay:has(.mimi-card) { padding: max(9px,max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))) max(10px,max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px))) max(10px,max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))) max(10px,max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px))); background:#183852ed; }
 .mimi-card { max-width:1180px; height:min(95dvh,720px); font-size: var(--read); }
 .mimi-card .ui-header { background:linear-gradient(115deg,#ffead4,#ffe1ee); border-color:#efb2ae; }
 .mimi-card .ui-title { color:#952750; }
@@ -3050,7 +3050,7 @@ html, body {
   .ui-card { animation:none; }
 }
 #ui-overlay:has(.quiz-panel) {
-  pointer-events:none; align-items:flex-end; padding: 0 4% max(2dvh,env(safe-area-inset-bottom));
+  pointer-events:none; align-items:flex-end; padding: 0 4% max(2dvh,max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
 }
 .quiz-panel {
   pointer-events:auto; width:100%; max-width:1160px; padding:clamp(9px,1.4vw,22px);
@@ -3177,7 +3177,7 @@ html, body {
 .story-btn:disabled { background:#dae6ec; border-color:#587283; color:#384e65; box-shadow:0 3px #344857; }
 .story-btn:active { transform:translateY(3px); box-shadow:none; }
 @media (orientation:portrait) {
-  #ui-overlay:has(.quiz-panel) { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+  #ui-overlay:has(.quiz-panel) { padding-bottom:max(12px,max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))); }
   .quiz-panel { max-height:calc(68dvh - 30px); margin-bottom:clamp(0px, 30dvh - 200px, 75px); }
   .quiz-success { flex-direction:column; padding-block:22px; margin-bottom:15dvh; }
 }
@@ -3188,7 +3188,7 @@ html, body {
 }
 
 /* Keep reward text at a readable CSS size, regardless of stage scaling. */
-#ui-overlay:has(.prize-sheet) { background:#15143545; padding: max(46px,env(safe-area-inset-top)) 3% max(14px,env(safe-area-inset-bottom)); }
+#ui-overlay:has(.prize-sheet) { background:#15143545; padding: max(46px,max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))) 3% max(14px,max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))); }
 .prize-sheet {
   width:min(94vw,920px); max-height:100%; display:flex; flex-direction:column; gap:clamp(8px,2dvh,24px);
   padding:clamp(9px,1.5vw,24px); background:linear-gradient(#fff5c2,#fffdf0); color:#552712;
@@ -3245,7 +3245,7 @@ html, body {
 
 /* Storybook finale. Text remains selectable by layout, independent of scene resolution. */
 #app[data-scene="ending"] { background:linear-gradient(#2a2858,#cd6b80 62%,#ffcb8c); justify-content:center; }
-#ui-overlay:has(.ending-controls,.letter-sheet) { padding:max(12px,env(safe-area-inset-top)) 3vw max(15px,env(safe-area-inset-bottom)); }
+#ui-overlay:has(.ending-controls,.letter-sheet) { padding:max(12px,max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))) 3vw max(15px,max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))); }
 #ui-overlay:has(.ending-controls) { pointer-events:none; }
 .ending-controls { display:flex; width:100%; height:100%; align-items:center; flex-direction:column; justify-content:space-between; }
 .ending-caption, .ending-controls b {
@@ -3351,7 +3351,7 @@ html, body {
 
 /* Two stops in each picture, then the island. */
 #ui-overlay:has(.dream-map) {
-  padding: max(48px,env(safe-area-inset-top)) 2vw max(10px,env(safe-area-inset-bottom));
+  padding: max(48px,max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))) 2vw max(10px,max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
   background:radial-gradient(ellipse at 50% 10%, #cefbff,#72d7ed 53%,#478dbb);
 }
 .dream-map {
@@ -3421,7 +3421,7 @@ html, body {
 
 #app:has(.bedtime) { background:linear-gradient(#3d345c,#aa7398); justify-content:center; }
 #app:has(.bedtime) :is(#hud-top-right,#hud-top-left) { display:none; }
-#ui-overlay:has(.bedtime) { padding:max(12px,env(safe-area-inset-top)) 3vw max(14px,env(safe-area-inset-bottom)); pointer-events:none; }
+#ui-overlay:has(.bedtime) { padding:max(12px,max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))) 3vw max(14px,max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))); pointer-events:none; }
 .bedtime { width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; align-items:center; }
 .bedtime button { pointer-events:auto; }
 #dream-skip { align-self:flex-end; font:900 clamp(17px,1.7vw,24px) var(--font-main); padding:.4em .8em;
@@ -3520,7 +3520,7 @@ html, body {
 
 /* Large, animated next-level previews. An entire tile is a single touch target. */
 #ui-overlay:has(.sea-picker) {
-  padding:max(50px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  padding:max(50px,max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))) max(12px,max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px))) max(14px,max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))) max(12px,max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)));
   background:#0d254acf; pointer-events:none;
 }
 #app:has(.sea-picker) #toast-box { display:none; }
@@ -3578,7 +3578,7 @@ html, body {
 #touch-controls[data-scene="ski"] .joystick-base:not(.active) .pad-face {opacity:.48;}
 @media (min-aspect-ratio: 4/3) {
   #app[data-scene="village"] :is(.touch-left,.touch-right) {
-    padding:6px; bottom:max(5px,env(safe-area-inset-bottom));
+    padding:6px; bottom:max(5px,max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
   }
   #app[data-scene="village"] :is(.joystick-base,.pad-cluster) {
     width:clamp(116px,34dvh,152px); height:clamp(116px,34dvh,152px);
@@ -3588,7 +3588,7 @@ html, body {
 @media (max-aspect-ratio: 4/3) and (min-aspect-ratio: 1/1) {
   #app[data-scene="village"] #stage-wrap {height:auto;}
   #app[data-scene="village"] :is(.touch-left,.touch-right) {
-    bottom:max(4px,env(safe-area-inset-bottom));padding:4px;
+    bottom:max(4px,max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));padding:4px;
   }
   #app[data-scene="village"] :is(.joystick-base,.pad-cluster) {
     width:min(152px,25dvh);height:min(152px,25dvh);
@@ -3627,7 +3627,7 @@ html, body {
 /* Device options. Keep navigation and the close button visible at every height. */
 #ui-overlay:has(.options) {
   background:#102c4cb8;
-  padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  padding:max(10px,max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))) max(10px,max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px))) max(14px,max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))) max(10px,max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)));
 }
 .ui-card.options {
   --gap:clamp(7px,1.6dvh,16px);

@@ -11,7 +11,7 @@ window.DalsuGame = window.DalsuGame || {};
    *   Act 1 (cook):    Theme campfire cooking with sparks & steam!
    *   Act 2 (eat):     Eating the world's special camp dinner happily!
    *   Act 3 (sleep):   Tucked into cozy sleeping bag under starry night + Zzz!
-   *   Act 4 (morning): Refreshing sunrise + Full Energy Heal + 10원 bonus -> launch stage!
+   *   Act 4 (morning): Refreshing sunrise + Full Energy Heal + 🪙 10개 bonus -> launch stage!
    * ===================================================================== */
   const CAMP_THEMES = {
     cave: {
@@ -208,7 +208,7 @@ window.DalsuGame = window.DalsuGame || {};
       const panel = document.getElementById('camp-panel');
       const prompt = this.phase === 'prompt';
       panel.classList.toggle('camp-choice', prompt);
-      const benefit = '<span class="camp-gift">❤️ 가득　🪙 +10원</span>';
+      const benefit = '<span class="camp-gift">❤️ 가득　🪙 +10개</span>';
       if (prompt) {
         panel.innerHTML = G.Icons.replaceHtml(`
           <strong>여기서 쉴까?</strong>

@@ -256,9 +256,7 @@ window.DalsuGame = window.DalsuGame || {};
    *   Act 5: (3rd Completion / Legend Replay) Radiant Personalized Legend Card Descending from the Sky!
    * ===================================================================== */
   const sunset = new Image();
-  const family = new Image();
   sunset.src = 'art/sunset.webp';
-  family.src = 'art/family.webp';
 
   const EndingScene = {
     time: 0,
@@ -352,7 +350,7 @@ window.DalsuGame = window.DalsuGame || {};
           '👑 나만의 레전드 카드', '엄마, 오늘 밤에도 한 장 더!'
         ];
         const caption = captions[this.act];
-        const bonus = this.act === 3 && this.rewardCoins ? `<b>🪙 +${this.rewardCoins}원</b>` : '';
+        const bonus = this.act === 3 && this.rewardCoins ? `<b>🪙 +${this.rewardCoins}개</b>` : '';
         G.UI.showOverlay(`
           <section class="ending-controls act-${this.act}">
             <div class="ending-caption">${caption}</div>
@@ -641,18 +639,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
       if (this.act === 3) {
-        const p = Math.min(1, this.actTimer / 1.05);
-        const gap = 92 + 368 * (1 - p)**2;
-        const hop = Math.abs(Math.sin(p * Math.PI * 3)) * 22;
-        G.WorldArt.drawParentDalsu(ctx, 'mom', 640-gap, 534-hop, t, { scale: 1.9, facing: 1, hugging: p > .7 });
-        G.WorldArt.drawParentDalsu(ctx, 'dad', 640+gap, 534-hop, t, { scale: 1.95, facing: -1, hugging: p > .7 });
-        G.Art.drawDalsu(ctx, 640, 543, { time: t, scale: 1.7, expression: 'cheer' });
-        if (p >= .8 && family.naturalWidth) {
-          ctx.save();
-          ctx.globalAlpha = Math.min(1, (this.actTimer - .84) / .65);
-          ctx.drawImage(family, 0, 0, W, H);
-          ctx.restore();
-        }
+        G.WorldArt.drawHug(ctx,640,582,this.actTimer,3.15);
       }
       // Light motes drift around the illustration without obscuring the faces.
       for (let i = 0; i < 32; i++) {
@@ -683,7 +670,7 @@ window.DalsuGame = window.DalsuGame || {};
       });
 
       // Dramatic white-gold transition flash for Act 4 & Act 5!
-      if (this.flashAlpha > 0) {
+      if (this.flashAlpha > 0 && !G.ArtStyle.still()) {
         ctx.save();
         ctx.fillStyle = `rgba(255, 253, 240, ${this.flashAlpha})`;
         ctx.fillRect(0, 0, W, H);

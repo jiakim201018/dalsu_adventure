@@ -1,6 +1,6 @@
 // Three trips from Jia's book. Only finished postcards are part of the save.
 (function (G) {
-  const ink = '#343454';
+  const {travel:ink,paper} = G.ArtStyle;
   const clamp = (n,a,b) => Math.max(a, Math.min(b,n));
   const rainbow = ['#ff7293','#ffb64e','#ffec77','#5de6bd','#74ccff','#b692ff'];
 
@@ -128,6 +128,15 @@
     ground.addColorStop(0,sky?'#6160ac':'#546589');
     ground.addColorStop(1,sky?'#8b64ac':'#3c4869');
     c.fillStyle=ground; c.fillRect(0,242,1280,408);
+    for(const y of [220,663]) {
+      c.fillStyle='#387667'; c.fillRect(0,y,1280,23);
+      for(let x=-(s.distance%174);x<1280;x+=174){
+        c.save(); c.translate(x,y);
+        path('M0 0 H174 V11 Q149 24 127 13 Q101 21 80 11 Q54 21 34 11 Q19 20 0 10Z','#93cf66',null);
+        path('M74 11 Q68 5 77 5 Q81 -7 88 3 Q97 -1 98 6 Q109 6 104 11Z','#fff9dc',null);
+        c.restore();
+      }
+    }
     for (const y of [239,650]) {
       for (let i=0;i<23;i++) {
         const x=i*60-s.distance%120;
@@ -200,7 +209,7 @@
     if (f) {
       // A complete roll on takeoff, then level the wheels before landing.
       const u=clamp((f.p-.08)/.75,0,1);
-      c.rotate((u*u*(3-2*u))*Math.PI*2);
+      if(!G.ArtStyle.still()) c.rotate((u*u*(3-2*u))*Math.PI*2);
       if(f.trick) {
         const progress=(f.p-f.trickAt)/(1-f.trickAt);
         const burst=Math.sin(progress*Math.PI);
@@ -225,13 +234,17 @@
   const lit=i=>G.Data.isWorldCleared(G.state,i);
   const discovered=i=>lit(i)||G.state.adventure.clearedStages.includes(i+'-1');
   // The book Mom opens at bedtime. A ribbon marks each finished chapter.
-  function storyRoof(c,t) {
+  function storyRoof(c,t,count) {
     const {path,stroke,oval}=G.Book.pen(c,ink,5);
+    path('M-139 -174 Q0 -159 139 -174 L139 -146 Q80 -166 0 -126 Q-72 -163 -139 -146Z','#94394248',null);
     path('M-164 -260 Q-67 -282 0 -242 Q69 -282 164 -260 L163 -161 Q95 -174 18 -149 Q0 -138 -18 -149 Q-95 -174 -163 -161Z','#b53558');
     for(const side of [-1,1]) {
       c.save(); c.scale(side,1);
       path('M0 -237 Q64 -276 150 -267 V-175 Q75 -185 0 -156Z','#f9c57a');
-      path('M0 -243 Q53 -284 142 -275 L142 -190 Q54 -198 0 -166Z','#fff5cd','#754130',4);
+      path('M0 -243 Q53 -284 142 -275 L142 -190 Q54 -198 0 -166Z',paper,'#754130',4);
+      stroke('M5 -159 Q74 -190 144 -180','#ffe7ac',3);
+      stroke('M7 -248 V-176','#bc7952',2);
+      stroke('M0 -233 h11 M0 -215 h11 M0 -197 h11','#b53558',3);
       stroke('M14 -237 Q61 -264 122 -263','#fff',6);
       stroke('M18 -180 Q61 -201 126 -201','#e4af72',4);
       c.restore();
@@ -245,11 +258,13 @@
     oval(106,-242,5,5,'#e99a3a',null);
     G.Art.drawHeart(c,0,-171,18+Math.cos(t*3)*1.6,'#fa456d');
     for(let i=0;i<4;i++) {
-      if(!lit(i+1)) continue;
+      if(count == null ? !lit(i+1) : i>=count) continue;
       c.save(); c.translate([-112,-58,58,112][i],-190);
       c.rotate(.06*Math.sin(t*2+i));
       path('M-13 0 H13 V48 L0 38 L-13 48Z',colors[i],ink,3.5);
-      stroke('M-7 5 V28','#ffffffb0',3);
+      stroke('M-9 4 H9','#ffffffa0',2);
+      const marks=['M0 9 L8 19 0 29 -8 19Z M-7 19 H7','M-6 25 Q-12 19 -6 17 Q-4 7 4 16 Q12 15 8 25Z','M0 10 V28 M-8 14 L8 24 M-8 24 L8 14','M-9 16 Q-5 11 0 16 T9 16 M-9 24 Q-5 19 0 24 T9 24'];
+      stroke(marks[i],ink,2.5);
       c.restore();
     }
   }
@@ -340,6 +355,7 @@
     const {path,stroke,box}=G.Book.pen(c,ink,5);
     const edge='M0 0 Q225 0 450 -142';
     path(edge+' V14 H0Z','#408ccd');
+    stroke('M122 6 Q280 -5 442 -114','#8dd5f5',11);
     stroke(edge,'#246189',26);
     stroke(edge,'#d7ffff',18);
     stroke(edge,'#fff',8);
@@ -421,7 +437,7 @@
       s.coinsEarned+=big?10:2;
       s.spawnBurst(x+30,s.playerY-40,'#fff488',big?16:6);
       if(big) {
-        G.Audio.sfx.craftDone(); s.addPop(x+70,s.playerY+75,'눈꽃 활짝! +10원','#fff597');
+        G.Audio.sfx.craftDone(); s.addPop(x+70,s.playerY+75,'눈꽃 활짝! 🪙 +10개','#fff597');
       } else G.Audio.sfx.starCandy();
     }
     return true;
@@ -470,7 +486,7 @@
       s.coinsEarned+=20;
       s.invuln=Math.max(s.invuln,2);
       s.novaWaves.push({x:s.px,y:s.py,r:24,maxR:570,dmg:5,color:'#ffcee7',hitSet:new Set()});
-      s.addPop(s.px,s.py-95,'고마워! +20원','#ffefaa');
+      s.addPop(s.px,s.py-95,'고마워! 🪙 +20개','#ffefaa');
       G.Audio.sfx.craftDone();
       G.Input.vibrate(130,.25,.4);
     }
@@ -494,7 +510,9 @@
       c.restore();
     }
     if(!phase) oval(baby.x,baby.y,67,67,'#7de7ff8f','white',4);
-    whale(c,baby.x,baby.y,.66,t,phase>0);
+    c.save(); c.translate(baby.x,baby.y);
+    if(phase===2 || (phase===1 && s.facing<0)) c.scale(-1,1);
+    whale(c,0,0,.66,t,phase>0); c.restore();
     if(phase) whale(c,mom.x,mom.y,1.16,t,phase===2);
     if(phase===2) G.Art.drawHeart(c,mom.x+79,mom.y-70+Math.sin(t*4)*12,26,'#ff679a');
     else if(baby.x>s.camX && baby.x<s.camX+1280 && baby.y>s.camY+168 &&
@@ -534,8 +552,8 @@
     } else {
       G.WorldArt.drawDalsuBoat(c,m.reunion?172:322,219,t,{scale:1.72});
       if(m.reunion) {
-        whale(c,374,211,.84,t,true);
-        c.save(); c.translate(493,155); c.scale(-1,1); whale(c,0,0,1.28,t,true); c.restore();
+        whale(c,360,189,.79,t,true);
+        c.save(); c.translate(499,155); c.scale(-1,1); whale(c,0,0,1.39,t,true); c.restore();
         G.Art.drawHeart(c,398,92,28,'#ff5584');
       }
     }
@@ -544,8 +562,6 @@
   // Stage completion saves the memories with the regular reward transaction.
   function finish(s) {
     s.moment={stunt:!!s.road?.tricks,aurora:!!s.skies?.some(a=>a.count>=3),reunion:s.whales?.phase===2};
-    const m=G.state.memories;
-    for(const key of Object.keys(s.moment)) if(s.moment[key]) m[key]=true;
   }
   function snapshot(c,s) {
     const i=s.stage.world;
@@ -617,5 +633,5 @@
     document.getElementById('album-go').onclick=()=>G.switchScene('worldmap',{focusIndex:Math.min(next,i*2-(ready?1:2))});
   }
 
-  G.Trips={ frame,album,finish,snapshot,snowSky,glide,drawFlight,wing,rescue,sail,drawSea,storyRoof,cover,prepareRoad,launch,updateRoad,drawRoad,drive };
+  G.Trips={ whale,snowBloom,frame,album,finish,snapshot,snowSky,glide,drawFlight,wing,rescue,sail,drawSea,storyRoof,cover,prepareRoad,launch,updateRoad,drawRoad,drive };
 })(window.DalsuGame);

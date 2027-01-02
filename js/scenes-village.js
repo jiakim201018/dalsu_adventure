@@ -7,8 +7,6 @@ window.DalsuGame = window.DalsuGame || {};
   /* =====================================================================
    * 1. TITLE SCREEN (inspired by Jia's Photo #1)
    * ===================================================================== */
-  const logo = new Image();
-  logo.src = 'art/logo.webp';
   const TitleScene = {
     time: 0,
     enter() {
@@ -134,12 +132,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.globalAlpha = 1;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      if (logo.naturalWidth) ctx.drawImage(logo, 52, (window.matchMedia('(orientation: portrait)').matches ? 145 : 4) + Math.sin(t * 1.8) * 4, 540, 360);
-      else {
-        ctx.font = '900 70px "Malgun Gothic", sans-serif';
-        ctx.fillStyle = '#17375c';
-        ctx.fillText('하롱이의 모험', 323, 211);
-      }
+      G.ArtStyle.title(ctx,48,window.matchMedia('(orientation: portrait)').matches ? 158 : 23);
       if (window.matchMedia('(orientation: portrait)').matches) {
         this.syncPortraitTitle();
         ctx.restore();
@@ -212,6 +205,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.time = 0;
       this.y = 590;
       this.vy = 0;
+      this.landed = this.takeoff = -1;
       this.hopQueued = false;
       this.padBounds = null;
       this.walkTarget = null;
@@ -560,12 +554,14 @@ window.DalsuGame = window.DalsuGame || {};
       if (G.Input.justPressed.cancel) this.hopQueued = true;
       if (this.y >= 590 && (this.hopQueued || G.Input.held.cancel)) {
         this.hopQueued = false;
+        this.takeoff = this.time;
         this.vy = -440;
         G.Audio.sfx.flutter();
       }
       this.vy += 1280 * dt;
       this.y += this.vy * dt;
       if (this.y > 590) {
+        if (this.vy>110) this.landed=this.time;
         this.y = 590;
         this.vy = 0;
       }
@@ -918,7 +914,7 @@ window.DalsuGame = window.DalsuGame || {};
         } else if (near) {
           const floatY = Math.sin(t * 6) * 5;
           const promptY = near.id === 'cave' ? 364 : 422;
-          G.Art.drawSpeechBubble(ctx, near.x, promptY + floatY, `들어가기`, {
+          G.Art.drawSpeechBubble(ctx, near.x + (near.id === 'home' ? 137 : 0), promptY + floatY, `들어가기`, {
             bg: '#fef08a',
             border: '#b45309',
             color: '#78350f',
@@ -934,6 +930,7 @@ window.DalsuGame = window.DalsuGame || {};
         });
       }
 
+      const motion=!G.ArtStyle.still();
       // Draw Harong!
       const expr = this.poseTimer > 0 ? this.poseType : 'happy';
       G.Art.drawDalsu(ctx, this.x, this.y, {
@@ -941,7 +938,10 @@ window.DalsuGame = window.DalsuGame || {};
         scale: 1.28,
         facing: this.facing,
         walking: this.walking,
-        jumping: this.y < 588,
+        jumping: this.y < 588, floorY:590,
+        ...G.ArtStyle.hop(t,this),
+        look:motion && this.chatNeighbor ? Math.sign(this.chatNeighbor.x-this.x):0,
+        blink:!this.walking && this.y===590 && t%4.7>4.58,
         expression: expr,
         superMode: this.poseTimer > 0 && expr === 'aha' && G.state.smartLevel > 0,
         superLevel: G.Data.getProfessorLevel(G.state)
@@ -1072,23 +1072,23 @@ window.DalsuGame = window.DalsuGame || {};
           ctaTxt = '💚 건강해요';
         } else if (!canAfford) {
           ctaCls = 'shop-cta-btn hosp-cta-btn cta-locked';
-          ctaTxt = `🔒 ${sel.price - G.state.money}원 부족`;
+          ctaTxt = `🔒 🪙 ${sel.price - G.state.money}개 부족`;
         } else if (sel.price === 0) {
           ctaCls = 'shop-cta-btn hosp-cta-btn cta-owned';
           ctaTxt = '💧 무료 받기!';
         } else if (isFoodOrSnack) {
           ctaCls = 'shop-cta-btn hosp-cta-btn cta-buy';
-          ctaTxt = `🍲 ${sel.price}원 먹기`;
+          ctaTxt = `🍲 🪙 ${sel.price}개 먹기`;
         } else {
           ctaCls = 'shop-cta-btn hosp-cta-btn cta-buy';
-          ctaTxt = `🩺 ${sel.price}원 치료`;
+          ctaTxt = `🩺 🪙 ${sel.price}개 치료`;
         }
       }
 
       const html = `
         <div class="ui-card hospital-top-dock">
           <div class="ui-header hosp-top-header">
-            <div class="ui-title">🏥 튼튼 병원 <span class="shop-count-pill">${energyBadge} · 🪙 ${G.state.money}원</span></div>
+            <div class="ui-title">🏥 튼튼 병원 <span class="shop-count-pill">${energyBadge} · 🪙 ${G.state.money}개</span></div>
             <div class="ui-tabs hosp-top-tabs">
               ${HOSP_TABS.map((tb, i) => `
                 <button class="ui-tab ${i === this.tabIdx ? 'active' : ''}" data-htab="${i}" type="button">${tb.label}</button>
@@ -1100,7 +1100,7 @@ window.DalsuGame = window.DalsuGame || {};
             <div class="hosp-shelf-row">
               ${list.map((tr, i) => {
                 const isSel = i === this.selectedIdx;
-                const priceLabel = tr.price === 0 ? '무료!' : `🪙 ${tr.price}원`;
+                const priceLabel = tr.price === 0 ? '무료!' : `🪙 ${tr.price}개`;
                 const healLabel = tr.heal >= 999 ? '💚 가득' : `💚 +${tr.heal}`;
                 const canAfford = G.state.money >= tr.price;
                 const tagCls = tr.price === 0 ? 'tag-owned' : canAfford ? 'tag-buy' : 'tag-locked';
@@ -1172,7 +1172,7 @@ window.DalsuGame = window.DalsuGame || {};
         return;
       }
       if (G.state.money < tr.price) {
-        G.UI.toast(`🪙 돈이 조금 부족해요! (${tr.price}원 필요)`);
+        G.UI.toast(`🪙 돈이 조금 부족해요! (🪙 ${tr.price}개 필요)`);
         G.Audio.sfx.error();
         return;
       }
@@ -1987,7 +1987,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       // Money check
       if (s.money < item.price) {
-        G.UI.toast(`🪙 돈이 ${item.price - s.money}원 더 필요해요! 보물찾기 모험에서 모아볼까요?`);
+        G.UI.toast(`🪙 동전 ${item.price - s.money}개 더 필요해요! 보물찾기 모험에서 모아볼까요?`);
         G.Audio.sfx.error();
         return;
       }
@@ -2169,7 +2169,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Input.vibrate(240, 0.35, 0.5);
       G.UI.setHints([
         { badge: '★', cls: 'hint-confirm', label: '바로 열기 / 상점으로 돌아가기' },
-        { badge: '✦', cls: 'hint-action', label: '한 번 더 뽑기! (140원)' }
+        { badge: '✦', cls: 'hint-action', label: '한 번 더 뽑기! (🪙 140개)' }
       ]);
     },
     popGoldReveal() {
@@ -2214,7 +2214,7 @@ window.DalsuGame = window.DalsuGame || {};
       const price = GOLD_GACHA_ITEM.price || 140;
       if (G.state.money < price) {
         G.Audio.sfx.uiBack();
-        G.UI.toast(`🪙 돈이 ${price - G.state.money}원 더 필요해요! 모험에서 모아볼까요?`);
+        G.UI.toast(`🪙 동전 ${price - G.state.money}개 더 필요해요! 모험에서 모아볼까요?`);
         return;
       }
       G.state.money -= price;
@@ -2228,7 +2228,7 @@ window.DalsuGame = window.DalsuGame || {};
       const price = GOLD_GACHA_ITEM.price;
       const canAgain = G.state.money >= price;
       const buttons = [{
-        id: 'again', label: canAgain ? `${price}원 또 뽑기` : `${price - G.state.money}원 부족`,
+        id: 'again', label: canAgain ? `🪙 ${price}개 또 뽑기` : `🪙 ${price - G.state.money}개 부족`,
         disabled: !canAgain, onClick: () => this.pullGoldAgain()
       }];
       if (res.jumpTab || res.jumpScene) {
@@ -2243,7 +2243,7 @@ window.DalsuGame = window.DalsuGame || {};
         });
       }
       buttons.push({ id: 'back', label: '상점으로', onClick: () => this.closeGoldReveal() });
-      G.UI.showPrizes(res.grade, `${spentPrice}원 사용 · 남은 돈 ${G.state.money}원`, res.cards, buttons);
+      G.UI.showPrizes(res.grade, `🪙 ${spentPrice}개 사용 · 남은 🪙 ${G.state.money}개`, res.cards, buttons);
     },
     onCanvasClick() {
       if (this.kioskAnim) {
@@ -2287,11 +2287,11 @@ window.DalsuGame = window.DalsuGame || {};
         }
       } else if (st.consumable) {
         if (st.equipped) {
-          tagHtml = `<span class="tile-tag tag-equipped">★ 장착 · 🪙 ${item.price}원</span>`;
+          tagHtml = `<span class="tile-tag tag-equipped">★ 장착 · 🪙 ${item.price}개</span>`;
         } else if (canBuy) {
-          tagHtml = `<span class="tile-tag tag-buy">🪙 ${item.price}원</span>`;
+          tagHtml = `<span class="tile-tag tag-buy">🪙 ${item.price}개</span>`;
         } else {
-          tagHtml = `<span class="tile-tag tag-locked">🔒 ${item.price}원</span>`;
+          tagHtml = `<span class="tile-tag tag-locked">🔒 🪙 ${item.price}개</span>`;
         }
       } else if (st.equipped) {
         tagHtml = `<span class="tile-tag tag-equipped">★ ${tabId === 'books' ? '선택 중' : '착용 중'}</span>`;
@@ -2302,9 +2302,9 @@ window.DalsuGame = window.DalsuGame || {};
       } else if (isBookLocked) {
         tagHtml = `<span class="tile-tag tag-locked">🔒 Lv.${item.level - 1} 먼저</span>`;
       } else if (canBuy) {
-        tagHtml = `<span class="tile-tag tag-buy">🪙 ${item.price}원</span>`;
+        tagHtml = `<span class="tile-tag tag-buy">🪙 ${item.price}개</span>`;
       } else {
-        tagHtml = `<span class="tile-tag tag-locked">🔒 ${item.price}원</span>`;
+        tagHtml = `<span class="tile-tag tag-locked">🔒 🪙 ${item.price}개</span>`;
       }
 
       const gemMeta = tabId === 'craft' ? G.Data.WORLD_GEMS.find((g) => g.id === item.gemId) : null;
@@ -2344,7 +2344,7 @@ window.DalsuGame = window.DalsuGame || {};
         const html = `
           <div class="ui-card shop-card">
             <div class="ui-header">
-              <div class="ui-title">🛍️ 하롱이 상점 <span class="shop-count-pill">🪙 ${G.state.money}원</span></div>
+              <div class="ui-title">🛍️ 하롱이 상점 <span class="shop-count-pill">🪙 ${G.state.money}개</span></div>
               <div class="ui-tabs">
                 ${tabs.map((tb, i) => `
                   <button class="ui-tab ${tb.id === 'legend' ? 'legend-tab' : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
@@ -2418,13 +2418,13 @@ window.DalsuGame = window.DalsuGame || {};
           if (G.state.money >= selItem.price) {
             actionBtnCls = 'shop-cta-btn cta-buy';
             actionBtnTxt = tabId === 'gold_gacha'
-              ? `🎰 ${selItem.price}원에 뽑기`
+              ? `🎰 🪙 ${selItem.price}개에 뽑기`
               : selItem.ammoPerBuy
-                ? `🛒 ${selItem.price}원에 +${selItem.ammoPerBuy}발 사기!`
-                : `🛒 ${selItem.price}원에 사기!`;
+                ? `🛒 🪙 ${selItem.price}개에 +${selItem.ammoPerBuy}발 사기!`
+                : `🛒 🪙 ${selItem.price}개에 사기!`;
           } else {
             actionBtnCls = 'shop-cta-btn cta-locked';
-            actionBtnTxt = `🔒 ${selItem.price - G.state.money}원 더 필요해요`;
+            actionBtnTxt = `🔒 🪙 ${selItem.price - G.state.money}개 더 필요해요`;
           }
         } else if (selSt.equipped) {
           actionBtnCls = 'shop-cta-btn cta-equipped';
@@ -2444,10 +2444,10 @@ window.DalsuGame = window.DalsuGame || {};
           actionBtnTxt = `🔒 Lv.${selItem.level - 1} 책부터 읽어요`;
         } else if (G.state.money >= selItem.price) {
           actionBtnCls = 'shop-cta-btn cta-buy';
-          actionBtnTxt = `🛒 ${selItem.price}원에 사기!`;
+          actionBtnTxt = `🛒 🪙 ${selItem.price}개에 사기!`;
         } else {
           actionBtnCls = 'shop-cta-btn cta-locked';
-          actionBtnTxt = `🔒 ${selItem.price - G.state.money}원 더 필요해요`;
+          actionBtnTxt = `🔒 🪙 ${selItem.price - G.state.money}개 더 필요해요`;
         }
       }
 
@@ -2455,10 +2455,10 @@ window.DalsuGame = window.DalsuGame || {};
       const ownedCount = owned.length;
       const crState = G.state.crafting || G.Data.createDefaultCrafting();
       const countBadge = tabId === 'gear' || tabId === 'gold_gacha'
-        ? `🪙 내 돈: ${G.state.money}원`
+        ? `🪙 내 동전 ${G.state.money}개`
         : tabId === 'craft'
           ? `보물 ${crState.ownedGems.length}/4 · 레시피 ${crState.unlockedRecipes.length}/12 · 완성 ${ownedCount}/12`
-          : `수집 ${ownedCount} / ${collectibleCount} · 🪙 ${G.state.money}원`;
+          : `수집 ${ownedCount} / ${collectibleCount} · 🪙 ${G.state.money}개`;
 
       const gemTrayHtml = tabId === 'craft' ? `
         <div class="gem-tray">
@@ -2769,8 +2769,8 @@ window.DalsuGame = window.DalsuGame || {};
       if (gr.phase === 'spinning') {
         // Giant Shaking Golden Capsule in center!
         const intensity = 6 + gr.timer * 14;
-        const sx = (Math.random() - 0.5) * intensity;
-        const sy = (Math.random() - 0.5) * intensity;
+        const sx = (G.ArtStyle.fleck() - 0.5) * intensity;
+        const sy = (G.ArtStyle.fleck() - 0.5) * intensity;
         const rot = Math.sin(t * 36) * 0.22;
         const grow = 1 + gr.timer * 0.14;
 

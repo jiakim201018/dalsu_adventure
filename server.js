@@ -5,6 +5,8 @@ const os = require('os');
 
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
+const runtime = require('./tools/runtime.cjs');
+const dev = process.env.HARONG_DEV === '1';
 const SAVES_FILE = path.join(ROOT, 'saves.json');
 
 const MIME = {
@@ -89,16 +91,13 @@ function handleSaveApi(req, res) {
 
 const server = http.createServer((req, res) => {
   const reqPath = (req.url || '/').split('?')[0];
-  if (reqPath === '/api/saves') {
+  if (dev && reqPath === '/api/saves') {
     handleSaveApi(req, res);
     return;
   }
 
-  const safePath = reqPath === '/' ? '/index.html' : reqPath;
-  const fullPath = path.join(ROOT, path.normalize(safePath));
-
-  // Keep local saves and the portrait reference off the LAN
-  if (!fullPath.startsWith(ROOT) || ['saves.json', 'saves.json.tmp', 'jia_picture.jpg'].includes(path.basename(fullPath).toLowerCase())) {
+  const fullPath = runtime.resolve(reqPath === '/' ? 'index.html' : reqPath.slice(1));
+  if (!fullPath || !['GET','HEAD'].includes(req.method)) {
     res.writeHead(403);
     res.end('Forbidden');
     return;
@@ -115,11 +114,12 @@ const server = http.createServer((req, res) => {
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Cache-Control': 'no-cache'
     });
+    if(dev && ext==='.html') data=data.toString().replace('<head>','<head><meta name="harong-dev" content="enabled">');
     res.end(data);
   });
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, process.env.HOST || '0.0.0.0', () => {
   console.log('');
   console.log('=====================================================');
   console.log('   🌟 하롱이의 모험 — 지아의 게임 서버가 켜졌어요! 🌟');
