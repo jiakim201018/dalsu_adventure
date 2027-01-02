@@ -3091,39 +3091,65 @@ window.DalsuGame = window.DalsuGame || {};
     phase: 'ready', // 'ready' | 'spinning' | 'dropping' | 'revealed'
     phaseTimer: 0,
     tickAccum: 0,
+    pressAnim: 0,
+    flashAlpha: 0,
+    shockwave: 0,
     earnedSoFar: 0,
     clearedStage: null,
     reward: null,
     cookingBonus: null,
+    craftRecipeBonus: null,
     capsules: [],
     confetti: [],
+    sparks: [],
 
     enter(opts = {}) {
       this.time = 0;
       this.phase = 'ready';
       this.phaseTimer = 0;
       this.tickAccum = 0;
+      this.pressAnim = 0;
+      this.flashAlpha = 0;
+      this.shockwave = 0;
       this.earnedSoFar = opts.earnedSoFar || 45;
       this.clearedStage = opts.clearedStage || null;
       this.reward = null;
       this.cookingBonus = null;
       this.craftRecipeBonus = null;
       this.confetti = [];
+      this.sparks = [];
 
-      // 5 iconic colorful capsules inside the big glass window (just like Jia's Photo #2!)
+      // 8 gleaming colorful capsules inside the giant illuminated crystal dome!
       this.capsules = [
-        { x: -105, y: -38, baseX: -105, baseY: -38, color: '#38bdf8', icon: '💰', phase: 0 },
-        { x: 0, y: -42, baseX: 0, baseY: -42, color: '#facc15', icon: '🥇', phase: 1.2 },
-        { x: 105, y: -36, baseX: 105, baseY: -36, color: '#fb923c', icon: '🏹', phase: 2.4 },
-        { x: -55, y: 38, baseX: -55, baseY: 38, color: '#f472b6', icon: '🍑', phase: 3.6 },
-        { x: 58, y: 40, baseX: 58, baseY: 40, color: '#34d399', icon: '🧰', phase: 4.8 }
+        { x: -125, y: -44, baseX: -125, baseY: -44, color: '#38bdf8', icon: '💰', phase: 0.0 },
+        { x: -38,  y: -52, baseX: -38,  baseY: -52, color: '#facc15', icon: '🥇', phase: 0.9 },
+        { x: 52,   y: -48, baseX: 52,   baseY: -48, color: '#fb923c', icon: '🏹', phase: 1.8 },
+        { x: 130,  y: -36, baseX: 130,  baseY: -36, color: '#c084fc', icon: '✨', phase: 2.7 },
+        { x: -95,  y: 34,  baseX: -95,  baseY: 34,  color: '#f472b6', icon: '🍑', phase: 3.5 },
+        { x: -4,   y: 42,  baseX: -4,   baseY: 42,  color: '#34d399', icon: '🧰', phase: 4.3 },
+        { x: 88,   y: 36,  baseX: 88,   baseY: 36,  color: '#fb7185', icon: '💵', phase: 5.1 },
+        { x: 14,   y: -2,  baseX: 14,   baseY: -2,  color: '#fde047', icon: '⭐', phase: 5.9 }
       ];
 
       G.UI.hideOverlay();
       G.Audio.playBgm('gacha');
-      G.UI.setHints([
-        { badge: '✕', cls: 'ds-x', label: '커다란 뽑기 돌리기! (Enter / Space / 터치)' }
-      ]);
+      G.UI.setHints([]);
+    },
+
+    spawnSparks(x, y, count = 24) {
+      const cols = ['#fef08a', '#fb7185', '#38bdf8', '#34d399', '#f472b6', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 90 + Math.random() * 290;
+        this.sparks.push({
+          x, y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd - 90,
+          color: cols[i % cols.length],
+          size: 5 + Math.random() * 7,
+          life: 0.7 + Math.random() * 0.55
+        });
+      }
     },
 
     triggerPull() {
@@ -3131,10 +3157,14 @@ window.DalsuGame = window.DalsuGame || {};
         this.phase = 'spinning';
         this.phaseTimer = 0;
         this.tickAccum = 0;
+        this.pressAnim = 1.0;
+        this.shockwave = 1.0;
         this.reward = G.Data.rollGachaReward();
         G.Audio.sfx.uiOk();
-        G.Input.vibrate(250, 0.35, 0.45);
-      } else if (this.phase === 'revealed' && this.phaseTimer > 0.7) {
+        G.Audio.sfx.gachaTick(1.2);
+        G.Input.vibrate(280, 0.5, 0.65);
+        this.spawnSparks(640, 618, 34);
+      } else if (this.phase === 'revealed' && this.phaseTimer > 0.65) {
         G.Audio.sfx.uiOk();
         G.switchScene('worldmap');
       }
@@ -3165,94 +3195,120 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      // Big festive confetti burst!
-      const colors = ['#facc15', '#fb7185', '#38bdf8', '#34d399', '#c084fc', '#fb923c'];
-      for (let i = 0; i < 65; i++) {
+      this.flashAlpha = 0.92;
+      this.shockwave = 1.0;
+
+      // Grand festive confetti burst!
+      const colors = ['#facc15', '#fb7185', '#38bdf8', '#34d399', '#c084fc', '#fb923c', '#ffffff'];
+      for (let i = 0; i < 95; i++) {
         const a = Math.random() * Math.PI * 2;
-        const spd = 120 + Math.random() * 340;
+        const spd = 140 + Math.random() * 410;
         this.confetti.push({
           x: 640,
-          y: 410,
+          y: 350,
           vx: Math.cos(a) * spd,
-          vy: Math.sin(a) * spd - 180,
+          vy: Math.sin(a) * spd - 210,
           color: colors[i % colors.length],
-          size: 7 + Math.random() * 7,
+          size: 8 + Math.random() * 8,
           rot: Math.random() * Math.PI,
-          life: 2.5 + Math.random() * 1.2
+          kind: i % 4 === 0 ? 'star' : 'ribbon',
+          life: 2.6 + Math.random() * 1.4
         });
       }
-      G.UI.setHints([
-        { badge: '✕', cls: 'ds-x', label: '보물찾기 맵으로! (Enter)' },
-        { badge: '○', cls: 'ds-o', label: '마을로 돌아가기 (Esc)' }
-      ]);
+      G.UI.setHints([]);
     },
 
     onCanvasClick(cx, cy) {
-      if (this.phase === 'revealed' && this.phaseTimer > 0.7) {
-        if (cx > 645 && cy > 420) {
+      if (this.phase === 'revealed' && this.phaseTimer > 0.65) {
+        if (cx >= 640 && cy >= 430) {
           G.Audio.sfx.uiOk();
           G.switchScene('village', { spawnAt: 'cave', fromCave: true });
           return;
         }
+        G.Audio.sfx.uiOk();
+        G.switchScene('worldmap');
+        return;
       }
-      this.triggerPull();
+      if (this.phase === 'ready') {
+        this.triggerPull();
+      }
     },
 
     update(dt) {
       this.time += dt;
       this.phaseTimer += dt;
+      if (this.pressAnim > 0) this.pressAnim = Math.max(0, this.pressAnim - dt * 3.8);
+      if (this.flashAlpha > 0) this.flashAlpha = Math.max(0, this.flashAlpha - dt * 2.3);
+      if (this.shockwave > 0) this.shockwave = Math.max(0, this.shockwave - dt * 1.8);
 
       if (G.Input.justPressed.confirm || G.Input.justPressed.action) {
         this.triggerPull();
-      } else if (this.phase === 'revealed' && this.phaseTimer > 0.7 && G.Input.justPressed.cancel) {
+      } else if (this.phase === 'revealed' && this.phaseTimer > 0.65 && G.Input.justPressed.cancel) {
         G.Audio.sfx.uiOk();
         G.switchScene('village', { spawnAt: 'cave', fromCave: true });
       }
 
       if (this.phase === 'spinning') {
         this.tickAccum += dt;
-        const interval = Math.max(0.06, 0.19 - this.phaseTimer * 0.065);
+        const interval = Math.max(0.052, 0.175 - this.phaseTimer * 0.068);
         if (this.tickAccum >= interval) {
           this.tickAccum = 0;
-          G.Audio.sfx.gachaTick(0.9 + this.phaseTimer * 0.45);
-          G.Input.vibrate(45, 0.25, 0.3);
+          G.Audio.sfx.gachaTick(0.95 + this.phaseTimer * 0.52);
+          G.Input.vibrate(45, 0.28, 0.36);
+          if (Math.random() < 0.7) {
+            this.spawnSparks(640 + (Math.random() - 0.5) * 320, 225 + (Math.random() - 0.5) * 140, 4);
+          }
         }
-        // Swirl capsules energetically inside the window!
+        // Energetic capsule vortex cyclone inside the giant glass dome!
+        const speedMul = 10 + this.phaseTimer * 5.5;
         this.capsules.forEach((c, idx) => {
-          const ang = this.time * 11 + idx * 1.25;
-          c.x = Math.cos(ang) * 95;
-          c.y = Math.sin(ang * 1.3) * 44;
+          const ang = this.time * speedMul + (idx * Math.PI * 2) / this.capsules.length;
+          const rX = 115 + Math.sin(this.time * 9 + idx) * 26;
+          const rY = 56 + Math.cos(this.time * 7 + idx) * 14;
+          c.x = Math.cos(ang) * rX;
+          c.y = Math.sin(ang * 1.2) * rY;
         });
-        if (this.phaseTimer >= 2.0) {
+        if (this.phaseTimer >= 1.95) {
           this.phase = 'dropping';
           this.phaseTimer = 0;
           G.Audio.sfx.gachaBounce();
+          this.spawnSparks(778, 430, 22);
         }
       } else if (this.phase === 'dropping') {
-        if (this.phaseTimer >= 0.42 && this.phaseTimer - dt < 0.42) {
+        if (this.phaseTimer >= 0.40 && this.phaseTimer - dt < 0.40) {
           G.Audio.sfx.gachaBounce();
-          G.Input.vibrate(80, 0.3, 0.4);
+          G.Input.vibrate(95, 0.35, 0.48);
+          this.spawnSparks(690, 480, 16);
         }
-        if (this.phaseTimer >= 1.15) {
+        if (this.phaseTimer >= 1.12) {
           this.phase = 'revealed';
           this.phaseTimer = 0;
           G.Audio.sfx.gachaPop();
-          G.Input.vibrate(320, 0.7, 0.9);
+          G.Audio.sfx.craftDone();
+          G.Input.vibrate(340, 0.75, 0.95);
           this.applyReward();
         }
       } else if (this.phase === 'ready') {
         this.capsules.forEach((c) => {
-          c.x = c.baseX + Math.sin(this.time * 2.5 + c.phase) * 4;
-          c.y = c.baseY + Math.cos(this.time * 3 + c.phase) * 5;
+          c.x = c.baseX + Math.sin(this.time * 2.6 + c.phase) * 5;
+          c.y = c.baseY + Math.cos(this.time * 3.1 + c.phase) * 6;
         });
       }
 
-      // Confetti physics
+      // Sparks & confetti physics
+      this.sparks.forEach((sp) => {
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vy += 290 * dt;
+        sp.life -= dt;
+      });
+      this.sparks = this.sparks.filter((sp) => sp.life > 0);
+
       this.confetti.forEach((cf) => {
         cf.x += cf.vx * dt;
         cf.y += cf.vy * dt;
         cf.vy += 420 * dt;
-        cf.rot += 5 * dt;
+        cf.rot += 5.5 * dt;
         cf.life -= dt;
       });
       this.confetti = this.confetti.filter((cf) => cf.life > 0);
@@ -3263,194 +3319,423 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.translate(x, y);
       ctx.rotate(rot);
       ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 3.5;
-      // Top clear half
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.lineWidth = 3.6;
+      const topG = ctx.createRadialGradient(-radius * 0.3, -radius * 0.35, 2, 0, 0, radius);
+      topG.addColorStop(0, '#ffffff');
+      topG.addColorStop(0.7, 'rgba(240, 249, 255, 0.92)');
+      topG.addColorStop(1, 'rgba(186, 230, 253, 0.88)');
+      ctx.fillStyle = topG;
       ctx.beginPath();
       ctx.arc(0, 0, radius, Math.PI, 0);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // Bottom colored half
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, Math.PI);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // Prize inside!
-      ctx.font = `${Math.round(radius * 0.95)}px sans-serif`;
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-radius + 1, -3, (radius - 1) * 2, 6);
+      ctx.font = `${Math.round(radius * 0.9)}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(icon, 0, -radius * 0.12);
-      // Gloss highlight
-      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.fillText(icon, 0, -radius * 0.14);
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
       ctx.beginPath();
-      ctx.ellipse(-radius * 0.35, -radius * 0.42, radius * 0.22, radius * 0.12, -0.5, 0, Math.PI * 2);
+      ctx.ellipse(-radius * 0.34, -radius * 0.44, radius * 0.24, radius * 0.13, -0.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+    },
+
+    drawGiantArcadeButton(ctx, t) {
+      const cx = 640;
+      const cy = 626;
+      const ready = this.phase === 'ready';
+      const spin = this.phase === 'spinning' || this.phase === 'dropping';
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      if (ready) {
+        // Expanding irresistible golden-rainbow pulse rings calling the player's finger!
+        for (let i = 0; i < 2; i++) {
+          const rp = (t * 0.95 + i * 0.5) % 1;
+          ctx.save();
+          ctx.globalAlpha = (1 - rp) * 0.58;
+          ctx.strokeStyle = i === 0 ? '#fef08a' : '#f472b6';
+          ctx.lineWidth = 6 * (1 - rp * 0.5);
+          G.Art.drawRoundedRect(ctx, -298 - rp * 54, -64 - rp * 24, 596 + rp * 108, 128 + rp * 48, 66 + rp * 20);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      const breathe = ready ? (1 + Math.sin(t * 6.2) * 0.032) : 1;
+      const pressDy = this.pressAnim * 12;
+      ctx.scale(breathe, breathe);
+
+      // Thick Golden Arcade Console Bezel Housing
+      const bezelG = ctx.createLinearGradient(0, -68, 0, 74);
+      bezelG.addColorStop(0, '#fef08a');
+      bezelG.addColorStop(0.5, '#f59e0b');
+      bezelG.addColorStop(1, '#92400e');
+      ctx.fillStyle = bezelG;
+      ctx.strokeStyle = '#1e1b4b';
+      ctx.lineWidth = 5.5;
+      G.Art.drawRoundedRect(ctx, -298, -64, 596, 132, 66);
+      ctx.fill(); ctx.stroke();
+
+      // Inner dark socket recess
+      ctx.fillStyle = '#3b0764';
+      G.Art.drawRoundedRect(ctx, -280, -50, 560, 106, 53);
+      ctx.fill();
+
+      if (ready) {
+        // 3D Deep Ruby Button Base (extrusion!)
+        ctx.fillStyle = '#9f1239';
+        ctx.strokeStyle = '#4c0519';
+        ctx.lineWidth = 4;
+        G.Art.drawRoundedRect(ctx, -274, -36, 548, 92, 46);
+        ctx.fill(); ctx.stroke();
+
+        // 3D Candy-Coral-Pink Dome Top Cap (presses down on tap!)
+        const capY = -48 + pressDy;
+        const capG = ctx.createLinearGradient(0, capY, 0, capY + 90);
+        capG.addColorStop(0, '#fda4af');
+        capG.addColorStop(0.26, '#fb7185');
+        capG.addColorStop(0.76, '#e11d48');
+        capG.addColorStop(1, '#be123c');
+        ctx.fillStyle = capG;
+        ctx.strokeStyle = '#fff1f2';
+        ctx.lineWidth = 4;
+        G.Art.drawRoundedRect(ctx, -274, capY, 548, 90, 45);
+        ctx.fill(); ctx.stroke();
+
+        // Animated Diagonal Glossy Shine Sweep across the giant button!
+        ctx.save();
+        G.Art.drawRoundedRect(ctx, -270, capY + 3, 540, 84, 42);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+        G.Art.drawRoundedRect(ctx, -245, capY + 7, 490, 26, 13);
+        ctx.fill();
+        const sx = -380 + ((t * 360) % 820);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.44)';
+        ctx.beginPath();
+        ctx.moveTo(sx, capY); ctx.lineTo(sx + 68, capY);
+        ctx.lineTo(sx + 18, capY + 90); ctx.lineTo(sx - 50, capY + 90);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+
+        // Huge Bold High-Contrast Button Label!
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = '#881337';
+        ctx.font = '900 38px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+        ctx.strokeText('🎁 눌러서 뽑기!! 🎁', 0, capY + 52);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('🎁 눌러서 뽑기!! 🎁', 0, capY + 52);
+
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '900 15px "Malgun Gothic", sans-serif';
+        ctx.fillText('✨ 터치 한 번으로 황금 보물 캡슐 발사!! ✨', 0, capY + 78);
+
+        const hop = Math.abs(Math.sin(t * 7)) * -9;
+        G.Art.drawStar(ctx, -236, capY + 42 + hop * 0.4, 5, 16, 7, '#fef08a', '#92400e');
+        G.Art.drawStar(ctx, 236, capY + 42 - hop * 0.4, 5, 16, 7, '#fef08a', '#92400e');
+      } else if (spin) {
+        // Excitement Progress Bar while spinning / dropping!
+        const prog = this.phase === 'spinning'
+          ? Math.min(1, this.phaseTimer / 1.95) * 0.72
+          : 0.72 + Math.min(1, this.phaseTimer / 1.12) * 0.28;
+        const barG = ctx.createLinearGradient(-260, 0, 260, 0);
+        barG.addColorStop(0, '#fde047'); barG.addColorStop(0.5, '#f472b6'); barG.addColorStop(1, '#38bdf8');
+        ctx.fillStyle = '#1e1b4b';
+        G.Art.drawRoundedRect(ctx, -270, -40, 540, 84, 42);
+        ctx.fill();
+        ctx.fillStyle = barG;
+        G.Art.drawRoundedRect(ctx, -264, -34, Math.max(54, 528 * prog), 72, 36);
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 6; ctx.strokeStyle = '#1e1b4b';
+        ctx.font = '900 30px "Malgun Gothic", sans-serif';
+        const txt = this.phase === 'spinning' ? '⚡ 두근두근!! 캡슐 섞는 중!! ⚡' : '🎉 짠!! 보물 캡슐이 나온다!! 🎉';
+        ctx.strokeText(txt, 0, 12);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(txt, 0, 12);
+      }
+
       ctx.restore();
     },
 
     draw(ctx) {
       const t = this.time;
-      // Bright celebration sky/plaza background!
+
+      // ---- 1. RADIANT NIGHT-CARNIVAL FESTIVAL STAGE BACKDROP! ----
       const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#1d4ed8');
-      bg.addColorStop(0.55, '#60a5fa');
+      bg.addColorStop(0, '#1e1b4b');
+      bg.addColorStop(0.38, '#2563eb');
+      bg.addColorStop(0.74, '#ec4899');
       bg.addColorStop(1, '#fef08a');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // Rotating sunbeams behind the giant Gacha machine!
+      // Spinning golden-rainbow starbeams behind the giant Gacha machine!
       ctx.save();
-      ctx.translate(640, 360);
-      ctx.rotate(t * (this.phase === 'spinning' ? 1.5 : 0.25));
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-      for (let i = 0; i < 12; i++) {
-        ctx.rotate(Math.PI / 6);
+      ctx.translate(640, 290);
+      ctx.rotate(t * (this.phase === 'spinning' ? 2.1 : 0.28));
+      for (let i = 0; i < 14; i++) {
+        ctx.rotate((Math.PI * 2) / 14);
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(254, 240, 138, 0.14)' : 'rgba(255, 255, 255, 0.09)';
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(-42, -760);
-        ctx.lineTo(42, -760);
+        ctx.lineTo(-42, -820);
+        ctx.lineTo(42, -820);
         ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
 
-      // Floor stage
-      ctx.fillStyle = '#e0f2fe';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 4;
+      // Sweeping Carnival Stage Spotlights from Left & Right!
+      [[-1, 140], [1, 1140]].forEach(([dir, sx], idx) => {
+        ctx.save();
+        ctx.translate(sx, H);
+        ctx.rotate(dir * (0.45 + Math.sin(t * (this.phase === 'spinning' ? 5 : 1.4) + idx) * 0.16));
+        const spG = ctx.createLinearGradient(0, 0, 0, -760);
+        spG.addColorStop(0, 'rgba(254, 240, 138, 0.26)');
+        spG.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = spG;
+        ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-140, -780); ctx.lineTo(140, -780); ctx.lineTo(26, 0); ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Twinkling background carnival stars
+      for (let i = 0; i < 20; i++) {
+        const sx = (i * 193 + 60) % W;
+        const sy = (i * 71 + 40) % 420;
+        ctx.globalAlpha = 0.35 + 0.55 * Math.sin(t * 4.5 + i);
+        G.Art.drawStar(ctx, sx, sy, 4, i % 3 === 0 ? 7 : 4, 2, i % 2 === 0 ? '#fef08a' : '#bae6fd');
+      }
+      ctx.globalAlpha = 1;
+
+      // Polished Golden-Rimmed Showcase Floor Stage
+      const floorG = ctx.createRadialGradient(640, 560, 40, 640, 560, 520);
+      floorG.addColorStop(0, '#fffdf7');
+      floorG.addColorStop(0.65, '#e0f2fe');
+      floorG.addColorStop(1, '#7dd3fc');
+      ctx.fillStyle = floorG;
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 6;
       ctx.beginPath();
-      ctx.ellipse(640, 625, 430, 88, 0, 0, Math.PI * 2);
+      ctx.ellipse(640, 575, 510, 108, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Top-center "추가 돈" bonus pill (faithful to Photo #2, clear of HUD!)
+      // Top-right "추가 돈" Bonus Coin Pill (keeps center neon marquee & left HUD 100% clear!)
       ctx.save();
-      ctx.fillStyle = '#fef3c7';
-      ctx.strokeStyle = '#b45309';
-      ctx.lineWidth = 3.5;
-      G.Art.drawRoundedRect(ctx, 520, 16, 240, 46, 16);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#b45309';
-      ctx.font = '900 18px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 4;
+      G.Art.drawRoundedRect(ctx, 962, 16, 286, 48, 24);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#78350f';
+      ctx.font = '900 20px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`✨ 추가 돈 +${this.earnedSoFar}원`, 640, 45);
+      ctx.fillText(`🪙 추가 돈 +${this.earnedSoFar}원`, 1105, 47);
       ctx.restore();
 
-      // ---- GIANT GACHA CAPSULE MACHINE (Photo #2!) ----
-      const shakeX = this.phase === 'spinning' ? (Math.random() - 0.5) * 14 : 0;
-      const shakeY = this.phase === 'spinning' ? (Math.random() - 0.5) * 10 : 0;
+      // ---- 2. DELUXE 3D GIANT CAPSULE MACHINE (Photo #2 Upgraded!) ----
+      const shakeAmt = this.phase === 'spinning' ? 10 + this.phaseTimer * 5 : 0;
+      const shakeX = shakeAmt ? (Math.random() - 0.5) * shakeAmt : 0;
+      const shakeY = shakeAmt ? (Math.random() - 0.5) * shakeAmt * 0.7 : 0;
 
       ctx.save();
-      ctx.translate(640 + shakeX, 345 + shakeY);
+      ctx.translate(640 + shakeX, 300 + shakeY);
 
-      // Machine outer rounded body (just like Jia's Photo #2!)
-      const mg = ctx.createLinearGradient(0, -255, 0, 260);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+      ctx.beginPath(); ctx.ellipse(0, 232, 245, 32, 0, 0, Math.PI * 2); ctx.fill();
+
+      const mg = ctx.createLinearGradient(-250, -235, 250, 235);
       mg.addColorStop(0, '#ffffff');
-      mg.addColorStop(0.55, '#f1f5f9');
-      mg.addColorStop(1, '#38bdf8');
+      mg.addColorStop(0.45, '#f8fafc');
+      mg.addColorStop(0.75, '#bae6fd');
+      mg.addColorStop(1, '#0284c7');
       ctx.fillStyle = mg;
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 6;
-      G.Art.drawRoundedRect(ctx, -235, -245, 470, 490, 85);
-      ctx.fill();
-      ctx.stroke();
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 6.5;
+      G.Art.drawRoundedRect(ctx, -256, -232, 512, 460, 74);
+      ctx.fill(); ctx.stroke();
 
-      // Middle horizontal divider line (as in Photo #2)
-      ctx.beginPath();
-      ctx.moveTo(-232, 32);
-      ctx.lineTo(232, 32);
-      ctx.stroke();
+      // Decorative Golden Side Trim Stripes!
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 2.6;
+      G.Art.drawRoundedRect(ctx, -242, -160, 14, 300, 7); ctx.fill(); ctx.stroke();
+      G.Art.drawRoundedRect(ctx, 228, -160, 14, 300, 7); ctx.fill(); ctx.stroke();
 
-      // Blinking arcade rim lights around machine top!
-      for (let i = 0; i < 9; i++) {
-        const lx = -160 + i * 40;
-        const lit = this.phase === 'spinning'
-          ? (Math.floor(t * 16) + i) % 3 === 0
-          : (Math.floor(t * 4) + i) % 2 === 0;
-        ctx.fillStyle = lit ? '#facc15' : '#fb7185';
-        ctx.beginPath();
-        ctx.arc(lx, -216, 8, 0, Math.PI * 2);
-        ctx.fill();
+      // Top Glowing Neon Marquee Sign ("✨ 럭키 보물 뽑기 ✨")!
+      const mqG = ctx.createLinearGradient(-155, -244, 155, -196);
+      mqG.addColorStop(0, '#ec4899'); mqG.addColorStop(0.5, '#f59e0b'); mqG.addColorStop(1, '#8b5cf6');
+      ctx.fillStyle = mqG;
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 4.5;
+      G.Art.drawRoundedRect(ctx, -166, -248, 332, 48, 24);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 22px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('✨ 럭키 보물 뽑기 ✨', 0, -216);
+
+      // Chasing Rainbow Carnival Bulbs around the Glass Dome Arch!
+      const bulbCols = ['#fef08a', '#fb7185', '#38bdf8', '#34d399', '#c084fc'];
+      for (let i = 0; i < 11; i++) {
+        const lx = -200 + i * 40;
+        const speed = this.phase === 'spinning' ? 22 : 6;
+        const isLit = (Math.floor(t * speed) + i) % 3 === 0;
+        ctx.fillStyle = isLit ? '#ffffff' : bulbCols[i % bulbCols.length];
         ctx.strokeStyle = '#334155';
         ctx.lineWidth = 2;
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(lx, -184, isLit ? 9.5 : 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
 
-      // Big Glass Capsule Window!
-      ctx.fillStyle = '#e0f2fe';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 5;
-      G.Art.drawRoundedRect(ctx, -180, -185, 360, 195, 28);
-      ctx.fill();
-      ctx.stroke();
+      // Giant Deep Illuminated Crystal Capsule Window!
+      const domG = ctx.createRadialGradient(0, -82, 20, 0, -78, 220);
+      domG.addColorStop(0, this.phase === 'spinning' ? '#fef9c3' : '#f0f9ff');
+      domG.addColorStop(0.7, '#bae6fd');
+      domG.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = domG;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 5.5;
+      G.Art.drawRoundedRect(ctx, -206, -166, 412, 204, 34);
+      ctx.fill(); ctx.stroke();
 
-      // Draw all 5 capsules inside the glass window
+      // Spinning Rainbow Vortex Energy Aura inside dome during pull!
+      if (this.phase === 'spinning') {
+        ctx.save();
+        G.Art.drawRoundedRect(ctx, -202, -162, 404, 196, 30);
+        ctx.clip();
+        ctx.translate(0, -64);
+        ctx.rotate(t * 7);
+        for (let i = 0; i < 6; i++) {
+          ctx.rotate(Math.PI / 3);
+          ctx.strokeStyle = i % 2 === 0 ? 'rgba(250, 204, 21, 0.55)' : 'rgba(244, 114, 182, 0.55)';
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(0, 0, 75 + i * 16, 0, Math.PI * 0.7); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Draw all 8 colorful capsules inside the crystal dome!
       ctx.save();
-      ctx.translate(0, -88);
-      this.capsules.forEach((c) => {
-        this.drawCapsule(ctx, c.x, c.y, 34, c.color, c.icon, this.phase === 'spinning' ? t * 6 : 0);
+      G.Art.drawRoundedRect(ctx, -202, -162, 404, 196, 30);
+      ctx.clip();
+      ctx.translate(0, -64);
+      this.capsules.forEach((c, idx) => {
+        this.drawCapsule(ctx, c.x, c.y, 34, c.color, c.icon, this.phase === 'spinning' ? t * 9 + idx : Math.sin(t * 2 + idx) * 0.12);
       });
       ctx.restore();
 
-      // Glass glare streak
-      ctx.fillStyle = 'rgba(255,255,255,0.38)';
+      // Crisp curved crystal reflection sheen!
+      ctx.fillStyle = 'rgba(255,255,255,0.42)';
       ctx.beginPath();
-      ctx.moveTo(-155, -172);
-      ctx.lineTo(-105, -172);
-      ctx.lineTo(-155, -55);
-      ctx.closePath();
+      ctx.moveTo(-182, -154); ctx.lineTo(-124, -154); ctx.lineTo(-182, -32); ctx.closePath();
       ctx.fill();
 
-      // Lower-right Capsule Dispenser Square Slot (Photo #2!)
-      ctx.fillStyle = '#1e293b';
+      // Middle Metallic Belt Divider (Photo #2)
+      ctx.fillStyle = '#fde047';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, 88, 108, 86, 78, 14);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillRect(-252, 48, 504, 16);
+      ctx.strokeRect(-252, 48, 504, 16);
 
-      // Big Glowing Push Button in center-lower panel!
-      const btnPulse = this.phase === 'ready' ? 1 + Math.sin(t * 7) * 0.06 : 1;
+      // Center Rotating Golden Star Crank Dial!
       ctx.save();
-      ctx.translate(0, 142);
-      ctx.scale(btnPulse, btnPulse);
-      ctx.fillStyle = this.phase === 'ready' ? '#fb7185' : '#94a3b8';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(0, 0, 44, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '900 18px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(this.phase === 'ready' ? '뽑기!' : '두근!', 0, 6);
+      ctx.translate(-12, 138);
+      ctx.rotate(this.phase === 'spinning' ? t * 14 : Math.sin(t * 2) * 0.15);
+      ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f59e0b';
+      G.Art.drawRoundedRect(ctx, -40, -11, 80, 22, 11); ctx.fill(); ctx.stroke();
+      G.Art.drawStar(ctx, 0, 0, 5, 16, 7, '#ffffff', '#92400e');
       ctx.restore();
+
+      // Lower-Right Illuminated Capsule Dispenser Chute (Photo #2!)
+      const chuteGlow = this.phase === 'dropping';
+      ctx.fillStyle = chuteGlow ? '#fef08a' : '#0f172a';
+      ctx.strokeStyle = chuteGlow ? '#f59e0b' : '#334155';
+      ctx.lineWidth = 5;
+      G.Art.drawRoundedRect(ctx, 92, 92, 112, 98, 20);
+      ctx.fill(); ctx.stroke();
+      if (!chuteGlow) {
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        G.Art.drawRoundedRect(ctx, 102, 102, 92, 26, 10);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 13px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🎁 보물 출구', 148, 208);
 
       ctx.restore(); // end machine
 
-      // ---- ADORABLE LITTLE DALSU STANDING IN FRONT OF GIANT MACHINE (Photo #2!) ----
-      const dalsuExpr = this.phase === 'revealed' ? 'cheer' : this.phase === 'spinning' ? 'excited' : 'happy';
-      const dalsuJump = this.phase === 'revealed' || this.phase === 'spinning' ? Math.abs(Math.sin(t * 10)) * -18 : 0;
-      G.Art.drawDalsu(ctx, 515, 595 + dalsuJump, {
+      // ---- 3. EXCITED DALSU CHEERING BESIDE THE GIANT CAPSULE MACHINE! ----
+      const dalsuExpr = this.phase === 'revealed' ? 'cheer' : 'excited';
+      const dalsuJump = this.phase === 'revealed' || this.phase === 'spinning' ? Math.abs(Math.sin(t * 11)) * -20 : Math.abs(Math.sin(t * 4.5)) * -6;
+      G.Art.drawDalsu(ctx, 236, 554 + dalsuJump, {
         time: t,
-        scale: 1.38,
+        scale: 1.56,
         facing: 1,
         expression: dalsuExpr
       });
 
-      // Dropping Capsule Animation!
+      if (this.phase === 'ready') {
+        G.Art.drawSpeechBubble(ctx, 230, 382, '우와!! 저 큰 버튼 눌러보자!! ✨', {
+          bg: '#fff1f2', border: '#ec4899', color: '#be185d', fontSize: 18
+        });
+      } else if (this.phase === 'spinning') {
+        G.Art.drawSpeechBubble(ctx, 230, 382, '두근두근!! 뭐가 나올까?! 😆', {
+          bg: '#fef08a', border: '#d97706', color: '#92400e', fontSize: 18
+        });
+      }
+
+      // ---- 4. IRRESISTIBLE COLOSSAL 3D ARCADE PUSH BUTTON (READY / SPINNING / DROPPING)! ----
+      if (this.phase !== 'revealed') {
+        this.drawGiantArcadeButton(ctx, t);
+      }
+
+      // ---- 5. DRAMATIC DROPPING CAPSULE ARC & WIGGLE ----
       if (this.phase === 'dropping' && this.reward) {
-        const p = Math.min(1, this.phaseTimer / 1.15);
-        const cx = 770 - p * 130;
-        const bounceH = Math.abs(Math.sin(p * Math.PI * 2.5)) * (1 - p) * 140;
-        const cy = 530 - bounceH;
-        const wiggle = p > 0.72 ? Math.sin(t * 40) * 0.3 : p * 6;
-        this.drawCapsule(ctx, cx, cy, 42, this.reward.color, '❓', wiggle);
+        const p = Math.min(1, this.phaseTimer / 1.12);
+        const cx = 788 - p * 148;
+        const bounceH = Math.abs(Math.sin(p * Math.PI * 2.5)) * (1 - p) * 175;
+        const cy = 475 - bounceH;
+        const grow = 1 + p * 0.36;
+        const wiggle = p > 0.68 ? Math.sin(t * 45) * 0.32 : p * 7;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(grow, grow);
+        const cg = ctx.createRadialGradient(0, 0, 12, 0, 0, 74);
+        cg.addColorStop(0, 'rgba(254, 240, 138, 0.9)');
+        cg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.fill();
+        this.drawCapsule(ctx, 0, 0, 42, this.reward.color, '❓', wiggle);
+        ctx.restore();
+      }
+
+      // Expanding Shockwave Ring on Button Smash / Capsule Pop!
+      if (this.shockwave > 0) {
+        ctx.save();
+        const rp = 1 - this.shockwave;
+        ctx.globalAlpha = this.shockwave * 0.75;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 10 * this.shockwave;
+        ctx.beginPath();
+        ctx.arc(640, this.phase === 'revealed' ? 340 : 618, 60 + rp * 420, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
 
       // Revealed Prize Celebration Banner — Ultra-Visual Kid-Friendly Grade Ribbon + Big Icon Cards!
@@ -3461,11 +3746,9 @@ window.DalsuGame = window.DalsuGame || {};
         const rawP = Math.min(1, this.phaseTimer * 4.2);
         const popScale = rawP < 1 ? 0.55 + Math.sin(rawP * Math.PI * 0.68) * 0.52 : 1;
 
-        // Soft backdrop veil so the visual reward cards shine clearly
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
         ctx.fillRect(0, 0, W, H);
 
-        // Determine celebration grade ribbon
         let gradeText = '🎉 럭키 획득!!';
         let ribTop = '#38bdf8', ribBot = '#0284c7', ribStroke = '#075985', panelBorder = '#38bdf8';
         if (r.id === 'gold_bar') {
@@ -3476,7 +3759,6 @@ window.DalsuGame = window.DalsuGame || {};
           ribTop = '#fb7185'; ribBot = '#ec4899'; ribStroke = '#831843'; panelBorder = '#f472b6';
         }
 
-        // Build 1~3 clean visual icon cards (big emoji + short huge label + cute badge)
         const cards = [];
         let mainBig = `+${r.money}원`;
         let mainSub = r.title;
@@ -3557,37 +3839,34 @@ window.DalsuGame = window.DalsuGame || {};
         }
 
         ctx.save();
-        ctx.translate(640, 336);
+        ctx.translate(640, 344);
         ctx.scale(popScale, popScale);
 
-        // Main outer celebration frame
-        const panelW = cards.length >= 3 ? 720 : 620;
+        const panelW = cards.length >= 3 ? 740 : 640;
         ctx.fillStyle = 'rgba(255, 253, 246, 0.98)';
         ctx.strokeStyle = panelBorder;
-        ctx.lineWidth = 6;
-        G.Art.drawRoundedRect(ctx, -panelW / 2, -172, panelW, 366, 34);
+        ctx.lineWidth = 6.5;
+        G.Art.drawRoundedRect(ctx, -panelW / 2, -176, panelW, 386, 36);
         ctx.fill();
         ctx.stroke();
 
-        // Floating Glowing Grade Ribbon on top!
-        const ribGrad = ctx.createLinearGradient(0, -210, 0, -148);
+        const ribGrad = ctx.createLinearGradient(0, -214, 0, -150);
         ribGrad.addColorStop(0, ribTop);
         ribGrad.addColorStop(1, ribBot);
         ctx.fillStyle = ribGrad;
         ctx.strokeStyle = ribStroke;
         ctx.lineWidth = 4.5;
-        G.Art.drawRoundedRect(ctx, -195, -208, 390, 62, 31);
+        G.Art.drawRoundedRect(ctx, -205, -214, 410, 64, 32);
         ctx.fill();
         ctx.stroke();
 
         ctx.textAlign = 'center';
         ctx.fillStyle = r.id === 'gold_bar' ? '#78350f' : '#ffffff';
-        ctx.font = '900 30px "Malgun Gothic", sans-serif';
-        ctx.fillText(gradeText, 0, -166);
+        ctx.font = '900 31px "Malgun Gothic", sans-serif';
+        ctx.fillText(gradeText, 0, -171);
 
-        // Draw visual reward cards side-by-side!
         const gap = 18;
-        const cardW = cards.length === 1 ? 340 : cards.length === 2 ? 268 : 212;
+        const cardW = cards.length === 1 ? 350 : cards.length === 2 ? 276 : 218;
         const totalW = cards.length * cardW + (cards.length - 1) * gap;
         const startX = -totalW / 2;
 
@@ -3599,35 +3878,30 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.fillStyle = card.bg;
           ctx.strokeStyle = card.border;
           ctx.lineWidth = 4;
-          G.Art.drawRoundedRect(ctx, cx, -124, cardW, 224, 24);
+          G.Art.drawRoundedRect(ctx, cx, -126, cardW, 226, 24);
           ctx.fill();
           ctx.stroke();
 
-          // Soft white halo behind giant emoji
-          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.fillStyle = 'rgba(255,255,255,0.88)';
           ctx.beginPath();
-          ctx.arc(midX, -58 + bob, 44, 0, Math.PI * 2);
+          ctx.arc(midX, -60 + bob, 44, 0, Math.PI * 2);
           ctx.fill();
 
-          // Big visual emoji!
           ctx.font = `${card.smallEmoji ? 44 : 62}px sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(card.emoji, midX, -56 + bob);
+          ctx.fillText(card.emoji, midX, -58 + bob);
           ctx.textBaseline = 'alphabetic';
 
-          // Huge short reward badge
           ctx.fillStyle = card.titleCol;
           ctx.font = '900 24px "Malgun Gothic", sans-serif';
           ctx.fillText(card.big, midX, 24);
 
-          // Short 1-line subtitle (trimmed safely if long)
           ctx.fillStyle = '#334155';
           ctx.font = '800 14.5px "Malgun Gothic", sans-serif';
           const subTxt = card.sub.length > 13 ? `${card.sub.slice(0, 12)}…` : card.sub;
           ctx.fillText(subTxt, midX, 49);
 
-          // Bottom mini pill tag
           ctx.fillStyle = card.tagBg;
           G.Art.drawRoundedRect(ctx, cx + 14, 62, cardW - 28, 28, 14);
           ctx.fill();
@@ -3636,36 +3910,54 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.fillText(card.tag, midX, 81);
         });
 
-        // Two clean, chunky action buttons at bottom!
+        // Two extra-chunky, unmistakable bottom action buttons!
         ctx.fillStyle = '#fb7185';
         ctx.strokeStyle = '#9f1239';
-        ctx.lineWidth = 3.5;
-        G.Art.drawRoundedRect(ctx, -264, 122, 250, 50, 25);
+        ctx.lineWidth = 4;
+        G.Art.drawRoundedRect(ctx, -290, 122, 276, 62, 31);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#ffffff';
-        ctx.font = '900 18px "Malgun Gothic", sans-serif';
-        ctx.fillText('🗺️ 다음 모험! (✕)', -139, 154);
+        ctx.font = '900 22px "Malgun Gothic", sans-serif';
+        ctx.fillText('🗺️ 다음 모험 출발!', -152, 161);
 
         ctx.fillStyle = '#10b981';
         ctx.strokeStyle = '#065f46';
-        G.Art.drawRoundedRect(ctx, 14, 122, 250, 50, 25);
+        ctx.lineWidth = 4;
+        G.Art.drawRoundedRect(ctx, 14, 122, 276, 62, 31);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#ffffff';
-        ctx.fillText('🏡 마을로 가기 (○)', 139, 154);
+        ctx.fillText('🏡 마을로 돌아가기', 152, 161);
         ctx.restore();
-      } else if (this.phase === 'ready') {
-        G.Art.drawSpeechBubble(ctx, 515, 455, '우와 커다란 뽑기!! 눌러볼래! ✨', {
-          bg: '#fff1f2', border: '#ec4899', color: '#9d174d', fontSize: 17
-        });
+      }
+
+      // Draw burst sparks!
+      for (const sp of this.sparks) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, sp.life));
+        G.Art.drawStar(ctx, sp.x, sp.y, 4, sp.size, sp.size * 0.42, sp.color);
+        ctx.restore();
       }
 
       // Draw celebration confetti!
       for (const cf of this.confetti) {
         ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, cf.life));
         ctx.translate(cf.x, cf.y);
         ctx.rotate(cf.rot);
-        ctx.fillStyle = cf.color;
-        ctx.fillRect(-cf.size / 2, -cf.size / 2, cf.size, cf.size * 0.65);
+        if (cf.kind === 'star') {
+          G.Art.drawStar(ctx, 0, 0, 5, cf.size, cf.size * 0.45, cf.color);
+        } else {
+          ctx.fillStyle = cf.color;
+          ctx.fillRect(-cf.size / 2, -cf.size / 2, cf.size, cf.size * 0.65);
+        }
+        ctx.restore();
+      }
+
+      // Bright celebratory pop flash!
+      if (this.flashAlpha > 0) {
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 253, 240, ${this.flashAlpha})`;
+        ctx.fillRect(0, 0, W, H);
         ctx.restore();
       }
     }
