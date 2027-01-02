@@ -1372,11 +1372,10 @@ window.DalsuGame = window.DalsuGame || {};
         if (currentSceneName === 'cave' && G.Scenes.cave.triggerSuperCutin) {
           G.Scenes.cave.triggerSuperCutin();
         } else if (currentSceneName === 'ride' || currentSceneName === 'ski' || currentSceneName === 'boat') {
-          const evolved = G.state.smartLevel;
           const sc = G.Scenes[currentSceneName];
           if (sc.seatbeltCutin !== undefined) sc.seatbeltCutin = null;
-          if (sc.levelUpCards !== undefined) sc.levelUpCards = null;
-          sc.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: 8 };
+          if (sc.levelUpCards) sc.closePicker();
+          sc.cutin = { timer: 0, duration: 1.15, level: G.Data.getProfessorLevel(G.state), nextDuration: 8 };
           G.Audio.sfx.superTransform();
           G.Input.vibrate(420, 0.75, 0.9);
         }

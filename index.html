@@ -12,9 +12,9 @@
   <meta name="apple-mobile-web-app-title" content="하롱이의 모험" />
   <title>하롱이의 모험</title>
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4.4" />
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=4.4" />
-  <link rel="stylesheet" href="css/style.css?v=4.4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4.5" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=4.5" />
+  <link rel="stylesheet" href="css/style.css?v=4.5" />
 </head>
 <body>
   <div id="app">
@@ -59,6 +59,7 @@
         <button id="home-btn-decor" class="home-pill-btn home-pill-decor" type="button">🛋️ 꾸미기</button>
         <button id="home-btn-party" class="home-pill-btn home-pill-party" type="button">🎉 홈파티</button>
         <button id="home-btn-mimi" class="home-pill-btn home-pill-mimi" type="button">🎀 미미 부르기</button>
+        <button id="home-btn-bye" class="home-pill-btn hidden" type="button"></button>
       </div>
 
       <!-- Designer Mimi visit (visible only while Mimi visits Home!) -->
@@ -67,6 +68,9 @@
         <button id="mimi-btn-decor" class="mimi-tour-btn mimi-btn-decor" type="button">🛋️ 꾸며보기</button>
         <button id="mimi-btn-bye" class="mimi-tour-btn mimi-btn-bye" type="button">👋 배웅</button>
       </div>
+
+      <div id="keeper-name"></div>
+      <div id="camp-panel"></div>
 
       <!-- Scene Banner / Toast -->
       <div id="toast-box" class="toast hidden"></div>
@@ -105,7 +109,7 @@
             <svg class="tbtn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 17.2 C20.6 17.2 21 11.2 17.2 11.2 L7.8 11.2" /><path d="M11.6 7.4 L6.8 11.2 L11.6 15" /></svg>
           </button>
           <button class="tbtn pad-confirm" data-action="confirm" type="button" aria-label="확인 및 점프 버튼">
-            <svg class="tbtn-icon tbtn-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 L14.9 8.7 L21.4 9.6 L16.7 14.4 L17.8 20.6 L12 17.5 L6.2 20.6 L7.3 14.4 L2.6 9.6 L9.1 8.7 Z"/></svg>
+            <svg class="tbtn-icon tbtn-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 L14.9 8.7 L21.4 9.6 L16.7 14.5 L17.8 20.6 L12 17.5 L6.2 20.6 L7.3 14.5 L2.6 9.6 L9.1 8.7 Z"/></svg>
           </button>
         </div>
       </div>
@@ -113,24 +117,24 @@
   </div>
 
   <!-- Scripts (regular tags so double-clicking index.html works without CORS issues) -->
-  <script defer src="js/vector-icons.js?v=4.4"></script>
-  <script defer src="js/data.js?v=4.4"></script>
-  <script defer src="js/audio.js?v=4.4"></script>
-  <script defer src="js/input.js?v=4.4"></script>
-  <script defer src="js/dalsu-renderer.js?v=4.4"></script>
-  <script defer src="js/story-art.js?v=4.4"></script>
-  <script defer src="js/home-renderer.js?v=4.4"></script>
-  <script defer src="js/world-art.js?v=4.4"></script>
-  <script defer src="js/save-ui.js?v=4.4"></script>
-  <script defer src="js/scenes-neighbors.js?v=4.4"></script>
-  <script defer src="js/scenes-village.js?v=4.4"></script>
-  <script defer src="js/scenes-home.js?v=4.4"></script>
-  <script defer src="js/scenes-cooking.js?v=4.4"></script>
-  <script defer src="js/scenes-worldmap.js?v=4.4"></script>
-  <script defer src="js/scenes-gatekeeper.js?v=4.4"></script>
-  <script defer src="js/scenes-adventure.js?v=4.4"></script>
-  <script defer src="js/scenes-worlds-extra.js?v=4.4"></script>
-  <script defer src="js/scenes-camping.js?v=4.4"></script>
-  <script defer src="js/main.js?v=4.4"></script>
+  <script defer src="js/vector-icons.js?v=4.5"></script>
+  <script defer src="js/data.js?v=4.5"></script>
+  <script defer src="js/audio.js?v=4.5"></script>
+  <script defer src="js/input.js?v=4.5"></script>
+  <script defer src="js/dalsu-renderer.js?v=4.5"></script>
+  <script defer src="js/story-art.js?v=4.5"></script>
+  <script defer src="js/home-renderer.js?v=4.5"></script>
+  <script defer src="js/world-art.js?v=4.5"></script>
+  <script defer src="js/save-ui.js?v=4.5"></script>
+  <script defer src="js/scenes-neighbors.js?v=4.5"></script>
+  <script defer src="js/scenes-village.js?v=4.5"></script>
+  <script defer src="js/scenes-home.js?v=4.5"></script>
+  <script defer src="js/scenes-cooking.js?v=4.5"></script>
+  <script defer src="js/scenes-worldmap.js?v=4.5"></script>
+  <script defer src="js/scenes-gatekeeper.js?v=4.5"></script>
+  <script defer src="js/scenes-adventure.js?v=4.5"></script>
+  <script defer src="js/scenes-worlds-extra.js?v=4.5"></script>
+  <script defer src="js/scenes-camping.js?v=4.5"></script>
+  <script defer src="js/main.js?v=4.5"></script>
 </body>
 </html>

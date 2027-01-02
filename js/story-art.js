@@ -153,26 +153,91 @@
     c.restore();
   }
 
+  // The valley stays identical in every season. Only the sky objects move with the weather.
+  function valley(c, camera) {
+    c.save();
+    const {oval, path, stroke} = pen(c);
+    const sky = c.createLinearGradient(0, 0, 0, 370);
+    sky.addColorStop(0, '#88c9ed');
+    sky.addColorStop(1, '#e0f6f2');
+    c.fillStyle = sky;
+    c.fillRect(0, 0, 1280, 524);
+    c.translate(-camera * .12, 0);
+    path('M-5 326 Q99 222 181 265 C275 305 331 130 430 209 S559 308 680 229 S838 227 914 270 C1037 315 1083 133 1199 219 S1318 198 1400 219 V525 H-5Z', '#94c3d9', '#82b8d1');
+    path('M-5 224 Q72 191 197 302 T453 302 Q588 212 748 328 C900 426 937 185 1098 289 Q1203 371 1400 246 V525 H-5Z', '#78bcb4', '#6aafae');
+    c.translate(-camera * .13, 0);
+    for (let i = 0; i < 34; i++) {
+      const x = i * 47;
+      const y = 356 + 22 * Math.sin(i * .63) + 13 * Math.sin(i * 3);
+      oval(x, y + 93, 42, 128, i % 2 ? '#5cae9e' : '#64b799', null);
+      stroke('M'+x+' '+y+' v64 m-16 -43 l16 13 14 -15', '#469b89', 5);
+    }
+    c.translate(-camera * .09, 0);
+    for (let i = 0; i < 17; i++) {
+      c.save();
+      c.translate(i * 101, 413 + 22 * Math.cos(i * 4));
+      c.fillStyle = '#65ba7d';
+      c.fillRect(-54, 20, 108, 120);
+      path('M-60 28 Q-74 -19 -34 -20 C-35 -81 48 -82 43 -18 Q80 -13 57 30Z', i%2 ? '#9cdb73' : '#80cf80', '#57ac80');
+      stroke('M-19 -27 Q-14 -44 3 -45 M25 -11 l6 2', '#c4ed91', 6);
+      for(const x of [-30, -18, 27]) oval(x, x===-18 ? 9 : 0, 5, 5, '#ffeab5', null);
+      c.restore();
+    }
+    c.restore();
+  }
+
   function weather(c, type, t, camera) {
     c.save();
-    const {oval,stroke}=pen(c);
-    if(type==='rain') c.fillStyle='#46518b54';
-    else if(type==='snow') c.fillStyle='#c6e9ff54';
-    else if(type==='breeze') c.fillStyle='#ffcd9344';
-    else c.fillStyle='#fff0ae2a';
-    c.fillRect(0,0,1280,720);
-    if(type==='sun'){
-      const y=86+Math.sin(t)*7;
-      oval(410-camera*.18,y,60,60,'#fff2a360',null);
-      oval(410-camera*.18,y,42,42,'#ffdf61','#e68233',4);
-      c.translate(410-camera*.18,y); stroke('M-22 -2 q6 -12 12 0 M10 -2 q6 -12 12 0 M-9 10 q9 10 18 0','#733848',4);
+    const {oval, stroke, path} = pen(c);
+    const rain = type === 'rain', snow = type === 'snow', wind = type === 'breeze';
+    if (type === 'sun') {
+      c.save();
+      c.translate(670 - camera * .08, 83 + 5 * Math.sin(t));
+      for (let i = 0; i < 12; i++) {
+        c.rotate(Math.PI / 6);
+        stroke('M0 55 v10', '#ffb033', 8);
+      }
+      oval(0, 0, 45, 45, '#ffdf61', '#e68233', 4);
+      for (const x of [-25,25]) oval(x, 9, 8, 5, '#ffa055', null);
+      stroke('M-22 -2 q6 -12 12 0 M10 -2 q6 -12 12 0 M-9 10 q9 10 18 0', '#733848', 4);
+      c.restore();
     }
-    for(let i=0;i<48;i++){
-      const x=((i*371 - camera*.65 + t*(type==='breeze'?136:-56))%1390+1390)%1390-40;
-      const y=(i*137+t*(type==='rain'?460:54))%740-10;
-      if(type==='rain') stroke(`M${x} ${y} l-7 22`,'#e6f8ffbd',4);
-      if(type==='snow') oval(x+16*Math.sin(i+t*2),y,3+i%6,3+i%6,'#fff',null);
-      if(type==='breeze') oval(x,y+28*Math.sin(t*3+i),9,5,i%2?'#ffb9c0':'#fff0d1',null,0,t*3+i);
+    const clouds = rain || snow ? 6 : wind ? 4 : 2;
+    for (let i = 0; i < clouds; i++) {
+      const drift = wind ? t * 44 : 23 * Math.sin(t * .32 + i);
+      const x = ((i + .5) * 1680 / clouds + drift - camera * .09) % 1680 - 165;
+      c.save();
+      c.translate(x, 93 + (i%2 ? 28 : -9) + 5 * Math.sin(t + i));
+      const k = (rain || snow ? 1.26 : .89) + .12 * Math.cos(i * 4);
+      c.scale(k, k);
+      path('M-83 21 C-126 15 -112 -41 -65 -27 C-57 -70 -1 -76 20 -38 Q57 -57 70 -16 C114 -24 123 29 78 28 Q-6 34 -83 21Z',
+        rain ? '#92a8d2' : snow ? '#dceaff' : '#f9fdff', rain ? '#576c9f' : '#79add3');
+      path('M-98 8 Q-83 19 -62 8 Q-37 27 -14 9 Q7 22 21 5 Q48 23 68 9 Q96 18 104 5 Q105 28 76 27 Q-86 32 -98 8Z', rain ? '#788fbc' : '#bfdff6', null);
+      stroke('M-53 -30 Q-44 -54 -20 -51 M-10 -48 l4 2', rain ? '#bbcceb' : '#fff', 6);
+      if (wind) stroke('M-119 43 h103 q26 0 17 16 q-10 10 -15 0 M-80 56 h37', '#f5ffff', 5);
+      if (rain || snow) for (const dx of [-48,0,48]) {
+        const y = 44 + 6*Math.sin(t*3 + dx);
+        c.save(); c.translate(dx,y);
+        if (rain) path('M3 -8 Q-12 5 -3 9 Q7 12 3 -8Z','#52abed','#f1ffff',2);
+        else stroke('M0 -9 V9 M-8 -5 L8 5 M-8 5 L8 -5','#fff',4);
+        c.restore();
+      }
+      c.restore();
+    }
+    c.restore();
+  }
+
+  // Sparse, crisp particles between the rooftops and the foreground actors.
+  function precipitation(c, type, t, camera) {
+    if (type === 'sun') return;
+    c.save();
+    const {oval, stroke} = pen(c);
+    for (let i = 0; i < 48; i++) {
+      const x = ((i*371 - camera*.65 + t*(type==='breeze'?136:-56))%1390+1390)%1390-40;
+      const y = 140 + (i*137+t*(type==='rain'?460:54))%530;
+      if (type==='rain') stroke(`M${x} ${y} l-7 22`, '#dbf5ff', 4);
+      if (type==='snow') oval(x+16*Math.sin(i+t*2),y,3+i%5,3+i%5,'#fff','#c0e1fa',1);
+      if (type==='breeze') oval(x,y+28*Math.sin(t*3+i),9,5,i%2?'#ffb9c0':'#fff0d1',null,0,t*3+i);
     }
     c.restore();
   }
@@ -329,7 +394,7 @@
 
   function playdate(c, id, sky, t, action, age) {
     c.save();
-    const {oval,box}=pen(c);
+    const {oval}=pen(c);
     c.fillStyle={sun:'#bcefff',rain:'#a4c5ec',snow:'#cddffc',breeze:'#ffdeb8'}[sky];
     c.fillRect(0,0,640,300);
     oval(310,320,470,137,sky==='snow'?'#fff':'#b3e891','#5d9477');
@@ -369,12 +434,6 @@
       }
     }
     if(action===0) exchange(c,{sun:2,breeze:1,rain:0,snow:'snow'}[sky],right-56,y2-68,left+73,y1-68,p,35);
-    if(action===1){
-      box(230,59,180,132,23,'#fffdf0');
-      c.save();c.translate(320,184);c.scale(.41,.41);c.translate(-houses[1][1],-540);
-      facade(c,houses[1],t,p,G.state.house.unlockedRooms.length,false);
-      c.restore();
-    }
     if(action===2){
       c.textAlign='center';c.font='76px sans-serif';
       c.fillText('🎁',403-Math.min(1,p*2)*159,200-Math.sin(p*3.14)*96);
@@ -577,5 +636,5 @@
   }
 
 
-  G.Book = { dream, playdate, costume, ward, exchange, houses, facade, weather, outfit, pen, mimi };
+  G.Book = { dream, playdate, costume, ward, exchange, houses, facade, valley, weather, precipitation, outfit, pen, mimi };
 })(window.DalsuGame);

@@ -3,7 +3,7 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '4.4';
+  const APP_VERSION = '4.5';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
   const DEFAULT_SLOT_NAMES = ['하롱이 1', '하롱이 2', '하롱이 3'];
@@ -1634,6 +1634,13 @@ window.DalsuGame = window.DalsuGame || {};
     };
   }
 
+  // Learning unlocks the next book permanently. Only the transformation is selectable.
+  function getProfessorLevel(state) {
+    const chosen = BOOKS.find(book => book.id === state.professorBook &&
+      book.level <= state.smartLevel && state.ownedBooks.includes(book.id));
+    return chosen ? chosen.level : Math.max(1, Math.min(BOOKS.length, state.smartLevel));
+  }
+
   function createDefaultState(slotName = '하롱이 1') {
     const now = Date.now();
     return {
@@ -1647,6 +1654,7 @@ window.DalsuGame = window.DalsuGame || {};
       energy: 15,
       maxEnergy: 15,
       smartLevel: 0,
+      professorBook: null,
       showSmartGear: true,
       outfit: 'none',
       wings: 'angel',
@@ -1744,6 +1752,9 @@ window.DalsuGame = window.DalsuGame || {};
     m.ownedWings = uniqArr(m.ownedWings, ['angel']);
     m.ownedAccessories = uniqArr(m.ownedAccessories, ['none']);
     m.ownedBooks = uniqArr(m.ownedBooks, []);
+    const activeBook = BOOKS.find(book => book.level === getProfessorLevel(m));
+    m.professorBook = activeBook && m.smartLevel >= activeBook.level && m.ownedBooks.includes(activeBook.id)
+      ? activeBook.id : null;
     m.ownedWeapons = uniqArr(m.ownedWeapons, []);
     m.unlockedStages = uniqArr(m.unlockedStages, ['cave_1']);
     m.achievements = uniqArr(m.achievements, []);
@@ -2222,6 +2233,7 @@ window.DalsuGame = window.DalsuGame || {};
     WINGS,
     ACCESSORIES,
     BOOKS,
+    getProfessorLevel,
     GEAR,
     TREATMENTS,
     GACHA_POOL,

@@ -1,6 +1,6 @@
 # 📘 Harong's Adventure (`하롱이의 모험`) — Complete AI Context Handoff
 
-> **Snapshot Version**: `v4.4` (Commercial Edition)
+> **Snapshot Version**: `v4.5` (Commercial Edition)
 > **Target**: Commercial Google Play Release + Live Web/PWA (`https://jiakim201018.github.io/dalsu_adventure/`)  
 > **Audience**: Any AI coding engine or human developer resuming development in a fresh session.
 
@@ -9,7 +9,7 @@
 ## 1. Executive Summary & Origin
 **하롱이의 모험 (Harong's Adventure)** began as a collaborative game designed from hand-drawn sketches by an 8-year-old child (protagonist **하롱이**, a cute winged creature with dynamic face bandages when injured, an iconic `으앙!` cave entrance, a giant capsule reward machine, a 2-room hospital with cooking nurses, and a dress-up shop) and evolved into a full-featured, zero-dependency HTML5 Canvas + PWA adventure game preparing for **commercial Google Play release**.
 
-As of **`v4.4`**, the game has completed:
+As of **`v4.5`**, the game has completed:
 - All 4 adventure worlds (8 stages) + 60 kid-friendly gatekeeper riddles + random camping events + multi-playthrough true ending & Legend VIP Kiosks
 - Full cozy village life (5 themed buildings, 5 strolling neighbors, 4-room expandable house with live right-drawer decorator, Mimi recommendations with a shared preview and in-home checkout, kitchen cooking & parties, Designer Mimi studio, 2-room hospital split-stage, pet adoption & dress-up)
 - **Zero-scroll left visual preview + pinned right-bottom purchase action dock** across Shop, Interior catalog, and Wardrobe, plus scrollable Legend locked info and unclipped Hospital top dock
@@ -22,13 +22,16 @@ As of **`v4.4`**, the game has completed:
 ### The picture book and playable layers
 
 - Fresh slots enter `village` with `opening:true` and temporarily hide the pad. Continue bypasses this sequence. Title replay uses the current slot without resetting progress. The final opening page waits for an explicit tap. The matching morning scene in ending act 6 is cosmetic. Never publish the private portrait reference.
-- Each village visit selects another weather type. Windows, proximity doors and street accessories use the same world coordinates. The friend panel is a temporary focus mode with four actions. Preserve the once-per-session gift check.
+- Each village visit selects another weather type. Draw the neutral G.Book.valley first, then sky objects, facades, precipitation and actors. Never tint the full scene. Windows, proximity doors and street accessories use the same world coordinates. The friend panel is a temporary focus mode with four actions. Preserve the once-per-session gift check.
 - Map chapter pictures render at 24 fps. DOM buttons, controller navigation, lock checks and camping use the same stage indices. Keep the header clear of settings.
-- Home guests retain gift status when changing rooms. A cooking invitation uses the plated recipe even in the living room until guests move. Further party taps during that visit trigger play for free.
+- The village invitation passes invitedId and roomId=living to home, ahead of random guests. Visits end on leaving home or using the named farewell button. The group farewell ends the party. Mimi remains independent. Home guests retain gift status when changing rooms. A WeakMap keyed by the current player state prevents duplicate solo gifts during repeated invitations. A cooking invitation uses the plated recipe even in the living room until guests move. Further party taps during that visit trigger play for free.
+- The five books stay in reading order. Store the selected owned book in `professorBook`. Resolve it with `G.Data.getProfessorLevel(state)` in all four worlds and pose previews. A new purchase selects its book. Older saves use their highest learned level. Only the first purchase raises energy and permanent `smartLevel`.
+- Camping uses `#camp-panel` for choices and captions. Skip from the question leaves rewards untouched. Rest grants full energy and 10 coins once. Mountain ramps show a rising arrow.
+- Ocean upgrades use a responsive DOM menu. Each card has a 24 fps preview of the next level. Freeze combat time and restore the same choices after pause. Test both sea stages, capped upgrades and the peach fallback.
 
 ### Responsive story and rewards
 
-- Keep quiz text and reward actions in the DOM. Measure the top of the panel relative to the canvas to place both actors above every hint. Test all 60 riddles.
+- Keep quiz text and reward actions in the DOM. Measure both the nameplate bottom and panel top relative to the canvas so both actors fit. Each riddle starts at selChoice = -1 with uniform colors. Directional input shows a focus outline. Test all 60 riddles.
 - The shop’s golden draw and adventure prizes use `G.UI.showPrizes`. Keep card names and counts at 17 CSS pixels or larger, with buttons below the scrollable results. The compact portrait pull button belongs to `GachaScene.renderOverlay`.
 - Keep ending page changes inside act 2. Going back or watching a replay must never award another bonus. Insert custom names as text. Test all three endings.
 - Hospital uses `G.Book.ward` and animated character layers. The bedside bell is independent of paid treatment. Keep the treatment row horizontal on square displays and the portrait caption below the rooms.
@@ -42,7 +45,7 @@ All scripts use classic IIFE modules attaching to `window.DalsuGame` (aliased as
 | Order | File | Global Export / Responsibility |
 |---:|---|---|
 | 1 | `js/vector-icons.js` | `G.Icons` — **MUST LOAD FIRST.** 195 bespoke storybook vector icons (`#263147` ink, 2-tone cel-shading, glossy highlights) mapping 324 emoji/symbol tokens. Provides DOM `<svg class="gi">` (`replaceHtml`, `setHtmlWithIcons`, `upgradeDomElement`, `uiGlyph`) AND Canvas 2D `128×128` offscreen sprite cache + automatic `CanvasRenderingContext2D.prototype.fillText/strokeText/measureText` rich-text hook (`installCanvasHook`, `patchContext`). |
-| 2 | `js/data.js` | `G.Data` — `APP_VERSION = '4.4'`, `SCHEMA_VERSION = 2`, 3-slot `localStorage` persistence (`dalsu_jia_game_slots_v2`) + legacy v1 migration, JSON & `HARONG2-` backup code import/export, optional local `/api/saves` LAN sync, all item/stage/riddle/recipe/interior/pet/difficulty/rank/legend catalogs, economy & progression helpers. |
+| 2 | `js/data.js` | `G.Data` — `APP_VERSION = '4.5'`, `SCHEMA_VERSION = 2`, 3-slot `localStorage` persistence (`dalsu_jia_game_slots_v2`) + legacy v1 migration, JSON & `HARONG2-` backup code import/export, optional local `/api/saves` LAN sync, all item/stage/riddle/recipe/interior/pet/difficulty/rank/legend catalogs, economy & progression helpers. |
 | 3 | `js/audio.js` | `G.Audio` — 100% procedural Web Audio API synthesizer: 2-voice hummable BGM melodies per world/scene (`village`, `shop`, `hospital`, `cave`, `mountain`, `ski`, `ocean`, `super`, `gacha`, `ending`) + crisp SFX library (`jump`, `coin`, `peach`, `hurt`, `buy`, `bookAha`, `superTransform`, `gachaPop`, `craftDone`, `riddleWrong`, `endingFanfare`, etc.) + mobile audio unlock & interrupted state auto-recovery. |
 | 4 | `js/input.js` | `G.Input` — Unified input manager: Keyboard (WASD/Arrows + Space/Enter/Z/X/C/Shift/Esc/Q/E/P + Korean IME Space fallback), Standard XInput & alternate D-Input Gamepads (analog stick radial deadzone + 8-way hat + rumble `vibrate`), True Multi-Touch Virtual Arcade Pad (`touch.identifier` per-finger tracking + generous hitboxes + `pendingPress` 1ms tap latching), and Floating 360° Canvas Drag Joystick (`set360Mode(true)` for World 4 & Home). |
 | 5 | `js/dalsu-renderer.js` | `G.Art` — Procedural Canvas vector renderer for Harong (`drawDalsu` with dynamic injury bandages/gauze based on HP ratio, all 20 outfits, 15 wings, 17 accessories, expressions, Super Doctor aura Lv.1–5, weapons), monsters, glowing peach, Doctor Book, speech bubbles (`drawSpeechBubble`), stars, rounded rects (`drawRoundedRect`). |
@@ -65,7 +68,7 @@ All scripts use classic IIFE modules attaching to `window.DalsuGame` (aliased as
 - `index.html`: 16:9 responsive stage container, single-row top-left HUD, minimal top-right controls, `#home-hud-bar`, `#ui-overlay`, `#touch-controls` (circular joystick + original 4-button `.pad-cluster`).
 - `css/style.css`: Full responsive layout system across Desktop, Short Landscape (`orientation: landscape and max-height: 500px`), Portrait (`max-width: 600px`), and Tall/Foldable screens (`max-aspect-ratio: 4/3`) + v4.0 `.gi` vector icon & tactile 3D glossy UI layer.
 - `manifest.webmanifest`: Commercial PWA manifest (`display: standalone`, `orientation: landscape`, `categories: ["games", "family", "kids"]`, PNG icons).
-- `sw.js`: Network-first with HTTP 200 same-origin offline cache (`dalsu-adventure-v4.4`), never caches `/api/` or error responses.
+- `sw.js`: Network-first with HTTP 200 same-origin offline cache (`dalsu-adventure-v4.5`), never caches `/api/` or error responses.
 - `server.js`: Optional local Node HTTP + `/api/saves` LAN dev server (enables dev test buttons in Gamepad modal only when running locally; automatically hidden on static web/store builds).
 - `art/` — WebP cover, logo, village facade atlas, four-world backdrop atlas, shared Mimi portrait, clinic interior, sunset and family hug. Cache all eight offline. The older facade and ward illustrations remain reference assets. Playable buildings and both hospital rooms use Canvas paths.
 - `icons/`: `dalsu-icon.svg` (archived design), `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` (also root `apple-touch-icon.png`).
@@ -155,7 +158,7 @@ Key fields on `G.state` (`createDefaultState(name)` / `migrateState(raw)`):
 
 ## 7. Google Play Commercial Release Roadmap (Recommended Next Steps)
 
-The current web/PWA build is **v4.4**. Remaining Google Play milestones follow.
+The current web/PWA build is **v4.5**. Remaining Google Play milestones follow.
 
 1. **Android Packaging (Choose Path A or Path B)**:
    - **Path A — Capacitor Native Android Shell (Recommended for 100% Offline App)**: Wrap the existing static files (`index.html`, `css/`, `js/`, `art/`, `icons/`, `manifest.webmanifest`) into an Android Studio Gradle project (`@capacitor/android`) producing a signed `.aab` (Android App Bundle). Note: `isStandaloneApp()` ALREADY detects `window.Capacitor.isNativePlatform()` and cleanly hides browser-only fullscreen UI!

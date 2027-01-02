@@ -3354,7 +3354,7 @@ html, body {
   min-height:clamp(54px,7vw,98px); background:linear-gradient(#fff,#def7fa); color:var(--ink); font:900 clamp(19px,2.5vw,34px)/1.17 var(--font-main);
   border:3px solid #337489; box-shadow:0 3px #22536e; border-radius:18px; padding:5px; cursor:pointer;
 }
-.quiz-options .chosen { border-color:#ba4d27; color:#702609; background:linear-gradient(#fff493,#ffc459); box-shadow:0 3px #a2401c; }
+.quiz-options .chosen { outline:4px solid #6936c2; outline-offset:1px; }
 @media (orientation:portrait) {
   #ui-overlay:has(.quiz-panel) { padding-bottom:6dvh; }
   .quiz-options { grid-template-columns:1fr; }
@@ -3784,4 +3784,117 @@ html, body {
   .hospital-top-dock .hosp-top-body { padding:1px 4px; }
   .hospital-top-dock .hosp-menu-tile { padding:2px 6px; min-height:52px; gap:0; }
   .hospital-top-dock .ui-tab,.hospital-top-dock .ui-close-btn { min-height:32px; padding-block:2px; }
+}
+
+/* The friend farewell belongs to the home HUD, separate from Mimi's tour. */
+#home-btn-bye {
+  position:absolute; bottom:calc(100% + 9px); height:40px;
+  background:#fff2ce; border-color:#944825; color:#7e381c;
+}
+@media (max-height:540px) {
+  #home-btn-bye { height:32px; bottom:calc(100% + 5px); }
+}
+@media (orientation:portrait) and (max-width:539px) {
+  #home-btn-bye { top:calc(100% + 12px); bottom:auto; }
+  #app:has(#home-mimi-bar:not(.hidden)) #home-btn-bye { top:calc(100% + 67px); }
+}
+
+/* Keep the choice and its touch targets together, above the campfire. */
+#camp-panel { display:none; }
+#app[data-scene="camping"] #camp-panel {
+  pointer-events:none; position:absolute; top:max(43px, 14%); left:50%;
+  transform:translateX(-50%); z-index:15; display:grid; justify-items:center;
+  width:min(94%, 780px); font:900 clamp(20px, min(4.8dvh, 5vw), 38px)/1.2 var(--font-main);
+  color:#fff9d9; text-shadow:0 2px 3px #321750;
+}
+#camp-panel.camp-choice {
+  grid-template-columns:1.18fr 1fr; gap:.38em .5em;
+}
+#camp-panel strong { grid-column:1/-1; font-size:1.2em; }
+#camp-panel button {
+  display:grid; align-content:center; justify-items:center; gap:.17em;
+  font:inherit; color:#25395b; text-shadow:none; white-space:nowrap; cursor:pointer;
+  background:#fffcf0; border:3px solid #392d51; border-radius:.85em;
+  box-shadow:0 5px #392d51; padding:.36em .65em;
+  pointer-events:auto; touch-action:manipulation;
+}
+#camp-panel.camp-choice button { width:100%; min-height:3.45em; }
+#camp-panel button.chosen { background:#ffe492; border-color:#90451d; color:#71351a; box-shadow:0 5px #934726,0 0 0 3px #fff6c7; }
+#camp-panel button:active { transform:translateY(3px); box-shadow:none; }
+#camp-panel b { display:flex; gap:.22em; align-items:center; }
+#camp-panel b .gi { width:1.37em; height:1.37em; }
+#camp-panel .camp-gift { color:#075f55; font-size:max(16px,.78em); }
+@media (max-aspect-ratio:1/1) {
+  #app[data-scene="camping"] #stage-wrap { overflow:visible; }
+  #app[data-scene="camping"] #camp-panel { top:calc(100% + 6dvh); }
+  #camp-panel button { padding-inline:4px; }
+}
+@media (max-aspect-ratio:3/4) {
+  #app[data-scene="camping"] #stage-wrap { margin-top:8dvh; }
+  #camp-panel.camp-choice { grid-template-columns:1fr; gap:.75em; }
+  #camp-panel.camp-choice button { width:min(88%,420px); min-height:2.8em; }
+}
+
+#keeper-name { display:none; }
+#app[data-scene="gatekeeper"] #keeper-name {
+  display:block; position:absolute; top:1.5%; left:59%; transform:translateX(-50%);
+  padding:.19em .7em; white-space:nowrap; border-radius:2em; border:2px solid #263a5a;
+  background:#fff8df; color:#213757; box-shadow:0 3px #263a5a;
+  font:900 clamp(18px, min(3.55vw,6.3dvh), 44px)/1.15 var(--font-main);
+}
+@media (max-aspect-ratio:3/4) {
+  #app[data-scene="gatekeeper"] #keeper-name { left:50%; }
+}
+
+/* Large, animated next-level previews. An entire tile is a single touch target. */
+#ui-overlay:has(.sea-picker) {
+  padding:max(50px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  background:#0d254acf; pointer-events:none;
+}
+#app:has(.sea-picker) #toast-box { display:none; }
+.sea-picker {
+  width:min(100%,1140px); display:grid; justify-items:center; gap:clamp(10px,3dvh,25px);
+  color:#fffbe1; font:900 clamp(22px,min(4vw,5dvh),42px)/1.15 var(--font-main);
+  text-shadow:0 3px #12385f;
+}
+.sea-cards { width:100%; display:flex; justify-content:center; gap:clamp(9px,1.7vw,24px); }
+.sea-cards button {
+  flex:1; min-width:0; max-width:360px; pointer-events:auto; touch-action:manipulation;
+  display:grid; justify-items:center; gap:.28em; align-content:center; cursor:pointer;
+  background:#fffbed; border:3px solid #153758; box-shadow:0 5px #102b48;
+  padding:.28em .28em .55em; border-radius:.95em; color:#153758;
+  font:900 clamp(19px,min(3.45vw,4.5dvh),36px)/1.15 var(--font-main);
+}
+.sea-cards canvas { display:block; width:100%; max-width:54dvh; aspect-ratio:8/5; border-radius:.68em; }
+.sea-cards span { color:#086356; font-size:max(16px,.8em); white-space:nowrap; }
+.sea-cards button.chosen, .sea-cards button:focus-visible { outline:4px solid #ffe761; }
+.sea-cards button:active { transform:translateY(3px); }
+@media (max-aspect-ratio:1/1) {
+  .sea-cards { flex-direction:column; align-items:center; gap:2dvh; }
+  .sea-cards button {
+    width:100%; max-width:min(95dvh,620px); grid-template-columns:51% 1fr;
+    align-content:center; padding:.3em; font-size:clamp(20px,5.6vw,34px);
+  }
+  .sea-cards canvas { grid-row:span 2; max-width:32dvh; }
+  .sea-cards b { align-self:end; }
+  .sea-cards span { align-self:start; }
+}
+
+.book-shelf .preview-stage-title { display:none; }
+.book-shelf .shop-preview { flex-wrap:nowrap; }
+@media (max-width:600px) and (orientation:portrait) {
+  .book-shelf .preview-pane.shop-preview { width:100%; flex-direction:row; }
+  .book-shelf #shop-preview-canvas { max-height:100%; max-width:46%; width:auto; }
+  .book-shelf .preview-name-pill { flex:none; }
+}
+@media (orientation:landscape) and (max-height:420px) {
+  .book-shelf .preview-pane.shop-preview { flex-direction:column; }
+  .book-shelf #shop-preview-canvas { max-height:calc(100% - 40px); width:auto; }
+}
+@media (orientation:landscape) and (max-width:600px) {
+  .ui-body.book-shelf { flex-direction:row; padding:4px; gap:6px; }
+  .book-shelf .preview-pane.shop-preview { width:31%; max-height:100%; flex-direction:column; }
+  .book-shelf #shop-preview-canvas { max-width:100%; max-height:calc(100% - 36px); }
+  .book-shelf .shelf-action-dock { padding:3px; }
+  .book-shelf .dock-info { display:none; }
 }

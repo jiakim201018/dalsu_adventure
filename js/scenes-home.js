@@ -4,6 +4,9 @@ window.DalsuGame = window.DalsuGame || {};
   const W = 1280;
   const H = 720;
 
+  // Free visits share a gift allowance per friend for the current play session.
+  const visitGifts = new WeakMap();
+
   const INT_TABS = [
     { id: 'wallpaper', ownedKey: 'ownedWallpapers', label: '🎨 벽지' },
     { id: 'floor', ownedKey: 'ownedFloors', label: '🪵 바닥' },
@@ -207,6 +210,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.mimiVisit = null;
       this.celebrationFx = [];
       this.visitors = [];
+      this.farewell = null;
       this.itemEffect = null;
       this.partyActive = false;
       this.partyWelcome = false;
@@ -224,9 +228,13 @@ window.DalsuGame = window.DalsuGame || {};
 
       this.checkAndCelebrateMilestones();
 
-      // Freshly Cooked Dish Party! (Free celebration with all 5 friends!)
+      const invited = G.Neighbors?.LIST.find(nb => nb.id === opts.invitedId);
       if (opts.cookingPartyDish) {
         this.startCookingParty(opts.cookingPartyDish);
+      } else if (invited) {
+        this.facing = 1;
+        this.spawnSingleVisitor(invited);
+        this.spawnCelebration(475, 345, 16);
       } else {
         // At House Lv.2+, a friendly Village Neighbor drops by for a cozy visit!
         const rep = G.Data.getHouseReport(G.state.house, G.state);
@@ -272,7 +280,33 @@ window.DalsuGame = window.DalsuGame || {};
           else this.callDesignerMimi();
         };
       }
+      this.syncGuestButton();
       this.syncMimiTourBar();
+    },
+
+    syncGuestButton() {
+      const bye = document.getElementById('home-btn-bye');
+      if (!bye) return;
+      bye.classList.toggle('hidden', !this.visitors.length);
+      if (!this.visitors.length) return;
+      const who = this.partyActive ? '모두' : this.visitors[0].nb.name;
+      G.Icons.setHtmlWithIcons(bye, `👋 ${who} 배웅`);
+      bye.onclick = () => this.sendGuestsHome();
+    },
+
+    sendGuestsHome() {
+      if (!this.visitors.length) return;
+      this.walkTarget = this.targetAction = null;
+      this.farewell = { guests: this.visitors, time: 0 };
+      this.visitors = [];
+      this.partyActive = this.partyWelcome = false;
+      this.partyTimer = 0;
+      this.partyDish = null;
+      this.reactTimer = 1.25;
+      this.reactExpr = 'cheer';
+      this.reactBubble = '또 놀러 와!';
+      this.syncGuestButton();
+      G.Audio.sfx.uiOk();
     },
 
     syncMimiTourBar() {
@@ -529,6 +563,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.syncMimiTourBar();
       }
       this.partyDish = null;
+      this.farewell = null;
       this.partyWelcome = this.partyActive;
       // Bring active party guests into the new room with Harong!
       this.visitors.forEach((v, i) => {
@@ -577,23 +612,25 @@ window.DalsuGame = window.DalsuGame || {};
       this.syncHomeHudBar();
     },
 
-    spawnSingleVisitor() {
+    spawnSingleVisitor(invited) {
       if (!G.Neighbors || !G.Neighbors.LIST.length) return;
       const list = G.Neighbors.LIST;
-      const pick = list[Math.floor(Math.random() * list.length)];
+      const pick = invited || list[Math.floor(Math.random() * list.length)];
+      if (!visitGifts.has(G.state)) visitGifts.set(G.state, new Set());
+      const x = invited ? 475 : 780;
       this.visitors = [{
         id: pick.id,
         nb: pick,
-        x: 780,
+        x,
         y: 445,
         facing: -1,
-        targetX: 780,
+        targetX: x,
         targetY: 445,
         waitTimer: 1.4,
         walking: false,
         line: '놀러 왔어!',
         lineTimer: 4.0,
-        gifted: false,
+        gifted: visitGifts.get(G.state).has(pick.id),
         partyHat: false
       }];
     },
@@ -602,6 +639,7 @@ window.DalsuGame = window.DalsuGame || {};
       return this.partyDish ? 'kitchen' : this.roomId;
     },
     inviteFriends(recipe) {
+      this.farewell = null;
       this.partyDish = recipe;
       this.partyActive = true;
       this.partyTimer = recipe ? 20 : 18;
@@ -615,6 +653,7 @@ window.DalsuGame = window.DalsuGame || {};
         return {id:nb.id,nb,x,y,index:i,homeX:x,homeY:y,facing:x<640?1:-1,
           targetX:x,targetY:y,waitTimer:1+i*.3,walking:false,line:'',lineTimer:0,gifted:false,partyHat:true};
       });
+      this.syncGuestButton();
       this.reactTimer=2.5; this.reactExpr='cheer';
       this.reactBubble={living:'파자마 파티!',kitchen:'같이 먹자!',garden:'꽃놀이하자!',playroom:'별을 잡아 봐!'}[this.partyTheme()];
       this.spawnCelebration(640,340,46);
@@ -665,7 +704,7 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     interactVisitor(v) {
-      if (!v || !G.Neighbors) return;
+      if (!this.visitors.includes(v) || !G.Neighbors) return;
       const nb = v.nb;
       v.facing = this.x >= v.x ? 1 : -1;
       this.visitors.forEach(guest=>{guest.lineTimer=0;guest.play=0;});
@@ -675,6 +714,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.reactExpr = this.partyTheme()==='kitchen' ? 'eating' : 'cheer';
       if (!v.gifted) {
         v.gifted = true;
+        if (!v.partyHat) visitGifts.get(G.state).add(nb.id);
         const rep = G.Data.getHouseReport(G.state.house, G.state);
         const giftCoins = 8 + rep.rank.lv * 2;
         G.state.money += giftCoins;
@@ -1225,6 +1265,8 @@ window.DalsuGame = window.DalsuGame || {};
       });
       this.celebrationFx = this.celebrationFx.filter((c) => c.life > 0);
 
+      if (this.farewell && (this.farewell.time += dt) >= 1) this.farewell = null;
+
       // Update strolling 2D Visitors (single guest or all 5 Home Party guests!)
       for (const v of this.visitors) {
         if (v.lineTimer > 0) v.lineTimer -= dt;
@@ -1466,6 +1508,20 @@ window.DalsuGame = window.DalsuGame || {};
 
       // 2. Visiting Neighbors (single friend OR all 5 wearing party hats!)
       if (G.Neighbors) {
+        if (this.farewell) {
+          const p = this.farewell.time;
+          for (const v of this.farewell.guests) {
+            actors.push({ y: v.y, render: () => {
+              ctx.save();
+              ctx.globalAlpha *= Math.min(1, (1 - p) * 3);
+              ctx.translate(v.x, v.y - 25 * Math.abs(Math.sin(p * Math.PI * 2)));
+              ctx.rotate(.18 * Math.sin(p * Math.PI * 5));
+              G.Neighbors.drawNeighbor(ctx, v.id, 0, 0, { time:t, scale:1.08, facing:v.facing, happy:true });
+              G.Art.drawHeart(ctx, 0, -108 - 44*p, 18, '#fb5680');
+              ctx.restore();
+            } });
+          }
+        }
         for (const v of this.visitors) {
           actors.push({
             y: v.y,

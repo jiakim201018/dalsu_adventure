@@ -1,6 +1,6 @@
-# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.4`)
+# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.5`)
 
-> Complete milestone log (`1563be8` → `v4.4`).
+> Complete milestone log (`1563be8` → `v4.5`).
 > Includes **design rationale** and **root causes of solved bugs** so future AI sessions never undo hard-won fixes.
 
 ---
@@ -108,3 +108,12 @@
 - Updated the four-color pad and joystick with Harong's halo and wings. Replaced the small map targets with four illustrated chapters and eight stage buttons, plus the treasure island.
 - Four room-specific parties use distinct props. Direct guest taps trigger play. Repeat party presses during the same visit start a group celebration without another fee. Catalog samples fit each item's silhouette and distinguish placed and owned items.
 - Checked eight viewport sizes including the short 4:3 clinic dock, all 69 catalog previews, 60 riddles, 17 scenes, three endings, legacy saves and offline startup. Excluded the private portrait from static serving and version control.
+
+## Phase 8 — Invitations and illustrated choices (v4.5)
+
+- Separated the valley from animated sun, cloud and precipitation layers. Removed the full-screen tint. Kept adventure paintings intact.
+- Replaced house praise with a free invitation for the chosen neighbor. Guests follow between rooms and say goodbye with hearts. Repeat solo visits share a gift limit for each friend during play.
+- Replaced the camping notice with two buttons and one short caption per scene. Added an animated launch arrow to mountain ramps. Enlarged gatekeeper names and actors, with uniform initial answers and a directional focus outline.
+- Added six animated ocean upgrade previews. Suspended combat while choosing. Preserved the chosen set across pause and resumed the touch controls after selection.
+- Added a saved choice among books already read. Older saves default to the highest learned transformation. Selecting a book again costs nothing and preserves energy, ownership and progression.
+- Checked eight viewport sizes, all riddles with hints, all four camping themes, both ocean stages, invitation and farewell flows, old saves and four-world transformation pickups.

@@ -105,7 +105,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.cutin = null;
       this.superTimer = 0;
       this.superMax = 8;
-      this.superLevel = Math.max(1, G.state.smartLevel);
+      this.superLevel = G.Data.getProfessorLevel(G.state);
       this.superSkillCd = 0;
       this.superLaserCd = 0;
       this.shakeTimer = 0;
@@ -732,8 +732,7 @@ window.DalsuGame = window.DalsuGame || {};
           it.got = true;
           if (it.kind === 'super_book') {
             this.items = this.items.filter((x) => !x.got);
-            const evolved = G.state.smartLevel;
-            this.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: 8 };
+            this.cutin = { timer: 0, duration: 1.15, level: G.Data.getProfessorLevel(G.state), nextDuration: 8 };
             G.Audio.sfx.superTransform();
             G.Input.vibrate(420, 0.75, 0.9);
             return;
@@ -1306,66 +1305,91 @@ window.DalsuGame = window.DalsuGame || {};
   const ARENA_H = 1600;
 
   const OCEAN_UPGRADES = [
-    {
-      id: 'wave_cannon', emoji: '🌊', name: '파도 대포 진화', maxLv: 5, color: '#38bdf8',
-      desc: '가장 가까운 적을 향해 날렵한 초승달 파도탄을 집중 발사해요!',
-      tiers: [
-        '조준 파도탄 1발 자동 발사!',
-        '트윈 파도탄 2연발 + 관통 강화!',
-        '3연발 부채꼴 파도포 + 연사 상승!',
-        '4연발 황금 파도포 + 대미지 강화!',
-        '5연발 무지개 집중 파도포 마스터!!'
-      ]
-    },
-    {
-      id: 'orbit_stars', emoji: '⭐', name: '회전 별빛 수호구', maxLv: 5, color: '#facc15',
-      desc: '황금 별들이 배 주위를 회전하며 다가오는 괴물을 막아줘요!',
-      tiers: [
-        '황금 별 2개 회전 수호!',
-        '별 3개 고속 회전 + 크기 확대!',
-        '별 4개 회전 + 닿으면 반짝 스플래시!',
-        '별 5개 초고속 수호 + 대미지 강화!',
-        '별 6개 무지개 수호 궤도 마스터!!'
-      ]
-    },
-    {
-      id: 'sea_lightning', emoji: '⚡', name: '하늘 번개 소환', maxLv: 5, color: '#c084fc',
-      desc: '하늘에서 괴물 머리 위로 찌릿한 감전 번개가 떨어져요!',
-      tiers: [
-        '2발 동시 낙뢰 + 감전 스플래시!',
-        '3발 광역 낙뢰 + 감전 범위 확대!',
-        '4발 폭풍 낙뢰 + 쿨타임 단축!',
-        '5발 핑크-시안 강력 번개 폭풍!',
-        '6발 집중 썬더 스톰 마스터!!'
-      ]
-    },
-    {
-      id: 'bubble_nova', emoji: '🫧', name: '진주 버블 파동', maxLv: 5, color: '#f472b6',
-      desc: '투명하고 깔끔한 진주 파동과 적 조준 미니 버블을 발사해요!',
-      tiers: [
-        '깔끔한 진주 파동(180px) 밀어내기!',
-        '파동 확대(220px) + 적 조준 버블 3발!',
-        '강화 파동(260px) + 조준 버블 4발!',
-        '진주 파동(305px) + 관통 버블 5발!',
-        '슈퍼 진주 파동(350px) + 정밀 버블 6발!'
-      ]
-    },
-    {
-      id: 'magnet_sail', emoji: '🧲', name: '보물 자석 & 쾌속 돛', maxLv: 4, color: '#34d399',
-      desc: '보석을 멀리서 끌어당기고 항해 속도가 빨라져요!',
-      tiers: [
-        '광역 자석 + 쾌속 항해 + 물보라 공격!',
-        '초광역 자석 + 황금 물보라 강화!',
-        '화면 전체 자석 + 초고속 기동!',
-        '맵 전체 자석 + 황금 파도 질주!!'
-      ]
-    },
-    {
-      id: 'ocean_peach', emoji: '🍑', name: '바다 신비 복숭아', maxLv: 99, color: '#fb7185',
-      desc: '즉시 에너지 +6 회복 & 보너스 용돈 +10원!',
-      tiers: ['즉시 에너지 +6 회복 & 보너스 +10원!']
-    }
+    { id:'wave_cannon', emoji:'🌊', name:'파도 대포', maxLv:5, effect:lv => `${lv}발 발사!` },
+    { id:'orbit_stars', emoji:'⭐', name:'빙글별', maxLv:5, effect:lv => `별 ${lv+1}개로 막아!` },
+    { id:'sea_lightning', emoji:'⚡', name:'번개', maxLv:5, effect:lv => `${lv+1}곳에 쾅!` },
+    { id:'bubble_nova', emoji:'🫧', name:'거품 파도', maxLv:5, effect:lv => lv === 1 ? '둥글게 펑!' : `방울 ${lv+1}개!` },
+    { id:'magnet_sail', emoji:'🧲', name:'보물 자석', maxLv:4, effect:() => '달리며 쏙쏙!' },
+    { id:'ocean_peach', emoji:'🍑', name:'복숭아', effect:() => '❤️ +6　🪙 +10' }
   ];
+
+  // Draw a miniature encounter without advancing combat, spawning real shots or granting rewards.
+  function drawOceanPreview(c, id, lv, t) {
+    c.save();
+    c.scale(c.canvas.width / 320, c.canvas.height / 200);
+    const {oval, path, stroke} = G.Book.pen(c);
+    const sky = c.createLinearGradient(0, 0, 0, 200);
+    sky.addColorStop(0, id === 'sea_lightning' ? '#584990' : '#38c5d6');
+    sky.addColorStop(1, '#1965a7');
+    c.fillStyle = sky;
+    c.fillRect(0, 0, 320, 200);
+    for (let i = 0; i < 16; i++) {
+      const x = 350 - (i * 157 + t * (id === 'magnet_sail' ? 105 : 20)) % 400;
+      stroke(`M${x} ${12 + i*51%184} q9 7 17 0 q9 7 17 0`, '#ffffff49', 4);
+    }
+    const boat = (x, y, scale) => G.WorldArt.drawDalsuBoat(c, x, y, t, { scale, expression:'excited' });
+    const monster = (x, y, scale) => G.Art.drawMonster(c, x, y, { time:t, scale, variant:'cave', facing:-1 });
+    const p = t % 1;
+    if (id === 'wave_cannon') {
+      boat(69, 151, .91);
+      monster(271, 136, 1.12);
+      for (let i = 0; i < lv; i++) {
+        const dy = i - (lv - 1) / 2;
+        c.save();
+        c.translate(120 + p * 118, 100 + dy * (22 + p * 13));
+        c.rotate(dy * .14);
+        path('M-23 -5 H2 L5 4 L-23 5Z', '#ffffff67', null);
+        path('M-10 -15 Q24 0 -10 15 Q2 0 -10 -15Z', lv===5 ? '#f995c5' : lv===4 ? '#ffdb46' : '#78eaff', '#fff', 3);
+        c.restore();
+      }
+    } else if (id === 'orbit_stars' || id === 'bubble_nova') {
+      const stars = id === 'orbit_stars';
+      const r = stars ? 115 : 62 + p * (38 + lv * 6);
+      oval(160, 100, r, r*.64, stars ? null : '#d2faff33', stars ? '#fff7aa88' : '#d6fbff', stars ? 3 : 6);
+      boat(160, 145, .87);
+      if (stars || lv >= 2) for (let i = 0; i <= lv; i++) {
+        const a = i * 2 * Math.PI / (lv+1) + (stars ? t*(1.4+lv*.2) : 0);
+        const x = 160 + r*Math.cos(a), y = 100 + r*.64*Math.sin(a);
+        if (stars) {
+          const color = lv === 5 ? ['#ffa7c2','#ffec63','#75ddff','#84efb3'][i%4] : '#ffe451';
+          G.Art.drawStar(c, x, y, 5, 21, 10, color, '#994420');
+        } else {
+          oval(x,y,14,14,lv >= 4 ? '#ff9ed8' : '#8ce6ff','#fff');
+          oval(x-5,y-5,4,4,'#fff',null);
+        }
+      }
+    } else if (id === 'sea_lightning') {
+      for (let i = 0; i <= lv; i++) {
+        const x = (i+.5)*320/(lv+1);
+        const y = 150 + (i%2)*24 - 12*Math.sin(t*6+i);
+        monster(x,y,lv>3 ? .65 : .92);
+        c.save();
+        c.translate(x,y-56);
+        c.scale(.78, .8 + .06*Math.sin(t*6+i));
+        path('M-4 -88 L21 -88 L4 -54 H23 L-11 0 L-5 -37 H-22Z',
+          lv>=4 && i%2 ? '#ffa1cf' : '#ffe446', '#fff', 4);
+        c.restore();
+      }
+    } else if (id === 'magnet_sail') {
+      boat(176, 154, 1.06);
+      c.font = '58px sans-serif';
+      c.textAlign = 'center';
+      c.fillText('🧲', 85, 85);
+      for (let i = 0; i < 6; i++) {
+        const d = 1 - (t * (.65 + .1*lv) + i*.32) % 1;
+        const x = 166 + (i%2 ? -1 : 1) * (56 + d*92);
+        const y = 112 + (Math.floor(i/2)-1) * (16 + d*60);
+        G.Art.drawStar(c,x,y,4,15,7,'#ffe451','#fff');
+      }
+    } else {
+      G.Art.drawMysticPeach(c, 160, 113, t, 2.25);
+      for (let i = 0; i < 4; i++) {
+        const rise = (p + .25*i) % 1;
+        G.Art.drawHeart(c, i%2 ? 63 : 254, 173 - rise*140, 18, '#ff86a7');
+      }
+    }
+    c.restore();
+  }
 
   const OceanArenaScene = {
     stage: null,
@@ -1450,8 +1474,8 @@ window.DalsuGame = window.DalsuGame || {};
       this.kills = 0;
       this.coinsEarned = 0;
       this.upgrades = { wave_cannon: 1, orbit_stars: 1, sea_lightning: 0, bubble_nova: 0, magnet_sail: 0 };
-      this.levelUpCards = null;
-      this.selCard = 0;
+      this.levelUpCards = this.previewButtons = null;
+      this.selCard = -1;
       this.waveCd = 0.15;
       this.boltCd = 0.4;
       this.novaCd = 0.8;
@@ -1483,7 +1507,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.cutin = null;
       this.superTimer = 0;
       this.superMax = 8;
-      this.superLevel = Math.max(1, G.state.smartLevel);
+      this.superLevel = G.Data.getProfessorLevel(G.state);
       this.superSkillCd = 0;
       this.superLaserCd = 0;
       this.shakeTimer = 0;
@@ -1866,17 +1890,51 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.restore();
     },
 
+    renderOverlay() {
+      if (!this.levelUpCards) return;
+      G.UI.showOverlay(`
+        <section class="sea-picker">
+          <strong>하나 골라 봐!</strong>
+          <div class="sea-cards">
+            ${this.levelUpCards.map((card, i) => {
+              const lv = (this.upgrades[card.id] || 0) + 1;
+              return `<button type="button" data-sea="${i}">
+                <canvas width="480" height="300" aria-hidden="true"></canvas>
+                <b>${card.name}</b><span>${card.effect(lv)}</span>
+              </button>`;
+            }).join('')}
+          </div>
+        </section>`);
+      this.previewButtons = [...document.querySelectorAll('[data-sea]')];
+      this.previewButtons.forEach((btn, i) => {
+        btn.onclick = () => this.chooseLevelUpCard(i);
+      });
+      this.refreshPreviews();
+    },
+
+    refreshPreviews() {
+      this.previewButtons.forEach((button, i) => {
+        button.classList.toggle('chosen', this.selCard === i);
+        const card = this.levelUpCards[i];
+        const ctx = button.querySelector('canvas').getContext('2d');
+        drawOceanPreview(ctx, card.id, (this.upgrades[card.id] || 0) + 1, this.previewTime);
+      });
+    },
+
     openLevelUpPicker() {
       const pool = OCEAN_UPGRADES.filter((u) => {
         if (u.id === 'ocean_peach') return G.state.energy < G.state.maxEnergy;
         return (this.upgrades[u.id] || 0) < u.maxLv;
       });
-      // Shuffle and pick 3 shiny cards!
+      // When every upgrade is complete, show the peach once.
       const shuffled = pool.slice().sort(() => Math.random() - 0.5);
       const cards = shuffled.slice(0, 3);
-      while (cards.length < 3) cards.push(OCEAN_UPGRADES[5]); // Peach bonus fallback if all maxed!
+      const peach = OCEAN_UPGRADES.find(card => card.id === 'ocean_peach');
+      if (cards.length < 3 && !cards.includes(peach)) cards.push(peach);
       this.levelUpCards = cards;
-      this.selCard = 1; // Center card highlighted by default
+      this.selCard = -1;
+      this.previewTime = 0;
+      this.renderOverlay();
       if (G.UI && G.UI.setFocusMode) G.UI.setFocusMode(true);
       if (G.Input && G.Input.canvasStick) {
         G.Input.canvasStick.active = false;
@@ -1904,7 +1962,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.coinsEarned += 10;
         G.Data.saveState(G.state); G.UI.updateHUD();
         G.Audio.sfx.peach();
-        this.addPop(this.px, this.py - 70, '🍑 에너지 +6 & +10원!!', '#fbcfe8');
+        this.addPop(this.px, this.py - 70, card.effect(), '#fbcfe8');
       } else {
         this.upgrades[card.id] = (this.upgrades[card.id] || 0) + 1;
         // Reset upgraded weapon cooldown to 0 so player IMMEDIATELY sees the dramatic new evolution fire!
@@ -1916,12 +1974,16 @@ window.DalsuGame = window.DalsuGame || {};
         // Celebratory Power-Up Shockwave clears tight surroundings immediately!
         this.novaWaves.push({ x: this.px, y: this.py - 10, r: 24, maxR: 220, hitSet: new Set(), dmg: 3, color: '#fde047' });
         const nextLv = this.upgrades[card.id];
-        const tierMsg = (card.tiers && card.tiers[nextLv - 1]) || `${card.name} Lv.${nextLv}!`;
-        this.addPop(this.px, this.py - 78, `${card.emoji} Lv.${nextLv} ${tierMsg}`, '#fde047');
+        this.addPop(this.px, this.py - 78, `${card.emoji} ${card.name} ${card.effect(nextLv)}`, '#fde047');
       }
-      this.levelUpCards = null;
-      if (G.UI && G.UI.setFocusMode) G.UI.setFocusMode(false);
+      this.closePicker();
       this.spawnBurst(this.px, this.py, '#fde047', 24);
+    },
+
+    closePicker() {
+      this.levelUpCards = this.previewButtons = null;
+      G.UI.hideOverlay();
+      G.UI.setFocusMode(false);
     },
 
     spawnArenaWave() {
@@ -2174,35 +2236,27 @@ window.DalsuGame = window.DalsuGame || {};
       }
     },
 
-    onCanvasClick(cx, cy) {
-      if (this.levelUpCards) {
-        // 3 Upgrade Cards centered on canvas (x = 185 + i * 310, y = 215..525)
-        for (let i = 0; i < this.levelUpCards.length; i++) {
-          const bx = 185 + i * 310;
-          if (cx >= bx && cx <= bx + 286 && cy >= 210 && cy <= 530) {
-            this.chooseLevelUpCard(i);
-            return;
-          }
-        }
-      }
-    },
-
     update(dt) {
-      this.time += dt;
-
-      // Pause action cleanly while picking a 3-Card Level-Up Power-Up!
       if (this.levelUpCards) {
-        if (G.Input.menuDir.left) {
-          this.selCard = (this.selCard + this.levelUpCards.length - 1) % this.levelUpCards.length;
-          G.Audio.sfx.uiMove();
-        } else if (G.Input.menuDir.right) {
-          this.selCard = (this.selCard + 1) % this.levelUpCards.length;
+        // Only preview time advances. Orbiting stars and all combat timers stay paused.
+        const frame = Math.floor(this.previewTime * 24);
+        this.previewTime += dt;
+        const dir = G.Input.menuDir;
+        const step = dir.left || dir.up ? -1 : dir.right || dir.down ? 1 : 0;
+        const count = this.levelUpCards.length;
+        if (step) {
+          const from = this.selCard < 0 && step < 0 ? 0 : this.selCard;
+          this.selCard = (from + step + count) % count;
           G.Audio.sfx.uiMove();
         } else if (G.Input.justPressed.confirm || G.Input.justPressed.action) {
-          this.chooseLevelUpCard(this.selCard);
+          if (this.selCard >= 0) return this.chooseLevelUpCard(this.selCard);
+          this.selCard = 0;
+          this.refreshPreviews();
         }
+        if (step || Math.floor(this.previewTime * 24) !== frame) this.refreshPreviews();
         return;
       }
+      this.time += dt;
 
       if (this.cutin) {
         this.cutin.timer += dt;
@@ -2521,6 +2575,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
       this.gems = this.gems.filter((gm) => !gm.got);
+      if (this.levelUpCards) return;
 
       // Arena Pickups (Mystic Peaches & Radiant Professor Books!)
       for (const pk of this.pickups) {
@@ -2529,8 +2584,7 @@ window.DalsuGame = window.DalsuGame || {};
           pk.got = true;
           if (pk.kind === 'super_book') {
             this.pickups = this.pickups.filter((x) => !x.got);
-            const evolved = G.state.smartLevel;
-            this.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: 8 };
+            this.cutin = { timer: 0, duration: 1.15, level: G.Data.getProfessorLevel(G.state), nextDuration: 8 };
             G.Audio.sfx.superTransform(); G.Input.vibrate(420, 0.75, 0.9);
             return;
           } else {
@@ -2940,65 +2994,6 @@ window.DalsuGame = window.DalsuGame || {};
         G.Art.drawRoundedRect(ctx, 355, 134, 570, 48, 24); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#ffffff'; ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('⚠️ 바다 대군단 총공격!! 무기 풀진화 + 박사모드로 쓸어버려!! ⚡', 640, 166);
-        ctx.restore();
-      }
-
-      // ---- 3-CARD IN-STAGE LEVEL-UP POWER-UP PICKER OVERLAY! ----
-      if (this.levelUpCards) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.68)';
-        ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 5;
-        G.Art.drawRoundedRect(ctx, 340, 105, 600, 74, 37); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#92400e'; ctx.font = '900 30px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(`🌟 LV.${this.level} 파워업!! 무기 1개를 고르세요!`, 640, 152);
-
-        this.levelUpCards.forEach((card, i) => {
-          const bx = 185 + i * 310;
-          const by = 212;
-          const bw = 286;
-          const bh = 315;
-          const sel = i === this.selCard;
-          const curLv = card.id === 'ocean_peach' ? 0 : (this.upgrades[card.id] || 0);
-
-          ctx.fillStyle = sel ? '#fffbeb' : '#ffffff';
-          ctx.strokeStyle = sel ? '#ec4899' : '#334155';
-          ctx.lineWidth = sel ? 7 : 4;
-          G.Art.drawRoundedRect(ctx, bx, by - (sel ? 10 : 0), bw, bh, 24);
-          ctx.fill(); ctx.stroke();
-
-          ctx.textAlign = 'center';
-          ctx.font = '66px sans-serif';
-          ctx.fillText(card.emoji, bx + bw / 2, by + 84 - (sel ? 10 : 0));
-
-          ctx.fillStyle = card.color;
-          G.Art.drawRoundedRect(ctx, bx + 54, by + 106 - (sel ? 10 : 0), bw - 108, 30, 15);
-          ctx.fill();
-          ctx.fillStyle = '#0f172a'; ctx.font = '900 20px "Malgun Gothic", sans-serif';
-          ctx.fillText(card.id === 'ocean_peach' ? '즉시 회복!' : `Lv.${curLv} → Lv.${curLv + 1}`, bx + bw / 2, by + 126 - (sel ? 10 : 0));
-
-          ctx.fillStyle = '#1e293b'; ctx.font = '900 21px "Malgun Gothic", sans-serif';
-          ctx.fillText(card.name, bx + bw / 2, by + 168 - (sel ? 10 : 0));
-
-          // Highlight exact dramatic next-level evolution right on the card!
-          const tierTxt = (card.tiers && card.tiers[Math.min(curLv, card.tiers.length - 1)]) || card.desc;
-          ctx.fillStyle = '#be185d'; ctx.font = '900 20px "Malgun Gothic", sans-serif';
-          const mid = Math.floor(tierTxt.length / 2);
-          const sp = tierTxt.indexOf(' ', mid - 4);
-          const cut = tierTxt.length > 17 && sp > 0 ? sp : (tierTxt.length > 19 ? mid : -1);
-          if (cut > 0) {
-            ctx.fillText(tierTxt.slice(0, cut), bx + bw / 2, by + 205 - (sel ? 10 : 0), bw - 16);
-            ctx.fillText(tierTxt.slice(cut).trim(), bx + bw / 2, by + 229 - (sel ? 10 : 0), bw - 16);
-          } else {
-            ctx.fillText(tierTxt, bx + bw / 2, by + 216 - (sel ? 10 : 0), bw - 16);
-          }
-
-          ctx.fillStyle = sel ? '#fb7185' : '#e2e8f0';
-          G.Art.drawRoundedRect(ctx, bx + 38, by + 252 - (sel ? 10 : 0), bw - 76, 44, 22);
-          ctx.fill();
-          ctx.fillStyle = sel ? '#ffffff' : '#334155'; ctx.font = '900 23px "Malgun Gothic", sans-serif';
-          ctx.fillText(sel ? '✨ 선택' : '터치로 선택', bx + bw / 2, by + 280 - (sel ? 10 : 0));
-        });
         ctx.restore();
       }
 

@@ -2812,15 +2812,6 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fillStyle = bookLevel >= 3 ? '#38bdf8' : '#facc15';
     ctx.fillRect(0, floorY, w, 7);
 
-    // Top badge
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-    drawRoundedRect(ctx, 8, 8, 178, 24, 12);
-    ctx.fill();
-    ctx.fillStyle = '#fde047';
-    ctx.font = '900 12px "Malgun Gothic", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`⚡ 슈퍼 박사 Lv.${bookLevel} 변신!`, 16, 24);
-
     const loop = time % 2.1;
     const monsterX = 212 - Math.min(1, loop / 1.1) * 26;
     const hitTime = 1.05;

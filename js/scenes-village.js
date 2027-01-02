@@ -333,7 +333,7 @@ window.DalsuGame = window.DalsuGame || {};
     },
     closeNeighborChat() {
       G.UI.setFocusMode(false);
-      this.chatNeighbor = null;
+      this.chatNeighbor = this.friendCtx = null;
       G.UI.hideOverlay();
       G.UI.setHints([
         { badge: '◀▶', cls: 'hint-pad', label: '마을 산책' },
@@ -359,12 +359,9 @@ window.DalsuGame = window.DalsuGame || {};
         G.Audio.sfx.uiOk();
         this.renderNeighborChat();
       } else if (idx === 1) {
-        // Brag about Harong's decorated House!
-        G.Neighbors.addHeart(G.state, nb.id);
-        G.Data.saveState(G.state);
-        this.chatText = ['우리 집에 놀러 와!', '우와, 별이 반짝여!','다음엔 같이 꾸미자!'][Math.min(2,G.state.house.unlockedRooms.length-1)];
+        this.closeNeighborChat();
         G.Audio.sfx.peach();
-        this.renderNeighborChat();
+        G.switchScene('home', { roomId: 'living', invitedId: nb.id });
       } else if (idx === 2) {
         // Friendly gift / cheer!
         const res = G.Neighbors.grantNeighborGift(nb, G.state);
@@ -390,7 +387,7 @@ window.DalsuGame = window.DalsuGame || {};
       const giftReady = G.Neighbors.canGiveGift(nb.id);
       const opts = [
         {sun:'공놀이',rain:'물장구',snow:'눈싸움',breeze:'춤추기'}[this.weather],
-        '🏡 집 자랑',
+        '🏡 초대',
         giftReady ? '🎁 선물' : '💛 응원',
         '👋 또 봐!'
       ];
@@ -745,15 +742,8 @@ window.DalsuGame = window.DalsuGame || {};
     draw(ctx) {
       const t = this.time;
       if(this.opening) return G.Book.dream(ctx,this.opening.page,this.opening.age,t);
-      if (!G.Art.drawScenery(ctx, 'mountain', -this.camX * .18, -84, 1430, 750)) {
-        ctx.fillStyle = '#b6edf5';
-        ctx.fillRect(0, 0, W, H);
-      }
-      for (let i = 0; i < 22; i++) {
-        const x = (i * 157 + t * 22) % W;
-        const y = 120 + i * 71 % 360 + Math.sin(t + i) * 16;
-        G.Art.drawStar(ctx, x, y, 4, 3 + 2 * Math.sin(i + t), 1.4, '#fff8becc');
-      }
+      G.Book.valley(ctx, this.camX);
+      G.Book.weather(ctx, this.weather, t, this.camX);
 
       // ---- SCROLLING VILLAGE WORLD ----
       ctx.save();
@@ -836,7 +826,7 @@ window.DalsuGame = window.DalsuGame || {};
       G.Art.drawAmbulance(ctx, 1962, 556, t, 0.72, G.Data.getInjuryLevel(G.state) >= 3);
 
       ctx.save(); ctx.translate(this.camX,0);
-      G.Book.weather(ctx,this.weather,t,this.camX);
+      G.Book.precipitation(ctx, this.weather, t, this.camX);
       ctx.restore();
       // ---- UNIFIED LARGE HIGH-CONTRAST STORYBOOK SIGNBOARDS FOR ALL BUILDINGS (Single-line labels) ----
       // (Landmark 3 '⛰️ 모험 동굴' signboard is already drawn cleanly behind Jia's cave crest above!)
@@ -931,7 +921,7 @@ window.DalsuGame = window.DalsuGame || {};
         jumping: this.y < 588,
         expression: expr,
         superMode: this.poseTimer > 0 && expr === 'aha' && G.state.smartLevel > 0,
-        superLevel: Math.max(1, G.state.smartLevel)
+        superLevel: G.Data.getProfessorLevel(G.state)
       });
 
       if (this.weather === 'rain') G.Book.outfit(ctx,'rain',this.x,this.y-7,t,this.facing);
@@ -1782,7 +1772,8 @@ window.DalsuGame = window.DalsuGame || {};
         return { owned: s.ownedAccessories.includes(item.id), equipped: s.accessory === item.id, consumable: false };
       }
       if (tabId === 'books') {
-        return { owned: s.ownedBooks.includes(item.id), equipped: false, consumable: false };
+        const owned = s.ownedBooks.includes(item.id);
+        return { owned, equipped: owned && G.Data.getProfessorLevel(s) === item.level, consumable: false };
       }
       if (tabId === 'pets') {
         if (this.petSubTab === 'dress') {
@@ -1849,10 +1840,10 @@ window.DalsuGame = window.DalsuGame || {};
         const rank = (e) => (e.st.canCraft ? 0 : e.st.hasRecipe ? 1 : e.st.hasGem ? 2 : 3);
         unowned.sort((a, b) => rank(a) - rank(b));
       }
-      // Combined navigation order: Shop Display Shelf first, then Owned Shelf below!
-      const ordered = [];
-      unowned.forEach((e) => { e.navIdx = ordered.length; ordered.push(e); });
-      owned.forEach((e) => { e.navIdx = ordered.length; ordered.push(e); });
+      // Keep books in reading order so a purchase never moves the next tap to a different book.
+      const ordered = tabId === 'books' ? [...owned, ...unowned].sort((a,b) => a.item.level - b.item.level)
+        : [...unowned, ...owned];
+      ordered.forEach((e,i) => { e.navIdx = i; });
       this.orderedEntries = ordered;
       return { tabId, unowned, owned, ordered };
     },
@@ -1895,9 +1886,13 @@ window.DalsuGame = window.DalsuGame || {};
         }
         else if (tabId === 'gear' && item.type === 'weapon') s.weapon = item.id;
         else if (tabId === 'books') {
+          if (!s.ownedBooks.includes(item.id) || item.level > s.smartLevel) return;
+          s.professorBook = item.id;
+          G.Data.saveState(s);
           this.reactionExpr = 'aha';
           this.reactionTimer = 2.6;
-          this.reactionText = item.ahaLine;
+          this.reactionText = `박사 ${item.level}단계 선택!`;
+          G.UI.toast(`⚡ ${this.reactionText}`, 1400);
           G.Audio.sfx.bookAha();
           this.renderOverlay();
           return;
@@ -2002,6 +1997,7 @@ window.DalsuGame = window.DalsuGame || {};
         else G.Audio.sfx.buy();
       } else if (tabId === 'books') {
         s.ownedBooks.push(item.id);
+        s.professorBook = item.id;
         s.smartLevel = Math.max(s.smartLevel, item.level);
         s.showSmartGear = true;
         s.maxEnergy += item.energyBonus;
@@ -2275,7 +2271,7 @@ window.DalsuGame = window.DalsuGame || {};
           tagHtml = `<span class="tile-tag tag-locked">🔒 ${item.price}원</span>`;
         }
       } else if (st.equipped) {
-        tagHtml = '<span class="tile-tag tag-equipped">★ 착용 중</span>';
+        tagHtml = `<span class="tile-tag tag-equipped">★ ${tabId === 'books' ? '선택 중' : '착용 중'}</span>`;
       } else if (st.owned) {
         tagHtml = `<span class="tile-tag tag-owned">${tabId === 'books' ? '✓ 읽음' : '✓ 보유'}</span>`;
       } else if (worldLocked) {
@@ -2303,7 +2299,7 @@ window.DalsuGame = window.DalsuGame || {};
         <button class="${cls.join(' ')}" data-nav-idx="${navIdx}" type="button">
           <div class="tile-top-row">${tagHtml}${qtyHtml}</div>
           <canvas class="tile-thumb" id="shop-thumb-${navIdx}" width="160" height="120"></canvas>
-          <div class="tile-name">${item.name}</div>
+          <div class="tile-name">${tabId === 'books' ? `박사 ${item.level}단계` : item.name}</div>
         </button>
       `;
     },
@@ -2368,7 +2364,12 @@ window.DalsuGame = window.DalsuGame || {};
       const selItem = selEntry ? selEntry.item : null;
       const selSt = selEntry ? selEntry.st : null;
 
-      // Action button state in left Fitting Room
+      const books = tabId === 'books';
+      const bookName = books ? selItem.name.split(' (')[0] : '';
+      const description = books
+        ? (selSt.owned ? '읽은 책은 다시 고를 수 있어요!' : `최대 에너지 +${selItem.energyBonus}`)
+        : selItem?.desc;
+      // Action button state in the shelf dock
       let actionBtnCls = 'shop-cta-btn cta-buy';
       let actionBtnTxt = '🛒 구매하기';
       if (selItem && selSt) {
@@ -2404,11 +2405,11 @@ window.DalsuGame = window.DalsuGame || {};
           }
         } else if (selSt.equipped) {
           actionBtnCls = 'shop-cta-btn cta-equipped';
-          actionBtnTxt = '★ 현재 착용 중이에요';
+          actionBtnTxt = tabId === 'books' ? `★ 박사 ${selItem.level}단계 선택 중` : '★ 현재 착용 중이에요';
         } else if (selSt.owned) {
           actionBtnCls = 'shop-cta-btn cta-owned';
           actionBtnTxt = tabId === 'books'
-            ? '⚡ 진화 완료! (박사책으로 변신!)'
+            ? `⚡ 박사 ${selItem.level}단계 선택`
             : (tabId === 'legend' && selItem.kind === 'recipe')
               ? '🍳 집 주방으로 요리하러 가기!'
               : '✨ 바로 갈아입기';
@@ -2466,16 +2467,18 @@ window.DalsuGame = window.DalsuGame || {};
             </div>
             <button class="ui-close-btn" id="shop-close" type="button">나가기</button>
           </div>
-          <div class="ui-body shop-body">
+          <div class="ui-body shop-body ${books ? 'book-shelf' : ''}">
             <div class="preview-pane shop-preview">
               <div class="preview-stage-title">${tabId === 'gear' ? '⛰️ 동굴에서 써보기 ⛰️' : tabId === 'books' ? '⚡ 슈퍼 박사 변신 보기 ⚡' : tabId === 'pets' ? (this.petSubTab === 'dress' ? '🎀 우리 펫 꾸며보기 🎀' : '🐾 귀여운 반려 펫 친구 🐾') : tabId === 'gold_gacha' ? '🎰 황금 럭키 뽑기 🎰' : tabId === 'craft' ? '🔨 보물 공방 무료 제작 🔨' : tabId === 'legend' ? `👑 ${G.state.slotName || '하롱이'}님 VIP 전용 👑` : '✨ 하롱이 입어보기 ✨'}</div>
               <canvas id="shop-preview-canvas" class="preview-canvas-dalsu" width="260" height="210"></canvas>
-              <div class="preview-name-pill">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
+              <div class="preview-name-pill">${books ? `⚡ 박사 ${selItem.level}단계` : selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
             </div>
 
             <div class="shelf-col ${tabId === 'gold_gacha' ? 'gold-shelf' : ''}">
               <div class="shelf-scroll">
-                ${tabId === 'gold_gacha' ? `
+                ${books ? `
+                  <div class="shelf-grid">${ordered.map(e => this.renderTileHtml(e, tabId)).join('')}</div>
+                ` : tabId === 'gold_gacha' ? `
                   <div class="gold-intro">
                     <strong>어떤 선물이 나올까?</strong>
                     <span>🎀 옷과 날개</span><span>🔨 레시피</span>
@@ -2513,8 +2516,8 @@ window.DalsuGame = window.DalsuGame || {};
 
               <div class="shelf-action-dock">
                 <div class="dock-info">
-                  <div class="dock-title">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
-                  <div id="shop-preview-caption" class="dock-desc">${this.reactionTimer > 0 && this.reactionText ? this.reactionText : (selItem ? selItem.desc : '')}</div>
+                  <div class="dock-title">${books ? bookName : selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
+                  <div id="shop-preview-caption" class="dock-desc">${this.reactionTimer > 0 && this.reactionText ? this.reactionText : description || ''}</div>
                 </div>
                 <button id="shop-buy-btn" class="${actionBtnCls} dock-cta-btn" type="button">${actionBtnTxt}</button>
               </div>
@@ -3200,7 +3203,7 @@ window.DalsuGame = window.DalsuGame || {};
           facing: 1,
           expression: curExpr,
           superMode: isSuperPose && G.state.smartLevel > 0,
-          superLevel: Math.max(1, G.state.smartLevel),
+          superLevel: G.Data.getProfessorLevel(G.state),
           forceSmartGear: isSuperPose,
           showWeapon: !isSuperPose && G.state.weapon !== 'none'
         });

@@ -508,7 +508,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       canvasEl.addEventListener('touchstart', (ev) => {
         if (!mode360) return;
-        if (G.Scenes && G.Scenes.boat && G.Scenes.boat.levelUpCards) return;
+        if (G.UI?.isFocusMode()) return;
         ignoreMouseUntil = Date.now() + 650;
         if (ev.cancelable) ev.preventDefault();
         G.Audio.unlock();
@@ -546,7 +546,7 @@ window.DalsuGame = window.DalsuGame || {};
       // Mouse drag on desktop canvas in 360° mode!
       canvasEl.addEventListener('pointerdown', (ev) => {
         if (!mode360 || ev.pointerType === 'touch' || Date.now() < ignoreMouseUntil) return;
-        if (G.Scenes && G.Scenes.boat && G.Scenes.boat.levelUpCards) return;
+        if (G.UI?.isFocusMode()) return;
         cPtrId = ev.pointerId;
         if (canvasEl.setPointerCapture) {
           try { canvasEl.setPointerCapture(ev.pointerId); } catch (e) {}

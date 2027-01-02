@@ -540,7 +540,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.cutin = null;
       this.superTimer = 0;
       this.superMax = 8;
-      this.superLevel = Math.max(1, G.state.smartLevel);
+      this.superLevel = G.Data.getProfessorLevel(G.state);
       this.superSkillCd = 0;
       this.superLaserCd = 0;
       this.shakeTimer = 0;
@@ -709,13 +709,12 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     triggerSuperCutin() {
-      const evolved = G.state.smartLevel;
-      const lvl = Math.max(1, evolved);
+      const lvl = G.Data.getProfessorLevel(G.state);
       const dur = 8;
       this.cutin = { timer: 0, duration: 1.15, level: lvl, nextDuration: dur };
       G.Audio.sfx.superTransform();
       G.Input.vibrate(420, 0.75, 0.9);
-      if (evolved === 0) {
+      if (G.state.smartLevel === 0) {
         G.UI.toast('💡 꼬마 박사 체험 변신! 상점에서 책을 읽으면 Lv.3 전기 오로라까지 진화해요!', 3800);
       }
     },
@@ -1818,7 +1817,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.cutin = null;
       this.superTimer = opts.superTimer || 0;
       this.superMax = opts.superMax || 8;
-      this.superLevel = opts.superLevel || Math.max(1, G.state.smartLevel);
+      this.superLevel = opts.superLevel || G.Data.getProfessorLevel(G.state);
       this.superSkillCd = 0.1;
       this.superLaserCd = 0.5;
       this.swarmAnnounced = false;
@@ -2563,8 +2562,7 @@ window.DalsuGame = window.DalsuGame || {};
         if (!it.got && zMatch && Math.abs(it.x - 280) < 56 && Math.abs(it.y - this.playerY) < 50) {
           it.got = true;
           if (it.kind === 'super_book') {
-            const evolved = G.state.smartLevel;
-            this.cutin = { timer: 0, duration: 1.15, level: Math.max(1, evolved), nextDuration: 8 };
+            this.cutin = { timer: 0, duration: 1.15, level: G.Data.getProfessorLevel(G.state), nextDuration: 8 };
             G.Audio.sfx.superTransform();
             G.Input.vibrate(420, 0.75, 0.9);
             return;
@@ -2728,20 +2726,19 @@ window.DalsuGame = window.DalsuGame || {};
             const ax = -30 + i * 26 + ((t * 40) % 10);
             ctx.beginPath(); ctx.moveTo(ax - 8, -12); ctx.lineTo(ax + 6, 0); ctx.lineTo(ax - 8, 12); ctx.stroke();
           }
-        } else if (gm.kind === 'car_ramp') {
-          ctx.fillStyle = '#fb923c'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3.5;
-          ctx.beginPath(); ctx.moveTo(-54, 22); ctx.lineTo(48, -24); ctx.lineTo(48, 22); ctx.closePath();
-          ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#fef08a';
-          ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('점프 ↗', 4, 15);
-        } else if (gm.kind === 'ski_ramp') {
-          ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5;
-          ctx.beginPath(); ctx.moveTo(-48, 18); ctx.lineTo(42, -22); ctx.lineTo(42, 18); ctx.closePath();
-          ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#fde047';
-          ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('점프 ↗', 2, 12);
+        } else if (gm.kind === 'car_ramp' || gm.kind === 'ski_ramp') {
+          const {path, stroke} = G.Book.pen(ctx, '#222945', 5);
+          const snow = gm.kind === 'ski_ramp';
+          if (snow) ctx.scale(.89, .89);
+          path('M-56 22 L49 -25 V22Z', snow ? '#48beed' : '#fa793c');
+          stroke('M-24 15 L37 -12', '#fff5ce', 6);
+          stroke('M16 13 H35', '#343453', 6);
+          // Float the arrow along the launch direction, clear of the ramp lip.
+          const bounce = 4 * Math.sin(t * 6);
+          ctx.translate(bounce, -bounce);
+          const arrow = 'M-57 -14 Q-26 -20 -13 -50 L-35 -55 L17 -88 L32 -30 L11 -39 Q-10 -5 -57 -14Z';
+          stroke(arrow, '#fff', 11);
+          path(arrow, '#ffe24d');
         } else if (gm.kind === 'ice_patch') {
           ctx.fillStyle = 'rgba(125, 211, 252, 0.72)'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.ellipse(0, 0, 68, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();

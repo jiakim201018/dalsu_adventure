@@ -6,13 +6,12 @@ window.DalsuGame = window.DalsuGame || {};
 
   /* =====================================================================
    * 4-WORLD COZY CAMPING RANDOM EVENT SCENE (별빛 모닥불 캠핑 & 잠자리!)
-   * - Randomly appears when moving onto a stage:
-   *   "오늘은 시간이 늦어 캠핑하고 가시겠습니까?"
+   * - Choose a camp or depart directly before the next stage.
    * - If accepted:
    *   Act 1 (cook):    Theme campfire cooking with sparks & steam!
    *   Act 2 (eat):     Eating the world's special camp dinner happily!
    *   Act 3 (sleep):   Tucked into cozy sleeping bag under starry night + Zzz!
-   *   Act 4 (morning): Refreshing sunrise + Full Energy Heal + +25원 bonus -> launch stage!
+   *   Act 4 (morning): Refreshing sunrise + Full Energy Heal + 10원 bonus -> launch stage!
    * ===================================================================== */
   const CAMP_THEMES = {
     cave: {
@@ -22,11 +21,10 @@ window.DalsuGame = window.DalsuGame || {};
       dishId: 'cave_fondue',
       dishEmoji: '🍄',
       dishName: '수정 버섯 치즈 전골 & 구운 마시멜로',
-      promptSub: '반짝이는 수정 동굴 아지트에서 보글보글 버섯 치즈 전골 먹고 푹 쉴까요?',
-      cookLine: '보글보글~ 수정 동굴 모닥불에 버섯 전골이랑 마시멜로 굽는 중! 🔥',
-      eatLine: '으음~ 치즈가 쭉 늘어나고 마시멜로가 달콤해!! 🍄✨',
-      sleepLine: '수정 불빛이 은은해서 너무 포근해… 잘 자요 하롱이… 💤',
-      morningLine: '반짝이는 아침! 에너지 풀 충전 완료! 동굴 탐험 출발!! ⛰️',
+      cookLine: '버섯이 보글보글!',
+      eatLine: '치즈가 쭉!',
+      sleepLine: '반짝반짝, 잘 자!',
+      morningLine: '동굴로 출발!',
       bagColor: '#c084fc',
       bagTrim: '#f5d0fe',
       capColor: '#a855f7',
@@ -43,11 +41,10 @@ window.DalsuGame = window.DalsuGame || {};
       dishId: 'mountain_bbq',
       dishEmoji: '🍠',
       dishName: '모닥불 달콤 군고구마 & 꼬치 바비큐',
-      promptSub: '별 쏟아지는 산속 캠핑장에서 모닥불 군고구마와 꼬치구이 먹고 푹 쉴까요?',
-      cookLine: '지글지글~ 장작불에 호일 군고구마랑 알록달록 꼬치 굽는 중! 🔥',
-      eatLine: '호호~ 노릇노릇 군고구마랑 소시지 꼬치 진짜 꿀맛이야!! 🍠♥',
-      sleepLine: '솔향기 솔솔~ 별빛 보면서 차박 캠핑 너무 행복해… 💤',
-      morningLine: '상쾌한 산속 아침! 에너지 꽉 채웠어! 자동차 출발!! 🚗',
+      cookLine: '고구마가 익어요!',
+      eatLine: '달콤해!',
+      sleepLine: '별님, 잘 자!',
+      morningLine: '산으로 출발!',
       bagColor: '#4ade80',
       bagTrim: '#bbf7d0',
       capColor: '#22c55e',
@@ -64,11 +61,10 @@ window.DalsuGame = window.DalsuGame || {};
       dishId: 'ice_stew',
       dishEmoji: '🍲',
       dishName: '따끈따끈 눈꽃 크림 스튜 & 핫초코',
-      promptSub: '오로라가 춤추는 이글루 앞에서 따끈한 크림 스튜와 마시멜로 핫초코 먹을까요?',
-      cookLine: '모락모락~ 오로라 아래 화로에 따끈한 크림 스튜 끓이는 중! 🔥',
-      eatLine: '호로록~ 마시멜로 핫초코랑 크림 스튜 먹으니까 몸이 사르르 녹아!! ☕♥',
-      sleepLine: '폭신한 솜이불 침낭이 따뜻해… 오로라 꿈꿀래… 💤',
-      morningLine: '반짝이는 눈꽃 아침! 힘 100%! 눈썰매 타러 슝~ 출발!! 🛷',
+      cookLine: '스튜가 보글보글!',
+      eatLine: '몸이 사르르!',
+      sleepLine: '포근해…',
+      morningLine: '눈썰매 타러 가자!',
       bagColor: '#38bdf8',
       bagTrim: '#e0f2fe',
       capColor: '#0284c7',
@@ -85,11 +81,10 @@ window.DalsuGame = window.DalsuGame || {};
       dishId: 'ocean_shrimp',
       dishEmoji: '🦐',
       dishName: '해변 모닥불 버터 새우구이 & 파인애플 주스',
-      promptSub: '파도 소리 들리는 모래사장에서 모닥불 버터 새우구이 먹고 별 보며 잘까요?',
-      cookLine: '치이익~ 해변 모닥불 석쇠에 통통한 버터 새우 굽는 중! 🔥',
-      eatLine: '우와아~ 고소한 버터 새우에 시원한 파인애플 주스 최고야!! 🦐🍍',
-      sleepLine: '철썩철썩 파도 소리가 자장가 같아… 달빛 아래 쿨쿨… 💤',
-      morningLine: '눈부신 바다 아침! 에너지 만땅! 보물섬 항해 출발!! ⛵',
+      cookLine: '새우가 지글지글!',
+      eatLine: '새우가 탱글탱글!',
+      sleepLine: '파도 소리, 쿨쿨…',
+      morningLine: '보물섬으로 출발!',
       bagColor: '#fb7185',
       bagTrim: '#fecdd3',
       capColor: '#f43f5e',
@@ -177,10 +172,11 @@ window.DalsuGame = window.DalsuGame || {};
 
       G.UI.hideOverlay();
       G.Audio.playBgm('camping');
+      this.renderCamp();
       G.UI.setHints([
-        { badge: '◀▶', cls: 'hint-pad', label: '선택 이동' },
-        { badge: '★', cls: 'hint-confirm', label: '결정 (Enter/터치)' },
-        { badge: '↩', cls: 'hint-cancel', label: '바로 출발하기 (Esc)' }
+        { badge: '◀▶', cls: 'hint-pad', label: '선택' },
+        { badge: '★', cls: 'hint-confirm', label: '확인' },
+        { badge: '↩', cls: 'hint-cancel', label: '바로 출발' }
       ]);
     },
 
@@ -208,15 +204,49 @@ window.DalsuGame = window.DalsuGame || {};
       G.UI.updateHUD();
     },
 
+    renderCamp() {
+      const panel = document.getElementById('camp-panel');
+      const prompt = this.phase === 'prompt';
+      panel.classList.toggle('camp-choice', prompt);
+      const benefit = '<span class="camp-gift">❤️ 가득　🪙 +10원</span>';
+      if (prompt) {
+        panel.innerHTML = G.Icons.replaceHtml(`
+          <strong>여기서 쉴까?</strong>
+          <button type="button" data-choice="0"><b>⛺ 캠핑하기</b>${benefit}</button>
+          <button type="button" data-choice="1"><b>🏁 바로 출발</b></button>`);
+        panel.querySelectorAll('button').forEach((button, i) => {
+          button.classList.toggle('chosen', i === this.selChoice);
+          button.onclick = () => this.choose(i);
+        });
+        return;
+      }
+      const icon = {cook:'🔥', eat:this.theme.dishEmoji, sleep:'🌙', morning:'☀️'}[this.phase];
+      const words = this.theme[this.phase + 'Line'];
+      const morning = this.phase === 'morning';
+      panel.innerHTML = G.Icons.replaceHtml(`<button class="camp-next" type="button">
+        <b>${icon} ${words} ›</b>${morning ? benefit : ''}</button>`);
+      panel.querySelector('button').onclick = () => this.onCanvasClick();
+      if (morning) G.UI.setHints([{ badge:'★', cls:'hint-confirm', label:'출발' }]);
+    },
+
+    choose(index) {
+      if (this.phase !== 'prompt') return;
+      if (index === 0) return this.startCamping();
+      G.Audio.sfx.uiBack();
+      if (this.previewOnly) G.switchScene('worldmap');
+      else routeToStage(this.stage);
+    },
+
     startCamping() {
       this.phase = 'cook';
+      this.renderCamp();
       this.phaseTimer = 0;
       G.Audio.sfx.campFirePop();
       G.Input.vibrate(140, 0.3, 0.4);
       this.spawnSparkles(640, 480, 16);
       G.UI.setHints([
-        { badge: '★', cls: 'hint-confirm', label: '불 지피기 / 다음 장면 (터치)' },
-        { badge: '↩', cls: 'hint-cancel', label: '아침으로 바로 넘어가기' }
+        { badge: '★', cls: 'hint-confirm', label: '다음' },
+        { badge: '↩', cls: 'hint-cancel', label: '아침으로' }
       ]);
     },
 
@@ -239,10 +269,10 @@ window.DalsuGame = window.DalsuGame || {};
         G.Audio.sfx.morningChime();
         G.Input.vibrate(180, 0.35, 0.5);
         this.spawnSparkles(640, 420, 32);
-        G.UI.toast('☀️ 꿀잠 자고 에너지 풀 회복 + 아침 보너스 +10원!! 모험 출발!', 3200);
       } else if (this.phase === 'morning') {
-        this.finishAndDepart();
+        return this.finishAndDepart();
       }
+      this.renderCamp();
     },
 
     finishAndDepart() {
@@ -255,25 +285,8 @@ window.DalsuGame = window.DalsuGame || {};
       }
     },
 
-    onCanvasClick(cx, cy) {
-      if (this.phase === 'prompt') {
-        // Button 0: Yes (x: 268..620, y: 308..388)
-        if (cy >= 304 && cy <= 394 && cx >= 260 && cx <= 628) {
-          this.selChoice = 0;
-          this.startCamping();
-          return;
-        }
-        // Button 1: No (x: 660..1012, y: 308..388)
-        if (cy >= 304 && cy <= 394 && cx >= 652 && cx <= 1020) {
-          this.selChoice = 1;
-          G.Audio.sfx.uiBack();
-          if (this.previewOnly) G.switchScene('worldmap');
-          else routeToStage(this.stage);
-          return;
-        }
-        return;
-      }
-
+    onCanvasClick() {
+      // Prompt hit boxes are the visible DOM buttons at every aspect ratio.
       if (this.phase === 'cook') {
         // Tapping fans the campfire with sizzling sparks; after 1.1s advances cleanly!
         G.Audio.sfx.campFirePop();
@@ -343,18 +356,11 @@ window.DalsuGame = window.DalsuGame || {};
         if (G.Input.menuDir.left || G.Input.menuDir.right) {
           this.selChoice = this.selChoice === 0 ? 1 : 0;
           G.Audio.sfx.uiMove();
+          this.renderCamp();
         } else if (G.Input.justPressed.confirm) {
-          if (this.selChoice === 0) {
-            this.startCamping();
-          } else {
-            G.Audio.sfx.uiBack();
-            if (this.previewOnly) G.switchScene('worldmap');
-            else routeToStage(this.stage);
-          }
+          this.choose(this.selChoice);
         } else if (G.Input.justPressed.cancel) {
-          G.Audio.sfx.uiBack();
-          if (this.previewOnly) G.switchScene('worldmap');
-          else routeToStage(this.stage);
+          this.choose(1);
         }
         return;
       }
@@ -366,7 +372,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.grantCampingBenefit();
         G.Audio.sfx.morningChime();
         this.spawnSparkles(640, 420, 26);
-        G.UI.toast('☀️ 꿀잠 자고 에너지 풀 회복 + 아침 보너스 +10원!!', 2800);
+        this.renderCamp();
         return;
       }
 
@@ -815,49 +821,6 @@ window.DalsuGame = window.DalsuGame || {};
       // Draw Harong & Props according to current Act!
       if (this.phase === 'prompt') {
         G.Art.drawDalsu(ctx, 455, 608, { time: t, scale: 1.45, facing: 1, expression: 'excited' });
-
-        // ---- CAMPING CHOICE MODAL CARD (cleanly framed above Harong, Campfire & Tent!) ----
-        ctx.save();
-        ctx.fillStyle = 'rgba(255, 253, 247, 0.96)';
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 5.5;
-        G.Art.drawRoundedRect(ctx, 220, 92, 840, 314, 30);
-        ctx.fill(); ctx.stroke();
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#b45309';
-        ctx.font = '900 20px "Malgun Gothic", sans-serif';
-        ctx.fillText(`🌅 랜덤 이벤트 · ${th.title}`, 640, 134);
-
-        ctx.fillStyle = '#1e293b';
-        ctx.font = '900 32px "Malgun Gothic", sans-serif';
-        ctx.fillText('오늘은 시간이 늦어 캠핑하고 가시겠습니까?', 640, 186);
-
-        ctx.fillStyle = '#475569';
-        ctx.font = '800 23px "Malgun Gothic", sans-serif';
-        ctx.fillText(th.promptSub, 640, 226, 745);
-
-        ctx.fillStyle = '#0f766e';
-        ctx.font = '900 24px "Malgun Gothic", sans-serif';
-        ctx.fillText(`${th.dishEmoji} ${th.dishName}  ·  ❤️ 가득 🪙 +10원!`, 640, 266);
-        ctx.restore();
-
-        // Two Big Tactile Choice Buttons cleanly inside bottom of Card!
-        const drawChoiceBtn = (bx, label, active, fillCol, borderCol) => {
-          ctx.save();
-          ctx.fillStyle = active ? fillCol : '#ffffff';
-          ctx.strokeStyle = active ? borderCol : '#64748b';
-          ctx.lineWidth = active ? 6 : 3.5;
-          G.Art.drawRoundedRect(ctx, bx, 312 - (active ? 4 : 0), 352, 70, 35);
-          ctx.fill(); ctx.stroke();
-          ctx.fillStyle = active ? '#ffffff' : '#334155';
-          ctx.font = '900 22px "Malgun Gothic", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(label, bx + 176, 355 - (active ? 4 : 0));
-          ctx.restore();
-        };
-        drawChoiceBtn(268, '🏕️ 네! 캠핑하고 갈래요!', this.selChoice === 0, '#fb7185', '#be185d');
-        drawChoiceBtn(660, '🏃 아니요, 바로 출발!', this.selChoice === 1, '#3b82f6', '#1d4ed8');
       } else if (this.phase === 'cook') {
         // Act 1: Harong happily cooking beside the crackling campfire!
         const hop = Math.abs(Math.sin(t * 7)) * -8;
@@ -869,10 +832,6 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.font = '26px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(th.world === 1 ? '🍡' : th.dishEmoji, 608, 502 + Math.sin(t * 8) * 6);
         ctx.restore();
-
-        G.Art.drawSpeechBubble(ctx, 640, 152, th.cookLine, {
-          bg: '#fffbeb', border: '#f59e0b', color: '#92400e', fontSize: 22
-        });
       } else if (this.phase === 'eat') {
         // Act 2: Harong eating the themed camp dinner joyfully right beside the camp table!
         const chew = Math.abs(Math.sin(t * 11)) * -6;
@@ -883,9 +842,6 @@ window.DalsuGame = window.DalsuGame || {};
           const hy = 450 - ((t * 52 + i * 36) % 95);
           G.Art.drawHeart(ctx, 430 + i * 28 + Math.sin(t * 4 + i) * 8, hy, 11, '#fb7185');
         }
-        G.Art.drawSpeechBubble(ctx, 640, 152, th.eatLine, {
-          bg: '#fff1f2', border: '#ec4899', color: '#be185d', fontSize: 22
-        });
       } else if (this.phase === 'sleep') {
         // Act 3: Adorable Harong tucked into sleeping bag under starry night sky!
         this.drawSleepingDalsu(ctx, 470, 578, t);
@@ -899,24 +855,10 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.fillText('Zzz… 🌙', z.x, z.y);
           ctx.restore();
         }
-        G.Art.drawSpeechBubble(ctx, 640, 152, th.sleepLine, {
-          bg: 'rgba(238, 242, 255, 0.94)', border: '#6366f1', color: '#312e81', fontSize: 22
-        });
       } else if (this.phase === 'morning') {
         // Act 4: Refreshing Sunrise Stretch & Full Energy Departure!
         const jump = Math.abs(Math.sin(t * 9)) * -20;
         G.Art.drawDalsu(ctx, 640, 585 + jump, { time: t, scale: 1.58, facing: 1, expression: 'cheer' });
-        G.Art.drawSpeechBubble(ctx, 640, 152, th.morningLine, {
-          bg: '#fef08a', border: '#d97706', color: '#92400e', fontSize: 23
-        });
-
-        ctx.save();
-        ctx.fillStyle = 'rgba(255, 253, 247, 0.95)';
-        ctx.strokeStyle = '#10b981'; ctx.lineWidth = 4.5;
-        G.Art.drawRoundedRect(ctx, 370, 622, 540, 58, 29); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#047857'; ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('❤️ 에너지 풀 회복!  ·  🪙 +10원!  →  모험 출발! (★)', 640, 658);
-        ctx.restore();
       }
 
       // Draw Campfire Embers & Sparkles
@@ -930,22 +872,6 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.save(); ctx.globalAlpha = Math.max(0, sp.life);
         if (sp.kind === 'heart') G.Art.drawHeart(ctx, sp.x, sp.y, 10, sp.color);
         else G.Art.drawStar(ctx, sp.x, sp.y, 5, 10, 4.5, sp.color);
-        ctx.restore();
-      }
-
-      // Top Center Theme Pill
-      if (this.phase !== 'prompt') {
-        const stepLabels = {
-          cook: `🔥 1/3 모닥불 저녁 요리 — ${th.dishName}`,
-          eat: `😋 2/3 맛있는 캠핑 식사 — 에너지 회복 중!`,
-          sleep: `🌙 3/3 별빛 아래 꿀잠 자는 중…`,
-          morning: `☀️ 상쾌한 아침! 모험 출발 준비 끝!`
-        };
-        ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
-        G.Art.drawRoundedRect(ctx, 500, 14, 570, 44, 22); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffffff'; ctx.font = '900 24px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(stepLabels[this.phase] || th.title, 785, 42);
         ctx.restore();
       }
     }
