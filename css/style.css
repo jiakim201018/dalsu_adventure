@@ -3747,3 +3747,55 @@ html, body {
   .book-shelf .shelf-action-dock { padding:3px; }
   .book-shelf .dock-info { display:none; }
 }
+
+/* Keep the row under residents' feet clear of both thumbs. */
+@media (min-aspect-ratio: 4/3) {
+  #app[data-scene="village"] :is(.touch-left,.touch-right) {
+    bottom: max(env(safe-area-inset-bottom), calc(50dvh - min(10vw, 18dvh)));
+    padding: 5px;
+  }
+  #app[data-scene="village"] :is(.joystick-base,.pad-cluster) {
+    width: min(144px, 32dvh, 18vw);
+    height: min(144px, 32dvh, 18vw);
+  }
+  #app[data-scene="village"] .tbtn {
+    width: min(56px, 41%);
+    height: min(56px, 41%);
+  }
+}
+@media (max-aspect-ratio: 4/3) and (min-aspect-ratio: 1/1) {
+  #app[data-scene="village"] #stage-wrap {height:auto;}
+  #app[data-scene="village"] :is(.touch-left,.touch-right) {
+    bottom:max(4px,env(safe-area-inset-bottom));
+    padding:4px;
+  }
+  #app[data-scene="village"] :is(.joystick-base,.pad-cluster) {
+    width:min(152px,25dvh);height:min(152px,25dvh);
+  }
+  #app[data-scene="village"] .tbtn {
+    width:min(56px,40%);height:min(56px,40%);
+  }
+}
+
+.star-album {
+  display:grid; grid-template-columns:1.2fr 1fr;
+  grid-template-rows:auto 1fr auto 1fr; align-items:center;
+  gap:clamp(6px,2dvh,18px) 2%; padding:clamp(9px,2.8dvh,25px);
+  width:min(98%,1040px); max-height:98%; overflow:auto;
+  background:#fff8de; border:4px solid #713b46; border-radius:24px;
+  font-size:clamp(18px,2.7vw,32px); font-weight:900; text-align:center; color:#452b49;
+}
+.star-album header, .album-actions {display:flex;align-items:center;gap:8px;}
+.star-album header {grid-column:1/-1;justify-content:space-between;}
+.star-album button {
+  font:inherit; color:inherit; background:#fff; border:3px solid #743b47;
+  border-radius:16px; padding:.32em .46em; box-shadow:0 3px #743b47;
+}
+.star-album button[aria-pressed=true], #album-pin {background:#ffdc59;}
+#album-go {color:white;background:#147279;}
+.album-actions button {flex:1;white-space:nowrap;font-size:.9em;}
+.album-choices {display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+#album-photo {width:100%;grid-row:2/5;border:5px solid #fff;border-radius:18px;box-shadow:0 3px 8px #54253b42;}
+@media (max-aspect-ratio: 6/5) {
+  .star-album {display:flex;flex-direction:column;align-items:stretch;font-size:clamp(17px,4.7vw,26px);}
+}

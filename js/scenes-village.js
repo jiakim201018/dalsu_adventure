@@ -7,8 +7,7 @@ window.DalsuGame = window.DalsuGame || {};
   /* =====================================================================
    * 1. TITLE SCREEN (inspired by Jia's Photo #1)
    * ===================================================================== */
-  const cover = new Image(), logo = new Image();
-  cover.src = 'art/harong.webp';
+  const logo = new Image();
   logo.src = 'art/logo.webp';
   const TitleScene = {
     time: 0,
@@ -123,12 +122,7 @@ window.DalsuGame = window.DalsuGame || {};
     draw(ctx) {
       const t = this.time;
       ctx.save();
-      if (cover.naturalWidth) ctx.drawImage(cover, 0, 0, W, H);
-      else {
-        ctx.fillStyle = '#a6efff';
-        ctx.fillRect(0, 0, W, H);
-        G.Art.drawDalsu(ctx, 950, 570, { scale: 4, time: t, expression: 'cheer' });
-      }
+      G.Trips.cover(ctx,t);
       for (let i = 0; i < 19; i++) {
         const glow = (1 + Math.cos(i * 2.8 + t * 2.4)) / 2;
         const x = 595 + i * 251 % 645;
@@ -270,8 +264,8 @@ window.DalsuGame = window.DalsuGame || {};
       const pages = [
         ['지아','엄마, 아직 자기 싫어!'],
         ['지아','하루가 더 길면 좋겠어.'],
-        ['엄마','그럼 하롱이 책을 한 장 더 읽을까?'],
-        ['지아','보물을 찾으러… 쿨쿨…'],
+        ['엄마','하롱이 책, 한 장 더 읽어 줄게.'],
+        ['엄마','하롱이가 집에 별 네 개를 켰대.'],
         ['지아','내가 왜 하롱이가 됐지?'],
         ['하롱이','모험 동굴로 가서 보물을 찾자!']
       ];
@@ -323,8 +317,8 @@ window.DalsuGame = window.DalsuGame || {};
       this.chatText = {sun:'같이 공놀이할까?',rain:'물웅덩이에 폴짝!',snow:'눈싸움할까?',breeze:'꽃바람 따라 춤추자!'}[this.weather];
       const adv=G.state.adventure;
       if(!adv.endingSeen) {
-        const trail=['모험 동굴에 별이 떨어졌어!', '동굴 안쪽도 가 봐!', '산길에 자동차가 기다려!', '구름 너머로 달려 봐!',
-          '눈꽃 썰매를 타 보자!', '눈길 끝에 바다가 보여!', '배를 타고 보물섬으로!', '문어 뒤에 보물이 있어!'];
+        const trail=['모험 동굴에 별이 떨어졌어!', '수문장을 만나 집에 별을 켜자!', '산길에 자동차가 기다려!', '구름 너머로 달려 봐!',
+          '눈꽃 썰매를 타 보자!', '눈길 끝에 바다가 보여!', '고래가 엄마를 찾고 있어!', '문어 뒤에 보물이 있어!'];
         this.chatText=trail[adv.highestUnlocked] || this.chatText;
       }
       G.UI.setFocusMode(true);
@@ -596,6 +590,10 @@ window.DalsuGame = window.DalsuGame || {};
       if (this.chatNeighbor) return;
 
       const worldX = cx + this.camX;
+      if (Math.abs(worldX-620)<124 && Math.abs(cy-351)<36) {
+        G.switchScene('home',{roomId:'living',album:true});
+        return;
+      }
       // A tap on a window invites a weather-specific greeting from the street.
       for (const [id, x] of G.Book.houses) {
         if (Math.abs(worldX - x - 94) < 44 && Math.abs(cy-446)<43) {
@@ -611,7 +609,7 @@ window.DalsuGame = window.DalsuGame || {};
       }
       // Tap directly on any Village Neighbor to walk over and chat!
       for (const n of this.neighbors) {
-        if (Math.abs(worldX - n.x) < 52 && cy > 470 && cy < 625) {
+        if (Math.abs(worldX - n.x) < 52 && cy > 470 && cy < 660) {
           if (Math.abs(this.x - n.x) < 95) {
             this.openNeighborChat(n);
           } else {
@@ -779,7 +777,7 @@ window.DalsuGame = window.DalsuGame || {};
       const hasLegendCard = !!(G.state && G.state.adventure && G.state.adventure.legendCard);
 
       for (const house of G.Book.houses) {
-        G.Book.facade(ctx, house, t, this.doors[house[0]] || 0, G.state.house.unlockedRooms.length, this.weather === 'snow');
+        G.Book.facade(ctx, house, t, this.doors[house[0]] || 0, this.weather === 'snow');
       }
 
       // ---- LANDMARK 3: JIA'S ICONIC ADVENTURE CAVE (⛰️ 모험 동굴 — Photo #1 '으앙!' 100% Unobstructed!) ----
@@ -864,13 +862,9 @@ window.DalsuGame = window.DalsuGame || {};
             happy: n.happyTimer > 0 || this.chatNeighbor === n
           });
           G.Book.outfit(ctx, this.weather, n.x, n.y, t, n.facing);
-          // Keep names above the virtual pad at the two edges of a narrow stage.
-          const screenX = n.x - this.camX;
+          // Names follow the feet, even when crossing the edge controls.
           const narrow = window.innerWidth < 540;
-          const short = window.innerHeight < 410;
-          const byPad = G.UI.usesTouchPad() && window.innerWidth > window.innerHeight &&
-            (screenX < (short ? 305 : 240) || screenX > W - (short ? 305 : 255));
-          const labelY = byPad ? (short ? 294 : 389) : n.y + 9;
+          const labelY = n.y + 9;
           const half = narrow ? 63 : 51;
           const height = narrow ? 56 : 44;
           ctx.save();

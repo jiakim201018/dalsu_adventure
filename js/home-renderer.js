@@ -1845,7 +1845,8 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.closePath(); ctx.fill();
     ctx.restore();
 
-    drawWallArt(ctx, cfg.wallart || 'heart_clock', 415, 865, ry + 86, time);
+    drawWallArt(ctx, cfg.wallart || 'heart_clock', rid==='living'?354:415, 865, ry + 86, time);
+    if (rid==='living') G.Trips.frame(ctx,time);
 
     const light = ctx.createRadialGradient(550, 290, 120, 640, 320, 630);
     light.addColorStop(0, 'rgba(255,251,216,.09)');
@@ -1972,10 +1973,20 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.restore();
   }
 
-  const mimiPortrait = new Image();
-  mimiPortrait.src = 'art/mimi.webp';
+  // The consultation close-up and the walking character use the same articulated puppet.
+  function drawMimiPortrait(c,t,mood) {
+    c.save();
+    const {oval}=G.Book.pen(c);
+    oval(270,254,227,222,'#fff2cc','#e8a660',6);
+    oval(270,254,211,206,'#ffdbbc','#fffdf3',7);
+    for(let i=0;i<6;i++){
+      const x=i<3?74:466, y=134+(i%3)*119;
+      G.Art.drawStar(c,x,y+6*Math.sin(t*3+i),4,17,8,'#fff79b','#ba6631');
+    }
+    drawDesigner(c,270,367,t,3.42,mood);
+    c.restore();
+  }
 
-  // The portrait is reserved for close-ups. The walking sprite has an articulated pose.
   function drawDesigner(ctx, x, y, time, scale = 1, mood = 'welcome', walking = false) {
     const cheer = mood === 'cheer';
     const step = walking ? Math.sin(time * 11) : 0;
@@ -2082,7 +2093,7 @@ window.DalsuGame = window.DalsuGame || {};
     getRoomLayout,
     drawPet,
     drawPetAccessory,
-    drawDesigner, mimiPortrait,
+    drawDesigner, drawMimiPortrait,
     drawInteriorThumb,
     drawKitchenCounter,
     drawChefHat,

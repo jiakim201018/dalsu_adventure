@@ -1,0 +1,543 @@
+// Three trips from Jia's book. Only finished postcards are part of the save.
+(function (G) {
+  const ink = '#343454';
+  const clamp = (n,a,b) => Math.max(a, Math.min(b,n));
+  const rainbow = ['#ff7293','#ffb64e','#ffec77','#5de6bd','#74ccff','#b692ff'];
+
+  function flower(c,x,y,r) {
+    const {oval}=G.Book.pen(c);
+    for (let i=0; i<5; i++) {
+      const a=i*Math.PI*.4;
+      oval(x+Math.cos(a)*r*.62,y+Math.sin(a)*r*.62,r*.52,r*.52,'#ffb5d5',null);
+    }
+    oval(x,y,r*.45,r*.45,'#ffdf61','#a45038',1.5);
+  }
+
+  function wing(c,x,y,k,t) {
+    c.save(); c.translate(x,y); c.rotate(Math.sin(t*11)*.17); c.scale(k,k);
+    const {path,stroke}=G.Book.pen(c);
+    path('M0 4 Q-26 -29 -63 -32 Q-64 -12 -47 -6 Q-55 12 -32 12 Q-29 29 -6 18Z','#fffdf7');
+    stroke('M-44 -6 Q-30 -5 -20 3 M-30 11 L-17 11','#bfdcf4',4);
+    c.restore();
+  }
+
+  function ribbon(c,points,colors,width) {
+    if (points.length<2) return;
+    c.save(); c.lineCap='round'; c.lineJoin='round';
+    colors.forEach((color,i)=>{
+      c.beginPath(); c.strokeStyle=color; c.lineWidth=width+1;
+      const offset=(i-(colors.length-1)/2)*width;
+      points.forEach(([x,y],j)=>j ? c.lineTo(x,y+offset) : c.moveTo(x,y+offset));
+      c.stroke();
+    });
+    c.restore();
+  }
+
+  // The wheels and the airborne coins share a distance-based arc, even during boosts.
+  const arc = (r,p) => 4*r.height*p*(1-p);
+  function prepareRoad(s,lanes) {
+    const dusk = s.stage.id==='2-2';
+    s.road={ flight:null, land:0, friend:false, chain:0, streak:0, tricks:0,
+      form:null, glow:0, trail:[] };
+    const ramp=(at,lane,route,span,height)=>{
+      const r={kind:'car_ramp',x:280+at,y:lanes[lane],route,span,height,used:false};
+      s.gimmicks.push(r);
+      for (const p of [.23,.5,.77]) {
+        s.items.push({kind:'coin',x:r.x-40+span*p,y:r.y,z:arc(r,p),ramp:r,got:false});
+      }
+    };
+    // A forgiving first jump, then a choice of routes. The final jump crosses the valley.
+    ramp(1380,1,'cloud',640,226);
+    for (let at=3100,i=0; at<s.goalDist-2850; at+=dusk?1740:1800,i++) {
+      if (i%2===0) {
+        ramp(at,0,'cloud',680,161);
+        ramp(at,2,'berry',680,244);
+        s.gimmicks.push({kind:'turbo_pad',x:280+at,y:lanes[1],used:false});
+      } else {
+        ramp(at,1,i%4===1?'berry':'cloud',650,222);
+        s.gimmicks.push({kind:'turbo_pad',x:280+at,y:lanes[i%4===1?0:2],used:false});
+      }
+    }
+    for (let lane=0;lane<3;lane++) ramp(s.goalDist-1570,lane,'sky',1160,158+lane*45);
+  }
+
+  function launch(s,r) {
+    const road=s.road;
+    road.flight={r,start:s.distance+r.x-320, p:0,coins:0,trick:false};
+    road.form=r.route;
+    road.glow=0;
+    road.trail=[];
+    s.jumpZ=8; s.jumpVz=0; s.jumpBuf=0;
+    s.invuln=Math.max(s.invuln,.36);
+    s.coinsEarned+=6;
+    G.Audio.sfx.skiStart();
+    G.Input.vibrate(95,.35,.48);
+  }
+
+  function updateRoad(s,dt) {
+    const road=s.road;
+    road.land=Math.max(0,road.land-dt);
+    road.glow=Math.max(0,road.glow-dt);
+    if (!road.friend && s.distance>=510) {
+      road.friend=true;
+      G.Audio.sfx.peach();
+      G.UI.toast('토리랑 같이 가자!',1050);
+    }
+    const f=road.flight;
+    if (f) {
+      f.p=clamp((s.distance-f.start)/f.r.span,0,1);
+      s.jumpZ=arc(f.r,f.p);
+      if (f.p<.94 && !f.trick && G.Input.justPressed.confirm) {
+        f.trick=true; f.trickAt=f.p;
+        road.tricks++;
+        G.Audio.sfx.flutter();
+        G.Input.vibrate(60,.28,.3);
+      }
+      if (f.p===1) {
+        road.flight=null;
+        road.land=.42;
+        const perfect=f.coins===3;
+        road.chain=perfect ? road.chain+1 : 0;
+        road.streak=Math.max(road.streak,road.chain);
+        s.invuln=Math.max(s.invuln,.55);
+        if (perfect || f.trick) {
+          const bonus=(f.trick?4:0)+(perfect?4:0);
+          s.coinsEarned+=bonus;
+          road.glow=road.chain>=2?2.65:1.35;
+          s.turboTimer=Math.max(s.turboTimer,road.chain>=2?1.8:.65);
+          s.addPop(375,s.playerY-105,`⭐ +${bonus}`,'#fff49d');
+          G.Audio.sfx.craftDone();
+        } else G.Audio.sfx.starCandy();
+        G.Input.vibrate(75,.22,.42);
+      }
+    }
+    // Missed ramps break the streak only once per row.
+    if (!f && s.gimmicks.some(r=>r.kind==='car_ramp' && !r.used && r.x>=230 && r.x<230+s.roadStep)) road.chain=0;
+    if (f || road.glow>0) {
+      road.trail.push([s.distance,s.playerY-s.jumpZ-25]);
+      road.trail=road.trail.filter(pt=>s.distance-pt[0]<340);
+    } else road.trail.length=0;
+  }
+
+  function drawRoad(c,s,t) {
+    const road=s.road;
+    const {oval,path,stroke,box}=G.Book.pen(c);
+    const color=road.form==='berry'?'#ffbdd6':'#c7f0ff';
+    const sky=road.glow>0 && road.chain>=2;
+    const ground=c.createLinearGradient(0,252,0,646);
+    ground.addColorStop(0,sky?'#6160ac':'#546589');
+    ground.addColorStop(1,sky?'#8b64ac':'#3c4869');
+    c.fillStyle=ground; c.fillRect(0,242,1280,408);
+    for (const y of [239,650]) {
+      for (let i=0;i<23;i++) {
+        const x=i*60-s.distance%120;
+        box(x,y,60,14,3,i%2?'#fff8db':'#f57572','#593e51',2);
+      }
+    }
+    for (const y of [383,513]) {
+      for(let x=-(s.distance%142);x<1280;x+=142) box(x,y,74,8,4,'#ffe699',null);
+    }
+    for(let i=0;i<11;i++){
+      const x=i*155-(s.distance*.6)%155;
+      const y=235;
+      c.save(); c.translate(x,y);
+      if (i%3===0) {
+        stroke('M0 0 V-41','#593e51',5);
+        path('M3 -42 L34 -30 L3 -19Z',i%2?'#ff799b':'#f9d052');
+      } else {
+        oval(0,-8,39,15,'#5dba80','#347c68',2);
+        flower(c,-6,-18,10);
+      }
+      c.restore();
+    }
+    // The last crossing has a visible gap and a safe rainbow bridge below it.
+    const left=280+s.goalDist-1480-s.distance;
+    if (left<1280 && left>-960) {
+      c.save(); c.beginPath(); c.rect(left,228,910,450); c.clip();
+      c.fillStyle=s.stage.id==='2-2'?'#e499bb':'#a0dcf6';c.fillRect(0,222,1280,466);
+      for(let i=0;i<14;i++) oval(left+i*78,600+66*Math.sin(i),108,68,'#fff6f2',null);
+      for (let i=0;i<3;i++) ribbon(c,[[left,318+i*130],[left+910,318+i*130]],rainbow,12);
+      c.restore();
+    }
+    if (!road.friend) {
+      const x=790-s.distance;
+      G.Neighbors.drawNeighbor(c,'tori',x,234,{time:t,scale:1.06,happy:true});
+      G.Art.drawHeart(c,x+42,141+6*Math.sin(t*6),18,'#fb4676');
+    }
+    if(road.trail.length) {
+      const points=road.trail.map(([d,y])=>[240+d-s.distance,y]);
+      ribbon(c,points,sky||road.flight?.trick||road.form==='sky'?rainbow:[color,'#fff',color],6);
+    }
+    if (road.land>0) {
+      const p=1-road.land/.42;
+      c.save(); c.globalAlpha=1-p;
+      for(let i=0;i<10;i++) {
+        const x=280+Math.cos(i*2.4)*(68+88*p);
+        const y=s.playerY-Math.sin(p*2.8)*(35+9*i);
+        if (road.form==='berry') flower(c,x,y,13);
+        else G.Art.drawStar(c,x,y,5,16,8,'#ffdf62',ink);
+      }
+      c.restore();
+    }
+  }
+
+  function drive(c,s,t,opts) {
+    const road=s.road, f=road.flight;
+    const form=f||road.glow>0 ? road.form : null;
+    const squash=Math.sin(road.land/.42*Math.PI*2)*road.land*.4;
+    c.save();
+    c.translate(280,s.playerY-s.jumpZ-52);
+    c.scale(1+squash,1-squash);
+    if(road.friend) {
+      const bounce=4*Math.sin(t*8);
+      const {box,oval,stroke}=G.Book.pen(c);
+      stroke('M-48 34 L-89 34',ink,8);
+      G.Neighbors.drawNeighbor(c,'tori',-99,30+bounce,{time:t,scale:.86,happy:!!f});
+      box(-135,17+bounce,76,28,13,form==='berry'?'#ff8fad':'#82ddf8');
+      oval(-101,44+bounce,12,12,ink);
+      oval(-101,44+bounce,6,6,'#ffe3a4',null);
+    }
+    if (f) {
+      // A complete roll on takeoff, then level the wheels before landing.
+      const u=clamp((f.p-.08)/.75,0,1);
+      c.rotate((u*u*(3-2*u))*Math.PI*2);
+      if(f.trick) {
+        const progress=(f.p-f.trickAt)/(1-f.trickAt);
+        const burst=Math.sin(progress*Math.PI);
+        c.scale(1+.2*burst,1+.2*burst);
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4+progress*2;
+          G.Art.drawStar(c,Math.cos(a)*82,Math.sin(a)*68,5,12,6,rainbow[i%6],ink);
+        }
+      }
+    } else if(s.jumpZ>0) c.rotate(-s.jumpVz*.00038);
+    G.WorldArt.drawDalsuCar(c,0,52,t,{...opts,form});
+    if(form==='berry') {
+      flower(c,-30,22,15);
+      flower(c,-7,28,10);
+    }
+    if(form==='cloud'||form==='sky'||f?.trick) wing(c,-26,23,.81,t);
+    if(f?.trick) G.Art.drawStar(c,49,-57,5,22,11,'#fff26a',ink);
+    c.restore();
+  }
+
+  const colors=['#c4a0ff','#ff9d82','#80f5e5','#6dcaff'];
+  const lit=i=>G.Data.isWorldCleared(G.state,i);
+  const discovered=i=>lit(i)||G.state.adventure.clearedStages.includes(i+'-1');
+  function stars(c,x,y,t,k=1) {
+    c.save(); c.translate(x,y); c.scale(k,k);
+    const {box,oval}=G.Book.pen(c);
+    box(-116,-26,232,52,23,'#733448','#522f44',4);
+    for(let i=0;i<4;i++){
+      const dx=(i-1.5)*55, on=lit(i+1);
+      oval(dx,0,22,22,on?'#fffad9':'#492f4b',colors[i],3);
+      G.Art.drawStar(c,dx,1,5,19,10,on?'#ffde41':'#8f687f',on?'#b56027':'#39253a');
+      if(on) G.Art.drawStar(c,dx+12,-13,4,8+4*Math.sin(t*4+i),3,'white');
+    }
+    c.restore();
+  }
+
+  // A moving book cover set in the same street where the first page opens.
+  function cover(c,t) {
+    const {path,stroke,oval,box}=G.Book.pen(c);
+    G.Book.valley(c,60);
+    c.save(); c.globalAlpha=.68;
+    for(let j=0;j<6;j++) {
+      c.lineWidth=19; c.strokeStyle=rainbow[j]; c.beginPath();
+      c.arc(934,430,398-j*18,Math.PI,Math.PI*2); c.stroke();
+    }
+    c.restore();
+    for(const [x,y,k] of [[570,110,.85],[1134,146,.68],[32,65,1.2]]) {
+      c.save(); c.translate(x+13*Math.sin(t*.55+x),y); c.scale(k,k);
+      path('M-100 8 Q-119 -38 -63 -37 C-55 -97 35 -106 43 -48 Q92 -65 96 -22 Q140 -20 120 10 Q96 31 -70 24Z','#fffdf5','#c4e4eb',5);
+      c.restore();
+    }
+    path('M0 452 Q320 365 676 445 T1280 420 V720 H0Z','#b8e163','#6aad67',5);
+    path('M820 440 Q552 503 866 581 T772 740 H1180 Q1242 606 902 542 T841 440Z','#ffe2a2','#eec077',6);
+    for(let i=0;i<13;i++) {
+      const x=475+i*71;
+      box(x,388,41,76,15,'#fff6d8','#c38b61',4);
+    }
+    box(484,414,805,19,7,'#fff0c7','#c38b61',4);
+    c.save(); c.translate(755,458); c.scale(.92,.92); c.translate(-620,-540);
+    G.Book.facade(c,G.Book.houses[1],t,0,false);
+    c.restore();
+    const wash=c.createLinearGradient(0,0,665,0);
+    wash.addColorStop(0,'#fff0cd'); wash.addColorStop(.64,'#fff5d9ed'); wash.addColorStop(1,'#fff6d800');
+    c.fillStyle=wash; c.fillRect(0,0,665,720);
+    for(let i=0;i<29;i++){
+      const x=585+i*73%720, y=453+(i*43)%233;
+      if(x<809||x>1160) flower(c,x,y,9+i%7);
+    }
+    oval(987,595,179,32,'#97464240',null);
+    G.Art.drawDalsu(c,990,584,{time:t,scale:4.42,grounded:true,noShadow:true,injuryLevel:0,expression:'happy',outfit:'none',wings:'angel',accessory:'none'});
+    G.Neighbors.drawNeighbor(c,'tori',727,598,{time:t,scale:2.06,happy:Math.sin(t*2)>.4,facing:1});
+    G.WorldArt.drawTreasureChest(c,1159,639,.62+.25*Math.sin(t*2),t,.86);
+    for(let i=0;i<11;i++){
+      const dx=586+i*76, y=708+17*Math.sin(i*2);
+      oval(dx,y+12,72,47,i%2?'#58b778':'#6ac772','#38936b',4);
+      flower(c,dx-15,y-27,16+i%4*3);
+      stroke('M'+(dx+25)+' '+(y-4)+' q1 -14 9 -18','#acec86',6);
+    }
+  }
+
+  // A calf in the lights points ahead to the ocean chapter.
+  function whale(c,x,y,k,t,happy=false) {
+    c.save(); c.translate(x,y+5*Math.sin(t*4)); c.scale(k,k);
+    const {path,oval,stroke}=G.Book.pen(c,ink,4);
+    const blue=happy?'#94e5fc':'#77baff';
+    path('M-8 14 Q-60 22 -75 -2 Q-102 -1 -106 -26 Q-80 -28 -71 -14 Q-66 -33 -44 -35 Q-44 -14 -60 -7 Q-45 8 -11 -15Z',blue);
+    oval(9,0,55,40,blue);
+    path('M-39 20 Q-18 4 8 16 Q41 25 61 9 Q57 39 12 41 Q-26 40 -39 20Z','#fff7df');
+    path('M-14 9 Q-8 32 -36 29 Q-37 16 -27 9',blue);
+    oval(44,3,10,5,'#ffacb2',null);
+    if(happy) stroke('M13 -5 q8 -14 16 0');
+    else {oval(22,-6,7,9,ink,null);oval(19,-9,2.5,3,'white',null);}
+    stroke('M45 -5 q5 6 11 -1',ink,3);
+    stroke('M2 -42 Q-7 -72 -23 -60 M2 -42 Q10 -75 26 -62','#e0feff',7);
+    oval(0,-75,4,8,'#e5ffff',null);
+    c.restore();
+  }
+
+  const aurora=['#81ffdb','#75e4ff','#c5a4ff','#ffb8ec'];
+  function snowSky(s,x,ground) {
+    s.glideX=x; s.snowFloor=ground; s.flight=null; s.paint=[];
+    s.skies=[2780,Math.round(s.goalDist*.62)].map((start,index)=>({
+      start,end:start+3600,count:0,reverse:index===1,
+      lights:Array.from({length:7},(_,i)=>({d:start+540+i*410,got:false}))
+    }));
+  }
+  function skyHeight(a,d) {
+    const p=(d-a.start)/(a.end-a.start);
+    return 367+99*Math.cos(p*Math.PI*4)*(a.reverse?-1:1);
+  }
+  function glide(s,dt) {
+    const d=s.distance, x=s.glideX;
+    const a=s.skies.find(v=>d>=v.start && d<v.end);
+    if(!a) {
+      if(s.flight) {
+        s.playerY=s.snowFloor; s.vy=0; s.jumpsLeft=2;
+        s.flight=null; s.paint=[];
+      }
+      return false;
+    }
+    if(!s.flight) {
+      s.flight=a; s.spinTimer=0; s.jumpBuf=0; s.sliding=false; s.vy=0;
+      G.Audio.sfx.flutter();
+    }
+    const held=G.Input.held;
+    const target=skyHeight(a,d);
+    const climb=held.confirm||held.up;
+    const dive=held.cancel||held.down;
+    const speed=climb?-340:dive?400:G.state.difficulty==='easy'?clamp((target-s.playerY)*9,-310,310):220;
+    s.vy+=(speed-s.vy)*Math.min(1,dt*10);
+    s.playerY=clamp(s.playerY+s.vy*dt,216,Math.max(505,s.snowFloor-(d-a.start)*.45));
+    if(a.end-d<420) {
+      s.playerY+=(s.snowFloor-s.playerY)*Math.min(1,dt*850/(a.end-d));
+    }
+    s.paint.push([d,s.playerY]);
+    while(d-s.paint[0][0]>400) s.paint.shift();
+    for(const light of a.lights) {
+      if(light.got||Math.abs(d-light.d)>66||Math.abs(s.playerY-skyHeight(a,light.d))>86) continue;
+      light.got=true;
+      a.count++;
+      const big=a.count===3;
+      s.coinsEarned+=big?10:2;
+      s.spawnBurst(x+30,s.playerY-40,'#fff488',big?16:6);
+      if(big) {
+        G.Audio.sfx.craftDone(); s.addPop(x+70,s.playerY+75,'고래야! +10원','#fff597');
+      } else G.Audio.sfx.starCandy();
+    }
+    return true;
+  }
+  function drawFlight(c,s,t) {
+    const origin=s.glideX-s.distance;
+    for(const a of s.skies) {
+      if(origin+a.start>1350||origin+a.end<0) continue;
+      const points=[];
+      for(let d=Math.max(a.start,s.distance-340);d<Math.min(a.end,s.distance+1140);d+=22)
+        points.push([origin+d,skyHeight(a,d)-42]);
+      c.save();
+      c.globalAlpha=.74;
+      ribbon(c,points,aurora,9);
+      c.restore();
+      for(const l of a.lights) {
+        const x=origin+l.d;
+        if(l.got||x<0||x>1330) continue;
+        const y=skyHeight(a,l.d)-42;
+        G.Art.drawStar(c,x,y,5,29,16,'#ffea57','#784330');
+        G.Art.drawStar(c,x-6,y-5,4,10,4,'#fff');
+      }
+      if(s.flight===a) {
+        ribbon(c,s.paint.map(([d,y])=>[origin+d-24,y-14]),aurora,8);
+        if(a.count>=3) whale(c,445,209,.86,t,true);
+        if(a.end-s.distance>540) G.Art.drawSpeechBubble(c,715,185,'★ 꾹 올라가요 · 떼면 내려요',{fontSize:32,bg:'#fffbea',border:ink,color:ink});
+      }
+    }
+  }
+
+  function rescue(s) {
+    const dir=s.stage.id==='4-1'?1:-1;
+    s.whales={baby:{x:s.px+dir*310,y:s.py+115},mom:{x:s.px-dir*792,y:s.py-dir*465},phase:0};
+  }
+  function sail(s,dt) {
+    const w=s.whales, {baby,mom}=w;
+    if(w.phase===0 && Math.hypot(s.px-baby.x,s.py-baby.y)<130) {
+      w.phase=1; w.foundAt=s.elapsed;
+      G.Audio.sfx.peach();
+      s.invuln=Math.max(s.invuln,1.1);
+    }
+    if(!w.phase) return;
+    if(w.phase===1 && Math.hypot(s.px-mom.x,s.py-mom.y)<170) {
+      w.phase=2;
+      s.coinsEarned+=20;
+      s.invuln=Math.max(s.invuln,2);
+      s.novaWaves.push({x:s.px,y:s.py,r:24,maxR:570,dmg:5,color:'#ffcee7',hitSet:new Set()});
+      s.addPop(s.px,s.py-95,'고마워! +20원','#ffefaa');
+      G.Audio.sfx.craftDone();
+      G.Input.vibrate(130,.25,.4);
+    }
+    const follow=w.phase===1;
+    baby.x+=((follow?s.px-s.facing*100:mom.x+128)-baby.x)*Math.min(1,dt*6);
+    baby.y+=((follow?s.py+60:mom.y+34)-baby.y)*Math.min(1,dt*6);
+  }
+  function drawSea(c,s,t) {
+    const {phase,baby,mom}=s.whales, {oval,path}=G.Book.pen(c);
+    if(phase<2) {
+      const goal=phase?mom:baby;
+      const dx=goal.x-s.px,dy=goal.y-s.py,dist=Math.hypot(dx,dy);
+      const angle=Math.atan2(dy,dx);
+      c.save(); c.translate(s.px,s.py); c.rotate(angle);
+      for(let r=96+t*70%60;r<Math.min(900,dist-75);r+=60)
+        oval(r,0,7,7,'#fff4a7','#38778b',2);
+      if(dist>230) {
+        c.translate(162,0);
+        path('M-20 -12 L0 -12 L0 -26 L35 0 L0 26 L0 12 L-20 12Z','#ffde4c');
+      }
+      c.restore();
+    }
+    if(!phase) oval(baby.x,baby.y,67,67,'#7de7ff8f','white',4);
+    whale(c,baby.x,baby.y,.66,t,phase>0);
+    if(phase) whale(c,mom.x,mom.y,1.16,t,phase===2);
+    if(phase===2) G.Art.drawHeart(c,mom.x+79,mom.y-70+Math.sin(t*4)*12,26,'#ff679a');
+    else if(baby.x>s.camX && baby.x<s.camX+1280 && baby.y>s.camY+168 &&
+        (s.elapsed<8 || (phase===1 && s.elapsed-w.foundAt<3))) {
+      G.Art.drawSpeechBubble(c,baby.x,baby.y-91,phase?'엄마한테 가자!':'도와줘!',{viewLeft:s.camX,fontSize:32,bg:'white',border:ink,color:ink});
+    }
+  }
+
+  const chapters=['동굴','산길','얼음','바다'];
+  function caption(i,m) {
+    return ['어두워도 한 발 더!',
+      m.stunt?'토리와 무지개 묘기!':'토리와 달렸어!',
+      m.aurora?'별빛 고래를 그렸어!':'눈꽃 위를 날았어!',
+      m.reunion?'아기 고래가 엄마 품에!':'큰 파도를 넘었어!'][i-1];
+  }
+  function photo(c,i,m) {
+    const t=1.25;
+    c.save();
+    c.beginPath(); c.rect(0,0,640,300); c.clip();
+    c.fillStyle=colors[i-1]; c.fillRect(0,0,640,300);
+    G.Art.drawScenery(c,G.Data.STAGES[(i-1)*2].theme,0,-18,640,360);
+    if(i===1) {
+      G.WorldArt.drawTreasureChest(c,430,248,.92,t,1.1);
+      G.Art.drawDalsu(c,238,254,{time:t,scale:2.1,expression:'happy'});
+    } else if(i===2) {
+      ribbon(c,[[0,278],[150,231],[350,191]],m.stunt?rainbow:['#bdeaff','white'],11);
+      G.Neighbors.drawNeighbor(c,'tori',196,231,{time:t,scale:1.75,happy:true});
+      G.WorldArt.drawDalsuCar(c,390,238,t,{scale:1.9,form:'cloud'});
+      wing(c,328,182,1.3,t);
+    } else if(i===3) {
+      ribbon(c,[[0,176],[172,148],[401,67],[640,73]],aurora,13);
+      if(m.aurora) whale(c,463,152,1.18,t,true);
+      c.translate(m.aurora?238:322,236); c.scale(1.83,1.83);
+      G.Art.drawDalsu(c,0,-9,{time:t,noShadow:true,expression:'cheer'});
+      G.Scenes.ski.drawSnowSled(c,t);
+      wing(c,-21,-4,1,t);
+    } else {
+      G.WorldArt.drawDalsuBoat(c,m.reunion?172:322,219,t,{scale:1.72});
+      if(m.reunion) {
+        whale(c,374,211,.84,t,true);
+        c.save(); c.translate(493,155); c.scale(-1,1); whale(c,0,0,1.28,t,true); c.restore();
+        G.Art.drawHeart(c,398,92,28,'#ff5584');
+      }
+    }
+    c.restore();
+  }
+  // Stage completion saves the memories with the regular reward transaction.
+  function finish(s) {
+    s.moment={stunt:!!s.road?.tricks,aurora:!!s.skies?.some(a=>a.count>=3),reunion:s.whales?.phase===2};
+    const m=G.state.memories;
+    for(const key of Object.keys(s.moment)) if(s.moment[key]) m[key]=true;
+  }
+  function snapshot(c,s) {
+    const i=s.stage.world;
+    c.save();
+    c.fillStyle='rgba(30,22,58,.4)'; c.fillRect(0,0,1280,720);
+    c.translate(640,362);
+    const p=clamp(s.finishTimer*4,0,1);
+    c.rotate(-.045); c.scale(.78+.22*p,.78+.22*p);
+    G.Book.pen(c).box(-343,-211,686,422,24,'#fff9de',ink,6);
+    c.save(); c.translate(-320,-189); photo(c,i,s.moment); c.restore();
+    c.textAlign='center'; c.textBaseline='middle'; c.fillStyle=ink;
+    c.font='900 44px sans-serif'; c.fillText(caption(i,s.moment),0,160);
+    c.restore();
+  }
+  const currentPhoto=()=>G.state.memories.pinned||[4,3,2,1].find(discovered);
+  function frame(c,t) {
+    const i=currentPhoto();
+    c.save(); c.translate(489,238); c.scale(.83,.83);
+    const {box}=G.Book.pen(c);
+    box(-88,-56,176,116,13,'#ffc776','#89403f',5);
+    box(-79,-48,158,98,9,'#fffce7','#ffefaa');
+    if(i) {
+      c.save(); c.translate(-75,-44); c.scale(.235,.235);
+      photo(c,i,G.state.memories); c.restore();
+    } else {
+      G.Art.drawDalsu(c,0,22,{scale:.68,time:t,noShadow:true});
+      for(const x of [-46,46]) G.Art.drawStar(c,x,-10,4,16,7,'#ffde62','#c68646');
+    }
+    stars(c,0,44,t,.71);
+    G.Art.drawStar(c,82,-47,4,16+Math.sin(t*4)*4,6,'#fff197','#aa5522');
+    c.restore();
+  }
+
+  function album(home,i=currentPhoto()||1) {
+    home.albumWorld=i;
+    home.walkTarget=home.targetAction=null;
+    G.UI.setFocusMode(true);
+    home.syncHomeHudBar();
+    const ready=discovered(i), m=G.state.memories;
+    const count=chapters.filter((_,j)=>lit(j+1)).length;
+    const next=G.state.adventure.highestUnlocked;
+    const intro=count===4?'지아야, 내일도 함께 놀자!':'집에 별을 켜자! '+count+' / 4';
+    const goal=i*2-2>next?'먼저 '+chapters[Math.floor(next/2)]+'으로 가자!':'수문장을 만나 별을 켜자!';
+    G.UI.showOverlay(`<section class="star-album">
+      <header><strong>${intro}</strong><button id="album-close">닫기</button></header>
+      <canvas width="640" height="300" id="album-photo" aria-label="${chapters[i-1]} 사진"></canvas>
+      <div class="album-choices">${chapters.map((chapter,j)=>`<button data-page="${j+1}" aria-pressed="${j+1===i}">${lit(j+1)?'★ ':''}${chapter}</button>`).join('')}</div>
+      <div class="album-caption">${ready?caption(i,m):goal}</div>
+      <div class="album-actions">${ready?'<button id="album-pin">집에 걸기</button>':''}
+        <button id="album-go">${ready&&!lit(i)?'별 켜러 가기':'모험 가기'}</button></div>
+    </section>`);
+    const c=document.getElementById('album-photo').getContext('2d');
+    if(ready) photo(c,i,m);
+    else {
+      G.Art.drawScenery(c,G.Data.STAGES[(i-1)*2].theme,0,0,640,300);
+      G.WorldArt.drawTreasureChest(c,320,247,0,0,1.52);
+      G.Art.drawStar(c,320,80,5,57,30,'#fff1a4',ink);
+    }
+    document.querySelectorAll('.album-choices button').forEach(b=>b.onclick=()=>album(home,+b.dataset.page));
+    document.getElementById('album-close').onclick=()=>{
+      home.albumWorld=0; G.UI.hideOverlay(); G.UI.setFocusMode(false); home.syncHomeHudBar();
+    };
+    if(ready) document.getElementById('album-pin').onclick=()=>{
+      m.pinned=i; G.Data.saveState(G.state,{silent:true});
+      document.getElementById('album-close').click();
+      G.Audio.sfx.craftDone(); home.spawnCelebration(477,228,20);
+    };
+    document.getElementById('album-go').onclick=()=>G.switchScene('worldmap',{focusIndex:Math.min(next,i*2-(ready?1:2))});
+  }
+
+  G.Trips={ frame,album,finish,snapshot,snowSky,glide,drawFlight,wing,rescue,sail,drawSea,stars,cover,prepareRoad,launch,updateRoad,drawRoad,drive };
+})(window.DalsuGame);

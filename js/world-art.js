@@ -46,8 +46,9 @@ window.DalsuGame = window.DalsuGame || {};
     }
     // Lower chassis
     const cg = ctx.createLinearGradient(0, -40, 0, -2);
-    cg.addColorStop(0, isSuper ? '#fde047' : '#fb7185');
-    cg.addColorStop(1, isSuper ? '#38bdf8' : '#f472b6');
+    const skyCar = opts.form === 'cloud' || opts.form === 'sky';
+    cg.addColorStop(0, isSuper ? '#fde047' : skyCar ? '#ccfcff' : '#fb7185');
+    cg.addColorStop(1, isSuper || skyCar ? '#38bdf8' : opts.form === 'berry' ? '#d62355' : '#f472b6');
     ctx.fillStyle = cg;
     ctx.beginPath();
     ctx.moveTo(-58, -10);

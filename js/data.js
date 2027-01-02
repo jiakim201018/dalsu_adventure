@@ -3,7 +3,7 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '4.6';
+  const APP_VERSION = '4.7';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
   const DEFAULT_SLOT_NAMES = ['하롱이 1', '하롱이 2', '하롱이 3'];
@@ -595,22 +595,22 @@ window.DalsuGame = window.DalsuGame || {};
     },
     {
       index: 3, id: '2-2', world: 2, theme: 'mountain', mode: 'car', subTheme: 'sunset',
-      name: '2-2 구름 고개 스턴트 대격돌', desc: '자동차로 바위를 뛰어넘어 봐!',
+      name: '2-2 구름 고개 스턴트 대격돌', desc: '공중에서 ★ 무지개 묘기!',
       clearBonus: 50, length: 16200, speed: 475, difficulty: 3, swarmAt: 0.50, guaranteeBook: true, mapX: 525, mapY: 315
     },
     {
       index: 4, id: '3-1', world: 3, theme: 'ice', mode: 'ski', subTheme: 'day',
-      name: '3-1 눈꽃 하이 스피드 눈썰매', desc: '몸을 숙여 터널을 지나가!',
+      name: '3-1 눈꽃 하이 스피드 눈썰매', desc: '별을 따라 오로라를 그려 봐!',
       clearBonus: 55, length: 19200, speed: 505, difficulty: 3, swarmAt: 0.58, guaranteeBook: true, mapX: 670, mapY: 410
     },
     {
       index: 5, id: '3-2', world: 3, theme: 'ice', mode: 'ski', subTheme: 'aurora',
-      name: '3-2 오로라 눈썰매 폭풍 질주', desc: '점프하고 숙여서 끝까지 달려 봐!',
+      name: '3-2 오로라 눈썰매 폭풍 질주', desc: '별 세 개로 고래를 불러 봐!',
       clearBonus: 65, length: 25600, speed: 555, difficulty: 4, swarmAt: 0.50, guaranteeBook: true, mapX: 795, mapY: 295
     },
     {
       index: 6, id: '4-1', world: 4, theme: 'ocean', mode: 'boat', subTheme: 'day',
-      name: '4-1 산호 바다 대항해 서바이벌', desc: '바다 괴물을 피해 무기를 키워 봐!',
+      name: '4-1 산호 바다 대항해 서바이벌', desc: '아기 고래를 엄마에게 데려다줘!',
       clearBonus: 70, length: 48, speed: 340, difficulty: 4, swarmAt: 0.55, guaranteeBook: true, mapX: 930, mapY: 420
     },
     {
@@ -1686,6 +1686,7 @@ window.DalsuGame = window.DalsuGame || {};
       house: createDefaultHouse(),
       kitchen: createDefaultKitchen(),
       adventure: createDefaultAdventure(),
+      memories: { pinned:0, stunt:false, aurora:false, reunion:false },
       crafting: createDefaultCrafting(),
       extra: {}
     };
@@ -1855,6 +1856,13 @@ window.DalsuGame = window.DalsuGame || {};
       loopCount,
       legendCard,
       legendObtainedAt: aRaw.legendObtainedAt ? Number(aRaw.legendObtainedAt) : null
+    };
+
+    const memories = raw.memories || {};
+    const pin = Number(memories.pinned);
+    m.memories = {
+      pinned: [1,2,3,4].includes(pin) && (isWorldCleared(m,pin) || cleared.includes(pin+'-1')) ? pin : 0,
+      stunt: memories.stunt === true, aurora: memories.aurora === true, reunion: memories.reunion === true
     };
 
     // Migrate & validate permanent World Gems & Gacha Craft Recipes!

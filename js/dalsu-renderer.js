@@ -1357,8 +1357,8 @@ window.DalsuGame = window.DalsuGame || {};
     const gearLevel = superMode ? superLevel : smartLevel;
     const injuryLevel = superMode ? 0 : (opts.injuryLevel !== undefined ? opts.injuryLevel : G.Data.getInjuryLevel(state));
 
-    const bob = walking ? Math.abs(Math.sin(time * 12)) * -5 : Math.sin(time * 3.2) * -2.2;
-    const flap = (jumping || superMode) ? Math.sin(time * 24) : Math.sin(time * 4.5) * 0.45;
+    const bob = opts.grounded ? 0 : walking ? Math.abs(Math.sin(time * 12)) * -5 : Math.sin(time * 3.2) * -2.2;
+    const flap = opts.grounded ? -.35 : (jumping || superMode) ? Math.sin(time * 24) : Math.sin(time * 4.5) * 0.45;
 
     ctx.save();
     ctx.translate(x, y - 34 * scale + bob * scale);
@@ -1409,7 +1409,10 @@ window.DalsuGame = window.DalsuGame || {};
     }
 
     // 1. Wings behind body
+    ctx.save();
+    if(opts.grounded) ctx.scale(.72,.68);
     drawWings(ctx, wings, flap, time);
+    ctx.restore();
 
     // 2. Cute little legs
     const legSwing = walking ? Math.sin(time * 12) * 5 : 0;
@@ -1442,7 +1445,7 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
-    ctx.ellipse(20, 8 + armRaise, 7, 5.5, 0.4, 0, Math.PI * 2);
+    ctx.ellipse(20, opts.grounded ? -3 + Math.sin(time*4)*3 : 8 + armRaise, 7, 5.5, 0.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 

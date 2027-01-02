@@ -165,7 +165,7 @@
     ['shop', 1420, '#ffab44', '#fff0ec', '#ca5535'],
     ['hospital', 1790, '#52ccbd', '#e1fcff', '#197686']
   ];
-  function facade(c, [id,x,roof,wall,trim], t, open, rooms, snow) {
+  function facade(c, [id,x,roof,wall,trim], t, open, snow) {
     c.save(); c.translate(x,540);
     const {oval,box,path,stroke} = pen(c, ink, 4.5);
     const home = id === 'home', clinic = id === 'hospital', store = id === 'shop';
@@ -179,7 +179,10 @@
       box(60,-272,54,20,7,'#ffe1a2');
       path('M-159 -178 Q-165 -195 -142 -208 L-24 -279 Q0 -291 24 -279 L148 -206 Q179 -184 152 -164 L-149 -164Z',roof);
       stroke('M-145 -187 L-8 -264 Q0 -269 10 -264 L144 -187',snow?'white':'#ffcac0',10);
-      for(let i=0;i<rooms;i++) G.Art.drawStar(c, (i-(rooms-1)/2)*30,-189,5,13,7,'#ffef7f',trim);
+      G.Trips.stars(c,0,-189,t);
+      if(G.Data.isWorldCleared(G.state,4)) {
+        G.Art.drawHeart(c,87,-291+6*Math.sin(t*3),18,'#ff567a');
+      }
     } else {
       box(-148,-250,296,98,35,roof);
       stroke('M-127 -220 Q-126 -239 -104 -239 H105',snow?'white':'#ffffff90',10);

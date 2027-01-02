@@ -1,6 +1,6 @@
-# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.6`)
+# 📜 Harong's Adventure (`하롱이의 모험`) — Chronological Development History (`v1.0` → `v4.7`)
 
-> Complete milestone log (`1563be8` → `v4.6`).
+> Complete milestone log (`1563be8` → `v4.7`).
 > Includes **design rationale** and **root causes of solved bugs** so future AI sessions never undo hard-won fixes.
 
 ---
@@ -122,3 +122,10 @@
 
 - Painted the joystick, arrows, thumb marker, halo and four action buttons as high-resolution canvas sprites so mobile recoloring of CSS and inline icon fills cannot recolor individual parts of the pad. Kept the DOM hit areas and input handling.
 - Made the light color scheme explicit on game elements. Compared browser color modes and checked simultaneous direction and action input on four viewport sizes. Mountain gameplay stays unchanged.
+
+## Phase 10 — Four stars for home (v4.7)
+
+- Rebuilt the cover with Harong standing beside Tori, the actual village house and its four stars. Both consultation views draw the same animated 2D Mimi as the room. Retired both baked character images from the offline cache.
+- Kept nameplates below residents and adjusted landscape controls. Each cleared guardian lights a permanent roof star. The story and family letter connect the stars to home. The roof and living room open an album that can pin any unlocked scene.
+- G.Trips shares the mountain jump arc with its collectibles and adds branching ramps, a companion, optional stunts and a rainbow crossing. Two flight stretches paint an aurora on each sled course. The optional whale reunion rewards one rescue wave per sea outing. These trips end with illustrated snapshots.
+- Verified both mountain stages at 20, 30, 60 and 120 Hz on all three difficulties, both sled paths, both seas, legacy and pinned memories, responsive controls and offline startup. Reviewed the settings menu and documented store-readiness gaps in the handoff.

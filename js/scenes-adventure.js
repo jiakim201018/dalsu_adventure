@@ -1804,11 +1804,12 @@ window.DalsuGame = window.DalsuGame || {};
       this.warnings = [];
       this.enemyProjectiles = [];
       this.items = [];
+      if (this.stage.mode === 'car') G.Trips.prepareRoad(this, CAR_LANES);
       this.projectiles = [];
       this.popTexts = [];
       this.lightningFx = [];
       this.laserFx = null;
-      this.spawnTimer = 0.85;
+      this.spawnTimer = this.stage.mode === 'car' ? 2.8 : .85;
       this.gimmickTimer = 1.6;
       this.itemTimer = 1.05;
       this.finished = false;
@@ -2124,20 +2125,7 @@ window.DalsuGame = window.DalsuGame || {};
 
     spawnModeGimmick() {
       const mode = this.stage.mode;
-      if (mode === 'car') {
-        const lane = Math.floor(Math.random() * 3);
-        const isRamp = Math.random() < 0.56;
-        const gy = CAR_LANES[lane];
-        this.gimmicks.push({ x: W + 100, y: gy, kind: isRamp ? 'car_ramp' : 'turbo_pad', used: false });
-        if (isRamp) {
-          for (let i = 0; i < 3; i++) {
-            this.items.push({ x: W + 235 + i * 74, y: gy, z: 100, kind: 'coin', got: false });
-          }
-          this.obstacles.push({
-            x: W + 285, y: gy, vx: -(this.speed + 40), kind: 'monster', alive: true
-          });
-        }
-      } else if (mode === 'ski') {
+      if (mode === 'ski') {
         const isRamp = Math.random() < 0.62;
         const gy = 300 + Math.random() * 285;
         this.gimmicks.push({ x: W + 100, y: gy, kind: isRamp ? 'ski_ramp' : 'ice_patch', used: false });
@@ -2200,7 +2188,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
         if (this.seatbeltCutin.timer >= this.seatbeltCutin.duration) {
           this.seatbeltCutin = null;
-          G.UI.toast(`🚗 노란 발판을 밟아 봐!`);
+          G.UI.toast('화살표로 달려 봐!',1150);
         }
         return;
       }
@@ -2300,13 +2288,13 @@ window.DalsuGame = window.DalsuGame || {};
       if (mode === 'car') {
         // Discrete 3-Lane Snappy Highway Switching!
         if (this.laneHoldCd > 0) this.laneHoldCd -= dt;
-        if (G.Input.justPressed.up || (G.Input.held.up && this.laneHoldCd <= 0)) {
+        if (!this.road.flight && (G.Input.justPressed.up || (G.Input.held.up && this.laneHoldCd <= 0))) {
           if (this.carLane > 0) {
             this.carLane -= 1;
             this.laneHoldCd = 0.2;
             G.Audio.sfx.uiMove();
           }
-        } else if (G.Input.justPressed.down || (G.Input.held.down && this.laneHoldCd <= 0)) {
+        } else if (!this.road.flight && (G.Input.justPressed.down || (G.Input.held.down && this.laneHoldCd <= 0))) {
           if (this.carLane < 2) {
             this.carLane += 1;
             this.laneHoldCd = 0.2;
@@ -2333,24 +2321,26 @@ window.DalsuGame = window.DalsuGame || {};
         this.playerY = Math.max(265, Math.min(620, this.playerY + vy * 355 * dt));
       }
 
-      // Vehicle Jump with 160ms Jump Buffer! (works simultaneously with ▲▼ lane changes!)
-      if (G.Input.justPressed.confirm || G.Input.justPressed.cancel) {
-        this.jumpBuf = 0.16;
-      } else if (this.jumpBuf > 0) {
-        this.jumpBuf = Math.max(0, this.jumpBuf - dt);
-      }
-      if (this.jumpBuf > 0 && this.jumpZ <= 0.5) {
-        this.jumpVz = mode === 'boat' ? 600 : 580;
-        this.jumpBuf = 0;
-        if (mode === 'boat') G.Audio.sfx.boatSplash();
-        else G.Audio.sfx.jump();
-      }
-      if (this.jumpZ > 0 || this.jumpVz > 0) {
-        this.jumpZ += this.jumpVz * dt;
-        this.jumpVz -= 1360 * dt;
-        if (this.jumpZ <= 0) {
-          this.jumpZ = 0;
-          this.jumpVz = 0;
+      if (mode !== 'car' || !this.road.flight) {
+        // Vehicle Jump with 160ms Jump Buffer! (works simultaneously with ▲▼ lane changes!)
+        if (G.Input.justPressed.confirm || G.Input.justPressed.cancel) {
+          this.jumpBuf = 0.16;
+        } else if (this.jumpBuf > 0) {
+          this.jumpBuf = Math.max(0, this.jumpBuf - dt);
+        }
+        if (this.jumpBuf > 0 && this.jumpZ <= 0.5) {
+          this.jumpVz = mode === 'boat' ? 600 : 580;
+          this.jumpBuf = 0;
+          if (mode === 'boat') G.Audio.sfx.boatSplash();
+          else G.Audio.sfx.jump();
+        }
+        if (this.jumpZ > 0 || this.jumpVz > 0) {
+          this.jumpZ += this.jumpVz * dt;
+          this.jumpVz -= 1360 * dt;
+          if (this.jumpZ <= 0) {
+            this.jumpZ = 0;
+            this.jumpVz = 0;
+          }
         }
       }
 
@@ -2375,7 +2365,9 @@ window.DalsuGame = window.DalsuGame || {};
         + (this.turboTimer > 0 ? 250 : 0)
         + (this.iceBoostTimer > 0 ? 150 : 0)
         + (this.superTimer > 0 ? 90 : 0);
-      this.distance += activeSpeed * dt;
+      this.roadStep = activeSpeed * dt;
+      this.distance += this.roadStep;
+      if (mode === 'car') G.Trips.updateRoad(this,dt);
 
       // Climax Monster Swarm Trigger!
       const prog = this.distance / this.goalDist;
@@ -2384,12 +2376,12 @@ window.DalsuGame = window.DalsuGame || {};
         this.swarmAnnounced = true;
         this.swarmBannerTimer = 3.2;
         G.Audio.sfx.ambulance();
-        G.UI.toast('⚠️ 괴물 대군단이 몰려와요!! 슈퍼 박사책으로 쓸어버려요!! ⚡', 3600);
+        if (mode!=='car') G.UI.toast('⚠️ 괴물 떼가 온다!', 1600);
       }
 
       // Spawn Mode-Specific Enemies (respects Easy / Normal / Hard difficulty!)
       this.spawnTimer -= dt;
-      if (this.spawnTimer <= 0 && this.distance < this.goalDist - 780) {
+      if (this.spawnTimer <= 0 && this.distance < this.goalDist - (mode==='car' ? 2500 : 780)) {
         const dc = G.Data.getDifficultyConfig(G.state);
         const baseInterval = Math.max(0.56, 1.22 - diff * 0.12) * dc.spawnIntervalScale;
         this.spawnTimer = inSwarm
@@ -2398,12 +2390,18 @@ window.DalsuGame = window.DalsuGame || {};
             ? Math.max(0.42, baseInterval * 0.72)
             : baseInterval + Math.random() * 0.35;
         this.spawnModeWave(inSwarm);
+        if(mode==='car') {
+          // Reserve the approach. Enemies and ramps move at different speeds.
+          this.obstacles=this.obstacles.filter(ob=>ob.x<W || !this.gimmicks.some(r=>
+            r.kind==='car_ramp' && Math.abs(ob.y-r.y)<50 &&
+            Math.abs((ob.x-280)/-ob.vx-(r.x-320)/activeSpeed)<.45));
+        }
       }
 
       // Spawn Mode-Specific Gimmicks (Turbo Pads / Ski Ramps / Ice Patches / Whirlpools!)
       this.gimmickTimer -= dt;
-      if (this.gimmickTimer <= 0 && this.distance < this.goalDist - 900) {
-        this.gimmickTimer = mode === 'car' ? 2.15 : mode === 'ski' ? 2.8 : 3.0;
+      if (mode !== 'car' && this.gimmickTimer <= 0 && this.distance < this.goalDist - 900) {
+        this.gimmickTimer = mode === 'ski' ? 2.8 : 3.0;
         this.spawnModeGimmick();
       }
 
@@ -2451,6 +2449,12 @@ window.DalsuGame = window.DalsuGame || {};
               this.hurtRideDalsu(2, '🌀 소용돌이에 휘말렸어! 점프로 탈출! 🩹');
             }
           }
+        } else if (gm.kind === 'car_ramp') {
+          if (!gm.used && !this.road.flight && gm.x <= 320 && gm.x >= 261 &&
+              Math.abs(gm.y - this.playerY) < 53 && (this.jumpZ < 80 || gm.route === 'sky')) {
+            gm.used = true;
+            G.Trips.launch(this, gm);
+          }
         } else if (!gm.used && this.jumpZ < 24 && Math.abs(gm.x - 280) < 58 && Math.abs(gm.y - this.playerY) < 42) {
           gm.used = true;
           if (gm.kind === 'turbo_pad') {
@@ -2458,15 +2462,7 @@ window.DalsuGame = window.DalsuGame || {};
             this.shakeTimer = 0.14;
             G.Audio.sfx.carStart();
             G.Input.vibrate(180, 0.4, 0.6);
-            this.addPop(280, this.playerY - 82, '⚡ 터보 부스트!! 무적 돌진!! 💨', '#fde047');
-          } else if (gm.kind === 'car_ramp') {
-            this.jumpZ = Math.max(this.jumpZ, 10);
-            this.jumpVz = 860;
-            this.spinTimer = 0.92;
-            this.coinsEarned += 6;
-            G.Audio.sfx.skiStart();
-            G.Input.vibrate(170, 0.35, 0.55);
-            this.addPop(280, this.playerY - 96, '🚗 360° 자동차 스턴트 점프!! +6원 ✨', '#fde047');
+            this.addPop(280, this.playerY - 82, '⚡ 쌩쌩!', '#fde047');
           } else if (gm.kind === 'ski_ramp') {
             this.jumpZ = Math.max(this.jumpZ, 8);
             this.jumpVz = 830;
@@ -2558,8 +2554,10 @@ window.DalsuGame = window.DalsuGame || {};
       // Update Items (Coins, Peaches, Radiant Professor Books!)
       for (const it of this.items) {
         it.x -= activeSpeed * dt;
-        const zMatch = !it.z || Math.abs(this.jumpZ - it.z) < 75;
+        const zMatch = it.ramp ? this.road.flight?.r === it.ramp && Math.abs(this.jumpZ - it.z) < 75
+          : !it.z || Math.abs(this.jumpZ - it.z) < 75;
         if (!it.got && zMatch && Math.abs(it.x - 280) < 56 && Math.abs(it.y - this.playerY) < 50) {
+          if(it.ramp) this.road.flight.coins++;
           it.got = true;
           if (it.kind === 'super_book') {
             this.cutin = { timer: 0, duration: 1.15, level: G.Data.getProfessorLevel(G.state), nextDuration: 8 };
@@ -2588,11 +2586,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.finishTimer = 0;
         G.Audio.sfx.gachaPop();
         G.Input.vibrate(220, 0.5, 0.6);
-        const st = this.stage;
-        const hasGk = st && G.Data.GATEKEEPERS && G.Data.GATEKEEPERS[st.id];
-        G.UI.toast(hasGk
-          ? `⛩️ ${st.name} 관문에 수문장이 나타났어요! 수수께끼 2문제를 풀어볼까요?`
-          : `🎉 ${st.name} 클리어!! 커다란 뽑기 보상을 받으러 가요! 🎁`);
+        G.Trips.finish(this);
       }
     },
 
@@ -2611,25 +2605,7 @@ window.DalsuGame = window.DalsuGame || {};
         G.Art.drawScenery(ctx, 'mountain', -40, -155, W+80, 510, isSunset ? .52 : 1);
         ctx.fillStyle = '#22c55e';
         ctx.fillRect(0, 225, W, 495);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(0, 252, W, 396);
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(0, 252, W, 10);
-        ctx.fillRect(0, 638, W, 10);
-        // 3 distinct highway lane dividers!
-        ctx.fillStyle = '#fde047';
-        for (const laneY of [383, 513]) {
-          for (let i = 0; i < 12; i++) {
-            const dx = ((i * 140 - this.distance) % (W + 160) + (W + 160)) % (W + 160) - 80;
-            ctx.fillRect(dx, laneY, 68, 8);
-          }
-        }
-        for (let i = 0; i < 10; i++) {
-          const tx = ((i * 190 - this.distance * 0.75) % (W + 220) + (W + 220)) % (W + 220) - 110;
-          ctx.fillStyle = '#78350f'; ctx.fillRect(tx - 6, 206, 12, 34);
-          ctx.fillStyle = '#15803d';
-          ctx.beginPath(); ctx.moveTo(tx - 26, 212); ctx.lineTo(tx, 152); ctx.lineTo(tx + 26, 212); ctx.closePath(); ctx.fill();
-        }
+        G.Trips.drawRoad(ctx,this,t);
       } else if (mode === 'boat') {
         const isSunset = sub === 'sunset';
         const sky = ctx.createLinearGradient(0, 0, 0, 255);
@@ -2715,6 +2691,7 @@ window.DalsuGame = window.DalsuGame || {};
 
     drawGimmicks(ctx, t) {
       for (const gm of this.gimmicks) {
+        if (gm.x > W+120) continue;
         ctx.save();
         ctx.translate(gm.x, gm.y);
         if (gm.kind === 'turbo_pad') {
@@ -2738,7 +2715,12 @@ window.DalsuGame = window.DalsuGame || {};
           ctx.translate(bounce, -bounce);
           const arrow = 'M-57 -14 Q-26 -20 -13 -50 L-35 -55 L17 -88 L32 -30 L11 -39 Q-10 -5 -57 -14Z';
           stroke(arrow, '#fff', 11);
-          path(arrow, '#ffe24d');
+          path(arrow, gm.route==='berry'?'#ff8fb4':'#ffe24d');
+          if (gm.route==='cloud') {
+            ctx.font='48px sans-serif';ctx.textAlign='center';ctx.fillText('☁️',-58,-59);
+          } else if (gm.route==='berry') {
+            ctx.font='48px sans-serif';ctx.textAlign='center';ctx.fillText('🍓',-58,-59);
+          }
         } else if (gm.kind === 'ice_patch') {
           ctx.fillStyle = 'rgba(125, 211, 252, 0.72)'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.ellipse(0, 0, 68, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -2849,8 +2831,12 @@ window.DalsuGame = window.DalsuGame || {};
 
       // Collectibles (Coins, Mystic Peaches & Radiant Professor Books!)
       for (const it of this.items) {
+        if (it.x>W+50) continue;
         const iz = it.z || 0;
-        if (it.kind === 'super_book') {
+        if (it.ramp) {
+          G.Art.drawStar(ctx,it.x,it.y-20-iz,5,26,14,it.ramp.route==='berry'?'#ffaccd':'#ffec6c','#86412c');
+          G.Art.drawStar(ctx,it.x-3,it.y-24-iz,4,9,3,'#fff',null);
+        } else if (it.kind === 'super_book') {
           G.Art.drawRadiantProfessorBook(ctx, it.x, it.y - 26 - iz, t, 1.12);
         } else if (it.kind === 'peach') {
           G.Art.drawMysticPeach(ctx, it.x, it.y - 22 - iz, t, 1.02);
@@ -2891,18 +2877,14 @@ window.DalsuGame = window.DalsuGame || {};
             ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
             ctx.beginPath(); ctx.ellipse(280, this.playerY, mode === 'ski' ? 26 : 48, 9, 0, 0, Math.PI * 2); ctx.fill();
           }
-          if (!(this.invuln > 0 && this.superTimer <= 0 && Math.floor(t * 18) % 2 === 0)) {
+          if (!(this.hurtTimer > 0 && this.superTimer <= 0 && Math.floor(t * 18) % 2 === 0)) {
             const isSuper = this.superTimer > 0;
             const expr = this.finished ? 'cheer' : isSuper ? 'aha' : this.hurtTimer > 0 ? 'hurt' : 'excited';
             if (mode === 'car') {
-              ctx.save();
-              ctx.translate(280, this.playerY - this.jumpZ - 26);
-              if (this.spinTimer > 0) ctx.rotate((1 - this.spinTimer / 0.92) * Math.PI * 2);
-              G.WorldArt.drawDalsuCar(ctx, 0, 26, t, {
-                scale: 1.15, expression: expr, superMode: isSuper || this.turboTimer > 0,
-                superLevel: isSuper ? this.superLevel : 2, showWeapon: G.state.weapon !== 'none'
+              G.Trips.drive(ctx,this,t,{
+                scale:1.15, expression: this.road.flight?.trick ? 'cheer' : expr,
+                superMode:isSuper,superLevel:this.superLevel,showWeapon:G.state.weapon!=='none'
               });
-              ctx.restore();
             } else if (mode === 'boat') {
               G.WorldArt.drawDalsuBoat(ctx, 280, this.playerY - this.jumpZ + Math.sin(t * 5) * 4, t, {
                 scale: 1.12, expression: expr, superMode: isSuper, superLevel: this.superLevel, showWeapon: G.state.weapon !== 'none'
@@ -2991,9 +2973,9 @@ window.DalsuGame = window.DalsuGame || {};
           G.Art.drawRoundedRect(ctx, W - 155, wn.y - 42, 138, 42, 14);
           ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#ffffff';
-          ctx.font = '900 18px "Malgun Gothic", sans-serif';
+          ctx.font = '900 29px "Malgun Gothic", sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(wn.label, W - 86, wn.y - 14);
+          ctx.fillText(wn.label, W - 86, wn.y - 11);
           ctx.restore();
         }
       }
@@ -3045,6 +3027,10 @@ window.DalsuGame = window.DalsuGame || {};
       CaveScene.drawProgressBar(ctx, Math.min(1, this.distance / this.goalDist), leftTag, rightTag);
       drawSuperTimerBar(ctx, this.superTimer, this.superMax, this.superLevel, t);
 
+      if(this.finished) G.Trips.snapshot(ctx,this);
+      if(mode==='car' && this.road.flight && !this.road.flight.trick) {
+        G.Art.drawSpeechBubble(ctx,644,206,'★ 무지개 묘기!',{fontSize:36,bg:'#fff9db',border:'#6e3941',color:'#542539'});
+      }
       if (this.seatbeltCutin) {
         G.WorldArt.drawSeatbeltCutin(ctx, this.seatbeltCutin.timer / this.seatbeltCutin.duration, G.state);
       }

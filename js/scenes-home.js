@@ -71,7 +71,6 @@ window.DalsuGame = window.DalsuGame || {};
   const FLOOR_MIN_Y = 312;
   const FLOOR_MAX_Y = 648;
 
-  const { mimiPortrait } = G.HomeArt;
 
   // One room plan for the studio, house visit and checkout. Never change a save to preview it.
   function roomPlan(roomId, tipIdx, catalogTab = null) {
@@ -129,8 +128,7 @@ window.DalsuGame = window.DalsuGame || {};
     return (time, mood) => {
       if (scene.canvas.isConnected === false) return;
       face.clearRect(0, 0, 540, 495);
-      if (mimiPortrait.naturalWidth) face.drawImage(mimiPortrait, 0, 0, 540, 495);
-      else G.HomeArt.drawDesigner(face, 270, 325, time, 3.8, mood);
+      G.HomeArt.drawMimiPortrait(face, time, mood);
       const actors = [{ y: 560, render: () => G.HomeArt.drawDesigner(scene, 345, 520, time, 1.26, mood) }];
       G.HomeArt.drawHouseRoom2D(scene, preview, roomId, time, actors, { drawMiniDalsu: true });
     };
@@ -170,6 +168,7 @@ window.DalsuGame = window.DalsuGame || {};
 
     enter(opts = {}) {
       this.time = 0;
+      this.albumWorld = 0;
       const unlocked = (G.state.house && Array.isArray(G.state.house.unlockedRooms))
         ? G.state.house.unlockedRooms : ['living'];
       if (opts.roomId && unlocked.includes(opts.roomId)) {
@@ -248,13 +247,14 @@ window.DalsuGame = window.DalsuGame || {};
       G.Audio.playBgm('village');
       this.syncHomeHudBar();
       this.setRoomHints();
-      if (G.Data.DESIGNER_TIPS[opts.tipIdx]) this.callDesignerMimi(opts.tipIdx);
+      if (opts.album) G.Trips.album(this);
+      else if (G.Data.DESIGNER_TIPS[opts.tipIdx]) this.callDesignerMimi(opts.tipIdx);
     },
 
     syncHomeHudBar() {
       const bar = document.getElementById('home-hud-bar');
       if (!bar) return;
-      const modalOpen = !!(this.decorOpen || this.rankModalOpen || this.expandModalRoom);
+      const modalOpen = !!(this.albumWorld || this.decorOpen || this.rankModalOpen || this.expandModalRoom);
       bar.classList.toggle('hidden', modalOpen);
       const rep = G.Data.getHouseReport(G.state.house, G.state);
       const rankBtn = document.getElementById('home-btn-rank');
@@ -312,7 +312,7 @@ window.DalsuGame = window.DalsuGame || {};
     syncMimiTourBar() {
       const mimiBar = document.getElementById('home-mimi-bar');
       if (!mimiBar) return;
-      const modalOpen = !!(this.decorOpen || this.rankModalOpen || this.expandModalRoom);
+      const modalOpen = !!(this.albumWorld || this.decorOpen || this.rankModalOpen || this.expandModalRoom);
       const show = !!(this.mimiVisit && !modalOpen);
       mimiBar.classList.toggle('hidden', !show);
       if (!show) return;
@@ -887,6 +887,9 @@ window.DalsuGame = window.DalsuGame || {};
         ...hs,
         action: () => this.runHotspotAction(hs)
       }));
+      if(this.roomId==='living') list.push({
+        id:'album', x:489, y:326, radius:74, label:'★ 별 사진첩', action:()=>G.Trips.album(this)
+      });
       // Add Designer Mimi as a live interactive companion when visiting!
       if (this.mimiVisit) {
         list.push({
@@ -1143,7 +1146,8 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     renderOverlay() {
-      if (this.drawRecommendation) this.showRecommendation(this.mimiVisit.mode, this.mimiVisit.itemIdx);
+      if (this.albumWorld) G.Trips.album(this,this.albumWorld);
+      else if (this.drawRecommendation) this.showRecommendation(this.mimiVisit.mode, this.mimiVisit.itemIdx);
       else if (this.decorOpen) this.renderDecorator();
       else if (this.rankModalOpen) this.openRankModal();
       else if (this.expandModalRoom) this.openExpandRoomModal(this.expandModalRoom.id);
@@ -1242,6 +1246,17 @@ window.DalsuGame = window.DalsuGame || {};
 
     update(dt) {
       this.time += dt;
+      if(this.albumWorld) {
+        const input=G.Input;
+        if(input.justPressed.cancel) document.getElementById('album-close')?.click();
+        else if(input.justPressed.confirm) (document.getElementById('album-pin') || document.getElementById('album-go'))?.click();
+        else if(input.justPressed.action) document.getElementById('album-go')?.click();
+        else if(input.menuDir.left || input.menuDir.right || input.menuDir.up || input.menuDir.down) {
+          const delta=input.menuDir.left?3:input.menuDir.right?1:2;
+          G.Trips.album(this,(this.albumWorld-1+delta)%4+1);
+        }
+        return;
+      }
       // Smoothly frame the entire live room into the open left showcase while the Right Decorator Drawer is open!
       const isPortraitView = typeof window !== 'undefined' && window.innerWidth <= 600 && window.innerHeight > window.innerWidth;
       const targetCam = (this.decorOpen && !this.drawRecommendation && !isPortraitView) ? 1 : 0;
@@ -1443,7 +1458,8 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     onCanvasClick(cx, cy) {
-      if (this.decorOpen || this.rankModalOpen || this.expandModalRoom) return;
+      if (this.albumWorld || this.decorOpen || this.rankModalOpen || this.expandModalRoom) return;
+      if (this.roomId==='living' && Math.abs(cx-489)<80 && Math.abs(cy-238)<54) return G.Trips.album(this);
       const visitor = this.visitors.find(v=>Math.hypot(cx-v.x,cy-(v.y-55))<67);
       if (visitor) {
         this.walkTarget = this.targetAction = null;

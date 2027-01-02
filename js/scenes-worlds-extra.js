@@ -97,6 +97,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.lightningFx = [];
       this.laserFx = null;
       this.patternCursor = 2620;
+      G.Trips.snowSky(this,RUNNER_PLAYER_X,RUNNER_GROUND_Y);
       this.swarmAnnounced = false;
       this.swarmBannerTimer = 0;
       this.finished = false;
@@ -210,6 +211,11 @@ window.DalsuGame = window.DalsuGame || {};
       const isAurora = this.stage && this.stage.id === '3-2';
       while (this.patternCursor < this.distance + W + 1100 && this.patternCursor < this.goalDist - 950) {
         const wx = this.patternCursor;
+        const sky=this.skies.find(a=>wx>a.start-840 && wx<a.end+620);
+        if(sky) {
+          this.patternCursor=sky.end+620;
+          continue;
+        }
         const prog = wx / this.goalDist;
         const inRush = this.stage.swarmAt > 0 && prog >= this.stage.swarmAt;
         const roll = Math.random();
@@ -529,88 +535,101 @@ window.DalsuGame = window.DalsuGame || {};
         G.UI.toast('🛷❄️ 얼음왕국 폭풍 눈썰매 구간!! 신나게 돌파해요! ⚡', 3000);
       }
 
-      const isEasyKidsMode = (G.state && G.state.difficulty === 'easy');
+      const overGap = this.isOverGap(this.distance);
+      if (!G.Trips.glide(this,dt)) {
+        const isEasyKidsMode = (G.state && G.state.difficulty === 'easy');
 
-      // ---- KID/EASY MODE AUTO-LAUNCH SNOW RAMP TRIGGER! ----
-      // In Easy (어린이 추천) mode, riding onto a sculpted snow ramp before any gap or low spike
-      // automatically launches Harong's sled cleanly over the obstacle through the star-candy arc!
-      if (isEasyKidsMode && !this.finished && !this.ambulanceRescue && this.playerY >= RUNNER_GROUND_Y - 14) {
-        let autoLaunch = false;
-        for (const g of this.gaps) {
-          if (!g.rampLaunched && this.distance >= g.startX - 58 && this.distance <= g.startX + 4) {
-            g.rampLaunched = true;
-            autoLaunch = true;
-            break;
-          }
-        }
-        if (!autoLaunch) {
-          for (const ob of this.obstacles) {
-            if (ob.alive && ob.kind === 'low_spike' && !ob.rampLaunched && this.distance >= ob.worldX - 88 && this.distance <= ob.worldX - 24) {
-              ob.rampLaunched = true;
+        // ---- KID/EASY MODE AUTO-LAUNCH SNOW RAMP TRIGGER! ----
+        // In Easy (어린이 추천) mode, riding onto a sculpted snow ramp before any gap or low spike
+        // automatically launches Harong's sled cleanly over the obstacle through the star-candy arc!
+        if (isEasyKidsMode && !this.finished && !this.ambulanceRescue && this.playerY >= RUNNER_GROUND_Y - 14) {
+          let autoLaunch = false;
+          for (const g of this.gaps) {
+            if (!g.rampLaunched && this.distance >= g.startX - 58 && this.distance <= g.startX + 4) {
+              g.rampLaunched = true;
               autoLaunch = true;
               break;
             }
           }
+          if (!autoLaunch) {
+            for (const ob of this.obstacles) {
+              if (ob.alive && ob.kind === 'low_spike' && !ob.rampLaunched && this.distance >= ob.worldX - 88 && this.distance <= ob.worldX - 24) {
+                ob.rampLaunched = true;
+                autoLaunch = true;
+                break;
+              }
+            }
+          }
+          if (autoLaunch) {
+            this.vy = -705;
+            this.jumpsLeft = 1;
+            this.coyote = 0;
+            this.jumpBuf = 0;
+            this.jumpLockTimer = 0.28;
+            this.sliding = false;
+            G.Audio.sfx.jump();
+            G.Input.vibrate(55, 0.22, 0.3);
+            this.spawnSnowSpray(RUNNER_PLAYER_X, RUNNER_GROUND_Y, 14, 1.45);
+            this.spawnBurst(RUNNER_PLAYER_X + 12, RUNNER_GROUND_Y - 16, '#fde047', 8);
+            this.addPop(RUNNER_PLAYER_X + 10, RUNNER_GROUND_Y - 88, '🛷 슝~ 점프! ✨', '#fef08a');
+          }
         }
-        if (autoLaunch) {
-          this.vy = -705;
+
+        // ---- CONTROLS: Responsive Double Jump (Confirm / Space / Up) + Slide (Down / Cancel / Shift)! ----
+        // Includes 160ms Jump Buffer + 140ms Coyote Time + zero conflict when holding Slide & pressing Jump simultaneously!
+        const onGround = this.playerY >= RUNNER_GROUND_Y - 1 && !this.isOverGap(this.distance);
+        if (onGround) {
+          this.coyote = 0.14;
+          this.jumpsLeft = 2;
+        } else {
+          this.coyote = Math.max(0, this.coyote - dt);
+        }
+        if (this.jumpLockTimer > 0) this.jumpLockTimer = Math.max(0, this.jumpLockTimer - dt);
+
+        const jumpNow = G.Input.justPressed.confirm || G.Input.justPressed.up;
+        if (jumpNow) this.jumpBuf = 0.16;
+        else if (this.jumpBuf > 0) this.jumpBuf = Math.max(0, this.jumpBuf - dt);
+
+        if (this.jumpBuf > 0 && this.coyote > 0) {
+          // First Jump (always cleanly overrides Slide!)
+          this.vy = -675;
           this.jumpsLeft = 1;
           this.coyote = 0;
           this.jumpBuf = 0;
-          this.jumpLockTimer = 0.28;
+          this.jumpLockTimer = 0.24;
           this.sliding = false;
           G.Audio.sfx.jump();
-          G.Input.vibrate(55, 0.22, 0.3);
-          this.spawnSnowSpray(RUNNER_PLAYER_X, RUNNER_GROUND_Y, 14, 1.45);
-          this.spawnBurst(RUNNER_PLAYER_X + 12, RUNNER_GROUND_Y - 16, '#fde047', 8);
-          this.addPop(RUNNER_PLAYER_X + 10, RUNNER_GROUND_Y - 88, '🛷 슝~ 점프! ✨', '#fef08a');
+          this.spawnSnowSpray(RUNNER_PLAYER_X, RUNNER_GROUND_Y, 10, 1.25);
+        } else if (jumpNow && this.jumpsLeft > 0) {
+          // Second Air Spin Jump!
+          this.vy = -610;
+          this.jumpsLeft = 0;
+          this.jumpBuf = 0;
+          this.jumpLockTimer = 0.20;
+          this.spinTimer = 0.48;
+          this.sliding = false;
+          G.Audio.sfx.flutter();
+          this.spawnBurst(RUNNER_PLAYER_X, this.playerY - 10, '#bae6fd', 8);
+        } else {
+          this.sliding = onGround && this.jumpLockTimer <= 0 && (G.Input.held.down || G.Input.held.cancel);
         }
-      }
 
-      // ---- CONTROLS: Responsive Double Jump (Confirm / Space / Up) + Slide (Down / Cancel / Shift)! ----
-      // Includes 160ms Jump Buffer + 140ms Coyote Time + zero conflict when holding Slide & pressing Jump simultaneously!
-      const onGround = this.playerY >= RUNNER_GROUND_Y - 1 && !this.isOverGap(this.distance);
-      if (onGround) {
-        this.coyote = 0.14;
-        this.jumpsLeft = 2;
-      } else {
-        this.coyote = Math.max(0, this.coyote - dt);
-      }
-      if (this.jumpLockTimer > 0) this.jumpLockTimer = Math.max(0, this.jumpLockTimer - dt);
+        // Snappy fast-fall ONLY after takeoff peak or on fresh mid-air down/cancel tap (never fights a fresh Jump!)
+        const slideHeld = G.Input.held.down || G.Input.held.cancel;
+        const slideFresh = G.Input.justPressed.down || G.Input.justPressed.cancel;
+        if (!onGround && (slideFresh || (slideHeld && this.jumpLockTimer <= 0 && this.vy > -80)) && this.vy < 520) {
+          this.vy += 1400 * dt;
+        }
 
-      const jumpNow = G.Input.justPressed.confirm || G.Input.justPressed.up;
-      if (jumpNow) this.jumpBuf = 0.16;
-      else if (this.jumpBuf > 0) this.jumpBuf = Math.max(0, this.jumpBuf - dt);
-
-      if (this.jumpBuf > 0 && this.coyote > 0) {
-        // First Jump (always cleanly overrides Slide!)
-        this.vy = -675;
-        this.jumpsLeft = 1;
-        this.coyote = 0;
-        this.jumpBuf = 0;
-        this.jumpLockTimer = 0.24;
-        this.sliding = false;
-        G.Audio.sfx.jump();
-        this.spawnSnowSpray(RUNNER_PLAYER_X, RUNNER_GROUND_Y, 10, 1.25);
-      } else if (jumpNow && this.jumpsLeft > 0) {
-        // Second Air Spin Jump!
-        this.vy = -610;
-        this.jumpsLeft = 0;
-        this.jumpBuf = 0;
-        this.jumpLockTimer = 0.20;
-        this.spinTimer = 0.48;
-        this.sliding = false;
-        G.Audio.sfx.flutter();
-        this.spawnBurst(RUNNER_PLAYER_X, this.playerY - 10, '#bae6fd', 8);
-      } else {
-        this.sliding = onGround && this.jumpLockTimer <= 0 && (G.Input.held.down || G.Input.held.cancel);
-      }
-
-      // Snappy fast-fall ONLY after takeoff peak or on fresh mid-air down/cancel tap (never fights a fresh Jump!)
-      const slideHeld = G.Input.held.down || G.Input.held.cancel;
-      const slideFresh = G.Input.justPressed.down || G.Input.justPressed.cancel;
-      if (!onGround && (slideFresh || (slideHeld && this.jumpLockTimer <= 0 && this.vy > -80)) && this.vy < 520) {
-        this.vy += 1400 * dt;
+        // Gravity & Ground / Gap Physics (Super Professor floats cleanly over gaps!)
+        const prevY = this.playerY;
+        this.vy += 1780 * dt;
+        this.playerY += this.vy * dt;
+        if ((!overGap || this.superTimer > 0) && prevY <= RUNNER_GROUND_Y + 14 && this.playerY >= RUNNER_GROUND_Y && this.vy >= 0) {
+          this.playerY = RUNNER_GROUND_Y;
+          this.vy = 0;
+          this.jumpsLeft = 2;
+        }
       }
 
       if (G.Input.justPressed.action) this.shootWeapon();
@@ -621,16 +640,6 @@ window.DalsuGame = window.DalsuGame || {};
         this.addPop(RUNNER_PLAYER_X, this.playerY - 90, '🧰 구급상자! +8 에너지!', '#86efac');
       }
 
-      // Gravity & Ground / Gap Physics (Super Professor floats cleanly over gaps!)
-      const prevY = this.playerY;
-      this.vy += 1780 * dt;
-      this.playerY += this.vy * dt;
-      const overGap = this.isOverGap(this.distance);
-      if ((!overGap || this.superTimer > 0) && prevY <= RUNNER_GROUND_Y + 14 && this.playerY >= RUNNER_GROUND_Y && this.vy >= 0) {
-        this.playerY = RUNNER_GROUND_Y;
-        this.vy = 0;
-        this.jumpsLeft = 2;
-      }
       // Smooth duck-tuck animation & continuous roaring snow-spray rooster tail!
       const nowOnGround = this.playerY >= RUNNER_GROUND_Y - 1 && !overGap;
       this.tuckBlend += ((this.sliding ? 1 : 0) - this.tuckBlend) * Math.min(1, dt * 16);
@@ -763,8 +772,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.finishTimer = 0;
         G.Audio.sfx.gachaPop();
         G.Input.vibrate(220, 0.5, 0.6);
-        const hasGk = this.stage && G.Data.GATEKEEPERS[this.stage.id];
-        G.UI.toast(hasGk ? '⛩️ 얼음왕국 끝! 눈꽃 펭귄 핑핑이 기다리고 있어요!' : `🎉 ${this.stage.name} 클리어!! 뽑기 보상 받으러 가요!`);
+        G.Trips.finish(this);
       }
     },
 
@@ -1076,6 +1084,7 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
+      G.Trips.drawFlight(ctx,this,t);
       // Collectibles (Pastel Star-Candies, Big Stars, Mystic Peaches, Professor Book!)
       const candyColors = ['#fde047', '#f472b6', '#38bdf8', '#34d399', '#c084fc'];
       for (const it of this.items) {
@@ -1206,6 +1215,7 @@ window.DalsuGame = window.DalsuGame || {};
 
         // Draw Candy-Red & Gold Snow Sled around Harong's seat!
         this.drawSnowSled(ctx, t, { isSuper, tuck });
+        if(this.flight) G.Trips.wing(ctx,-21,-5,1.05,t);
         ctx.restore();
       }
 
@@ -1275,6 +1285,8 @@ window.DalsuGame = window.DalsuGame || {};
       G.Scenes.cave.drawProgressBar(ctx, Math.min(1, this.distance / this.goalDist), `🛷 ${this.stage.id}`, this.stage.id === '3-2' ? '🐧 수문장!' : '🎁 골인!');
       G.SharedAdventure.drawSuperTimerBar(ctx, this.superTimer, this.superMax, this.superLevel, t);
       if (this.cutin) G.Art.drawSuperTransformCutin(ctx, this.cutin.timer / this.cutin.duration, this.cutin.level, G.state);
+
+      if(this.finished) G.Trips.snapshot(ctx,this);
 
       // Sleek Floating 360° Virtual Joystick Indicator when dragging directly on the ocean!
       const cs = G.Input && G.Input.canvasStick;
@@ -1451,6 +1463,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.elapsed = 0;
       this.px = ARENA_W / 2;
       this.py = ARENA_H / 2;
+      G.Trips.rescue(this);
       this.vx = 0;
       this.vy = 0;
       this.headingAng = 0;
@@ -2299,7 +2312,7 @@ window.DalsuGame = window.DalsuGame || {};
           this.krakenDying = null;
           this.finished = true;
           this.finishTimer = 0;
-          G.UI.toast(`🏆 최종 보스 심해 대왕 크라켄 격파!! (총 ${this.kills}마리) 울보 조개 관문으로!! 🐚✨`, 4200);
+          G.Trips.finish(this);
         }
         return;
       }
@@ -2390,6 +2403,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       // Survival Countdown & Escalating Waves!
       this.elapsed += dt;
+      G.Trips.sail(this,dt);
       const prog = this.elapsed / this.surviveGoal;
       if (!this.swarmAnnounced && prog >= (this.stage.swarmAt || 0.5)) {
         this.swarmAnnounced = true;
@@ -2614,9 +2628,7 @@ window.DalsuGame = window.DalsuGame || {};
           this.enemies = [];
           G.Audio.sfx.endingFanfare();
           G.Input.vibrate(320, 0.6, 0.8);
-          G.UI.toast(this.stage.id === '4-2'
-            ? `🎉 바다 대군단 ${this.kills}마리 완전 격파!! 울보 조개 관문으로!! 🐚`
-            : `🎉 바다 대항해 ${this.kills}마리 격파 클리어!! 뽑기 보상 받으러 가요! 🎁`);
+          G.Trips.finish(this);
         }
       }
     },
@@ -2675,6 +2687,7 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.strokeRect(65, 65, ARENA_W - 130, ARENA_H - 130);
       ctx.setLineDash([]);
 
+      G.Trips.drawSea(ctx,this,t);
       // Clean Translucent Pearl Bubble Nova Ring!
       for (const nw of this.novaWaves) {
         ctx.save();
@@ -2998,6 +3011,8 @@ window.DalsuGame = window.DalsuGame || {};
       }
 
       if (this.cutin) G.Art.drawSuperTransformCutin(ctx, this.cutin.timer / this.cutin.duration, this.cutin.level, G.state);
+
+      if(this.finished) G.Trips.snapshot(ctx,this);
 
       // Sleek Floating 360° Virtual Joystick Indicator when dragging directly on the ocean!
       const cs = G.Input && G.Input.canvasStick;
