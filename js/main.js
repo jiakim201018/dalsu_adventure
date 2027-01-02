@@ -21,11 +21,52 @@ window.DalsuGame = window.DalsuGame || {};
   let mapModalOpen = false;
   let touchControlsPref = false;
   let localDevMode = false;
+  let dynamicFocusMode = false;
+
+  // Explicit Focus-Mode allowlist (pure screen-focus / tap-only selection screens).
+  // ALL movement & action scenes (village, home, cave, ride, ski, boat) stay FALSE by default
+  // so virtual controls can NEVER accidentally vanish during active play!
+  const FOCUS_MODE_SCENES = new Set([
+    'title',
+    'ending',
+    'gatekeeper',
+    'gacha',
+    'camping',
+    'worldmap',
+    'hospital',
+    'cooking',
+    'shop',
+    'interior',
+    'wardrobe'
+  ]);
 
   G.stageFailCounts = {};
 
   function isAdventureScene(name) {
     return name === 'cave' || name === 'ride' || name === 'ski' || name === 'boat';
+  }
+
+  function isFocusModeActive() {
+    return FOCUS_MODE_SCENES.has(currentSceneName) || dynamicFocusMode;
+  }
+
+  function syncFocusModeUI() {
+    const active = isFocusModeActive();
+    const touchEl = document.getElementById('touch-controls');
+    const hintsEl = document.getElementById('control-hints');
+    const stageEl = document.getElementById('stage-wrap');
+    if (stageEl) stageEl.classList.toggle('focus-mode', active);
+    if (touchEl) {
+      touchEl.classList.toggle('hidden', active || !touchControlsPref);
+    }
+    if (hintsEl) {
+      hintsEl.classList.toggle('focus-hidden', active);
+    }
+  }
+
+  function setFocusMode(enabled) {
+    dynamicFocusMode = !!enabled;
+    syncFocusModeUI();
   }
 
   function drawCanvasEnergyBar(pct, isFull) {
@@ -65,7 +106,6 @@ window.DalsuGame = window.DalsuGame || {};
     const rightHud = document.getElementById('hud-top-right');
     const pauseBtn = document.getElementById('btn-pause');
     const mapBtn = document.getElementById('btn-map');
-    const touchEl = document.getElementById('touch-controls');
     const isMenuOnlyScene = sceneName === 'title' || sceneName === 'ending';
     const hideLeft = isMenuOnlyScene;
     const hideRight = sceneName === 'ending';
@@ -79,10 +119,7 @@ window.DalsuGame = window.DalsuGame || {};
         mapBtn.textContent = sceneName === 'home' ? '🗺️ 집 지도' : '🗺️ 마을 지도';
       }
     }
-    if (touchEl) {
-      // Never show virtual joystick / touch buttons on Title or Ending screens!
-      touchEl.classList.toggle('hidden', isMenuOnlyScene || !touchControlsPref);
-    }
+    syncFocusModeUI();
   }
 
   function updateHUD() {
@@ -190,7 +227,10 @@ window.DalsuGame = window.DalsuGame || {};
     toast,
     setHints,
     showOverlay,
-    hideOverlay
+    hideOverlay,
+    setFocusMode,
+    isFocusMode: isFocusModeActive,
+    FOCUS_MODE_SCENES
   };
 
   function flashAutoSave(manual) {
@@ -989,6 +1029,8 @@ window.DalsuGame = window.DalsuGame || {};
     closeInteractiveMapModal(true);
     if (G.SaveUI && G.SaveUI.isOpen()) G.SaveUI.close(true);
     if (G.Input && G.Input.set360Mode) G.Input.set360Mode(false);
+    // Safety-first: ALWAYS clear any temporary dynamic Focus Mode before entering the next scene!
+    dynamicFocusMode = false;
     currentSceneName = name;
     currentScene = next;
     syncHudVisibility(name);

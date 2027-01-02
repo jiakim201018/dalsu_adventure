@@ -1463,6 +1463,7 @@ window.DalsuGame = window.DalsuGame || {};
       while (cards.length < 3) cards.push(OCEAN_UPGRADES[5]); // Peach bonus fallback if all maxed!
       this.levelUpCards = cards;
       this.selCard = 1; // Center card highlighted by default
+      if (G.UI && G.UI.setFocusMode) G.UI.setFocusMode(true);
       if (G.Input && G.Input.canvasStick) {
         G.Input.canvasStick.active = false;
         G.Input.canvasStick.x = 0;
@@ -1505,6 +1506,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.addPop(this.px, this.py - 78, `${card.emoji} Lv.${nextLv} ${tierMsg}`, '#fde047');
       }
       this.levelUpCards = null;
+      if (G.UI && G.UI.setFocusMode) G.UI.setFocusMode(false);
       this.spawnBurst(this.px, this.py, '#fde047', 24);
     },
 

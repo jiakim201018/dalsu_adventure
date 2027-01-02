@@ -500,7 +500,7 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fillText(
           !ready
             ? (this.gk.isWeepingClam ? '🫧 진주 받는 중... 두근두근!' : '✨ 선물 받는 중...')
-            : this.isFinalFirstClear
+            : this.isFinalLoopClear
               ? '💎 전설의 보물섬 엔딩 보러가기! (✕ / 터치)'
               : '🎁 커다란 뽑기 보상 받으러 가기! (✕ / 터치)',
           640, 643

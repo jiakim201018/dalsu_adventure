@@ -1431,10 +1431,16 @@ html, body {
   z-index: 28;
 }
 
-/* Hide touch pad cleanly when Shop / Hospital / Wardrobe / Pad modal is open */
-#ui-overlay:not(.hidden) ~ #touch-controls {
+/* Hide touch pad cleanly when Shop / Hospital / Wardrobe / Pad modal is open OR in Focus Mode! */
+#ui-overlay:not(.hidden) ~ #touch-controls,
+#stage-wrap.focus-mode #touch-controls {
   opacity: 0;
-  pointer-events: none;
+  pointer-events: none !important;
+  display: none !important;
+}
+
+.control-hints.focus-hidden {
+  display: none !important;
 }
 
 .touch-left {
