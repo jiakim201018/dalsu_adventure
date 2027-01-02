@@ -68,7 +68,7 @@ window.DalsuGame = window.DalsuGame || {};
       cookLine: '모락모락~ 오로라 아래 화로에 따끈한 크림 스튜 끓이는 중! 🔥',
       eatLine: '호로록~ 마시멜로 핫초코랑 크림 스튜 먹으니까 몸이 사르르 녹아!! ☕♥',
       sleepLine: '폭신한 솜이불 침낭이 따뜻해… 오로라 꿈꿀래… 💤',
-      morningLine: '반짝이는 눈꽃 아침! 힘 100%! 스키 타러 슝~ 출발!! ⛷️',
+      morningLine: '반짝이는 눈꽃 아침! 힘 100%! 눈썰매 타러 슝~ 출발!! 🛷',
       bagColor: '#38bdf8',
       bagTrim: '#e0f2fe',
       capColor: '#0284c7',

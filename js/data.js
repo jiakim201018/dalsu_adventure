@@ -3,7 +3,7 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '3.2';
+  const APP_VERSION = '3.3';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
   const DEFAULT_SLOT_NAMES = ['달수 1', '달수 2', '달수 3'];
@@ -159,7 +159,7 @@ window.DalsuGame = window.DalsuGame || {};
       name: '별빛 물총 (14발)',
       emoji: '🔫',
       price: 55,
-      desc: '동굴·스키에서 □ 버튼으로 반짝 별탄을 14번 쏠 수 있는 소비형 무기! (재구매로 충전)'
+      desc: '동굴·썰매에서 □ 버튼으로 반짝 별탄을 14번 쏠 수 있는 소비형 무기! (재구매로 충전)'
     },
     {
       id: 'bow',
@@ -176,7 +176,7 @@ window.DalsuGame = window.DalsuGame || {};
       name: '휴대용 구급상자',
       emoji: '🧰',
       price: 50,
-      desc: '동굴·스키 탐험 중 △ 버튼으로 언제든 에너지 +8 즉시 회복!'
+      desc: '동굴·썰매 탐험 중 △ 버튼으로 언제든 에너지 +8 즉시 회복!'
     }
   ];
 
@@ -573,7 +573,7 @@ window.DalsuGame = window.DalsuGame || {};
   const WORLDS = [
     { id: 1, key: 'cave', name: '신비의 동굴', emoji: '⛰️', vehicleName: '걸어서 탐험', vehicleEmoji: '🚶', color: '#818cf8' },
     { id: 2, key: 'mountain', name: '푸른 산악 길', emoji: '🏔️', vehicleName: '달수 자동차', vehicleEmoji: '🚗', color: '#4ade80' },
-    { id: 3, key: 'ice', name: '얼음 왕국', emoji: '❄️', vehicleName: '눈꽃 스키', vehicleEmoji: '⛷️', color: '#38bdf8' },
+    { id: 3, key: 'ice', name: '얼음 왕국', emoji: '❄️', vehicleName: '눈꽃 썰매', vehicleEmoji: '🛷', color: '#38bdf8' },
     { id: 4, key: 'ocean', name: '반짝 바다', emoji: '🌊', vehicleName: '모험 배', vehicleEmoji: '⛵', color: '#0ea5e9' }
   ];
 
@@ -600,13 +600,13 @@ window.DalsuGame = window.DalsuGame || {};
     },
     {
       index: 4, id: '3-1', world: 3, theme: 'ice', mode: 'ski', subTheme: 'day',
-      name: '3-1 눈꽃 하이 스피드 스키 런', desc: '2단 점프와 숙이기 슬라이드로 고드름 관문을 통과하며 반짝 코인 콤보를 이어가요!',
-      clearBonus: 55, length: 19200, speed: 495, difficulty: 3, swarmAt: 0.58, guaranteeBook: true, mapX: 670, mapY: 410
+      name: '3-1 눈꽃 하이 스피드 눈썰매', desc: '눈보라를 가르며 씽씽! 반짝 별사탕 길을 따라 점프하고 쏙 숙여 얼음 터널을 통과해요!',
+      clearBonus: 55, length: 19200, speed: 505, difficulty: 3, swarmAt: 0.58, guaranteeBook: true, mapX: 670, mapY: 410
     },
     {
       index: 5, id: '3-2', world: 3, theme: 'ice', mode: 'ski', subTheme: 'aurora',
-      name: '3-2 오로라 빙하 폭풍 질주', desc: '길고 아찔한 오로라 얼음 트랙! 점프·슬라이드 콤보와 슈퍼 박사 피버 질주로 돌파해요!',
-      clearBonus: 65, length: 25600, speed: 545, difficulty: 4, swarmAt: 0.50, guaranteeBook: true, mapX: 795, mapY: 295
+      name: '3-2 오로라 눈썰매 폭풍 질주', desc: '눈보라 휘날리는 오로라 급강하 트랙! 썰매 점프·숙이기 콤보와 슈퍼 박사 피버로 돌파해요!',
+      clearBonus: 65, length: 25600, speed: 555, difficulty: 4, swarmAt: 0.50, guaranteeBook: true, mapX: 795, mapY: 295
     },
     {
       index: 6, id: '4-1', world: 4, theme: 'ocean', mode: 'boat', subTheme: 'day',
@@ -863,7 +863,7 @@ window.DalsuGame = window.DalsuGame || {};
       intro: '충성! 산길 관문 지킴이 다람쥐 대장 토리다! 내 수수께끼 2문제를 맞춰야 얼음왕국으로 통과할 수 있지!',
       giftLine: '대합격!! 충성!! 내 보물 「🌰 황금 도토리 보석」을 선물할게! 상점 공방에서 예쁜 아이템을 만들어 봐!',
       replayGiftLine: '이미 황금 도토리 보석을 가지고 있군! 명예 보너스 +20원이다!',
-      dalsuThanks: '와아~ 고마워 토리 대장! 이제 스키 타고 얼음왕국으로 갈게! ⛷️✨',
+      dalsuThanks: '와아~ 고마워 토리 대장! 이제 눈썰매 타고 얼음왕국으로 갈게! 🛷✨',
       riddles: [
         {
           q: '세상에서 가장 빠른 새는 무엇일까? (재밌는 말장난!)',

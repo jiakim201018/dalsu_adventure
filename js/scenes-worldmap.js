@@ -227,7 +227,7 @@ window.DalsuGame = window.DalsuGame || {};
       const labels = [
         { x: 165, text: '1. ⛰️ 동굴 (걷기)', bg: '#e0e7ff', col: '#3730a3' },
         { x: 460, text: '2. 🏔️ 산 (🚗 자동차)', bg: '#dcfce7', col: '#166534' },
-        { x: 740, text: '3. ❄️ 얼음왕국 (⛷️ 스키)', bg: '#e0f2fe', col: '#075985' },
+        { x: 740, text: '3. ❄️ 얼음왕국 (🛷 썰매)', bg: '#e0f2fe', col: '#075985' },
         { x: 1065, text: '4. 🌊 바다 (⛵ 배 → 💎)', bg: '#fef3c7', col: '#92400e' }
       ];
       labels.forEach((lb) => {

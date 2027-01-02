@@ -5,20 +5,21 @@ window.DalsuGame = window.DalsuGame || {};
   const H = 720;
 
   /* =====================================================================
-   * 1. WORLD 3 — HIGH-SPEED SIDE-VIEW SKI RUNNER SCENE (고속 스키 런 & 슬라이드!)
-   *    - 2-Step Jump (✕ / Space) + Hold Slide/Duck (▼ / ○ / Shift) under Icicle Gates!
-   *    - Rhythmic Pastel Star-Coin Arcs, Combo Counter, Crevasse Double-Jumps!
-   *    - Guaranteed Radiant Professor Book -> 20s Super Professor Fever Mega-Dash!
+   * 1. WORLD 3 — HIGH-SPEED DOWNHILL SNOW SLED RUNNER (고속 눈썰매 질주!)
+   *    - Candy-Red & Gold Snow Sled with Roaring Snow-Spray Rooster Tail & Downhill Slope Feel!
+   *    - 100% Wordless Visual Guidance: Snow Launch Ramps + Rainbow Star Arcs (Jump)
+   *      & Frosted Ice Tunnels + Pulsing Downward Light Chevrons + Low Star Floor Trails (Duck)!
+   *    - Guaranteed Radiant Professor Book -> Super Professor Fever Mega-Dash!
    * ===================================================================== */
-  const RUNNER_GROUND_Y = 572;
-  const RUNNER_PLAYER_X = 250;
+  const RUNNER_GROUND_Y = 562;
+  const RUNNER_PLAYER_X = 260;
 
   const SkiRunnerScene = {
     stage: null,
     time: 0,
     distance: 0,
     goalDist: 19200,
-    baseSpeed: 495,
+    baseSpeed: 505,
     playerY: RUNNER_GROUND_Y,
     vy: 0,
     jumpsLeft: 2,
@@ -27,6 +28,9 @@ window.DalsuGame = window.DalsuGame || {};
     jumpLockTimer: 0,
     spinTimer: 0,
     sliding: false,
+    tuckBlend: 0,
+    wasOnGround: true,
+    sprayAccum: 0,
     invuln: 0,
     hurtTimer: 0,
     shootCd: 0,
@@ -38,11 +42,13 @@ window.DalsuGame = window.DalsuGame || {};
     items: [],
     projectiles: [],
     particles: [],
+    snowSpray: [],
+    speedLines: [],
     popTexts: [],
     snowflakes: [],
     lightningFx: [],
     laserFx: null,
-    patternCursor: 1100,
+    patternCursor: 2620,
     bookDists: [],
     swarmAnnounced: false,
     swarmBannerTimer: 0,
@@ -63,7 +69,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.distance = 0;
       const dc = G.Data.getDifficultyConfig(G.state);
       this.goalDist = this.stage.length || 19200;
-      this.baseSpeed = Math.round((this.stage.speed || 495) * dc.speedScale);
+      this.baseSpeed = Math.round((this.stage.speed || 505) * dc.speedScale);
       this.playerY = RUNNER_GROUND_Y;
       this.vy = 0;
       this.jumpsLeft = 2;
@@ -72,6 +78,9 @@ window.DalsuGame = window.DalsuGame || {};
       this.jumpLockTimer = 0;
       this.spinTimer = 0;
       this.sliding = false;
+      this.tuckBlend = 0;
+      this.wasOnGround = true;
+      this.sprayAccum = 0;
       this.invuln = 0.7;
       this.hurtTimer = 0;
       this.shootCd = 0;
@@ -83,10 +92,11 @@ window.DalsuGame = window.DalsuGame || {};
       this.items = [];
       this.projectiles = [];
       this.particles = [];
+      this.snowSpray = [];
       this.popTexts = [];
       this.lightningFx = [];
       this.laserFx = null;
-      this.patternCursor = 1050;
+      this.patternCursor = 2620;
       this.swarmAnnounced = false;
       this.swarmBannerTimer = 0;
       this.finished = false;
@@ -105,28 +115,81 @@ window.DalsuGame = window.DalsuGame || {};
         ? [this.goalDist * 0.44, this.goalDist * 0.76]
         : [this.goalDist * 0.54];
 
-      this.snowflakes = Array.from({ length: this.stage.id === '3-2' ? 75 : 46 }, () => ({
+      this.snowflakes = Array.from({ length: this.stage.id === '3-2' ? 82 : 56 }, () => ({
         x: Math.random() * W,
         y: Math.random() * H,
-        r: 2 + Math.random() * 4,
-        spd: 180 + Math.random() * 260
+        r: 2 + Math.random() * 4.2,
+        spd: 230 + Math.random() * 310
       }));
 
-      // Seed welcoming opening star-coin ribbon!
-      for (let i = 0; i < 8; i++) {
-        this.items.push({ worldX: 480 + i * 68, y: RUNNER_GROUND_Y - 46, kind: 'candy', colorIdx: i % 5, got: false });
+      this.speedLines = Array.from({ length: 18 }, () => ({
+        x: Math.random() * (W + 300),
+        y: 95 + Math.random() * (RUNNER_GROUND_Y - 125),
+        len: 75 + Math.random() * 145,
+        spd: 980 + Math.random() * 680,
+        alpha: 0.16 + Math.random() * 0.24
+      }));
+
+      // ---- KID-FRIENDLY WORDLESS ONBOARDING OPENING ----
+      // 1. Welcoming straight star-candy ribbon!
+      for (let i = 0; i < 6; i++) {
+        this.items.push({ worldX: 460 + i * 68, y: RUNNER_GROUND_Y - 42, kind: 'candy', colorIdx: i % 5, got: false });
+      }
+      // 2. Intuitive JUMP intro: sculpted snow ramp + low ice spike + high Rainbow Star Arc!
+      this.obstacles.push({ worldX: 1180, w: 58, y: RUNNER_GROUND_Y, kind: 'low_spike', alive: true });
+      for (let i = 0; i < 7; i++) {
+        const p = i / 6;
+        this.items.push({
+          worldX: 1015 + i * 54,
+          y: RUNNER_GROUND_Y - 48 - Math.sin(p * Math.PI) * 142,
+          kind: i === 3 ? 'big_star' : 'candy',
+          colorIdx: i % 5,
+          got: false
+        });
+      }
+      // 3. Intuitive DUCK/TUCK intro: Frosted Ice Tunnel + cascading downward light chevrons + low snow-floor Star Trail!
+      this.obstacles.push({ worldX: 1900, w: 280, y: RUNNER_GROUND_Y - 58, kind: 'high_gate', alive: true });
+      for (let i = 0; i < 7; i++) {
+        this.items.push({
+          worldX: 1790 + i * 62,
+          y: RUNNER_GROUND_Y - 22,
+          kind: i === 3 ? 'big_star' : 'candy',
+          colorIdx: i % 5,
+          got: false
+        });
       }
       this.ensureTrackGenerated();
 
       G.UI.hideOverlay();
       G.Audio.playBgm('ski');
       G.UI.setHints([
-        { badge: '✕', cls: 'ds-x', label: '점프 / 2단 공중회전 (Space)' },
-        { badge: '▼/○', cls: 'ds-o', label: '숙이기 슬라이드 (고드름 통과!)' },
+        { badge: '✕', cls: 'ds-x', label: '썰매 점프 / 2단 회전 (Space)' },
+        { badge: '▼/○', cls: 'ds-o', label: '썰매 쏙 숙이기 (얼음 동굴 통과!)' },
         { badge: '□', cls: 'ds-sq', label: '무기 발사 (X)' },
         { badge: '△', cls: 'ds-tri', label: '구급상자 (C)' }
       ]);
-      G.UI.toast(`⛷️ ${this.stage.name} 출발! 2단 점프와 ▼ 숙이기 슬라이드로 질주해요!`);
+      G.UI.toast(`🛷 ${this.stage.name} 출발! 반짝 별사탕 길을 따라 신나게 썰매 타요!`);
+    },
+
+    spawnSnowSpray(x, y, count = 4, boost = 1) {
+      for (let i = 0; i < count; i++) {
+        const isFlake = Math.random() < 0.38;
+        this.snowSpray.push({
+          x: x - 18 - Math.random() * 24,
+          y: y - 2 - Math.random() * 14,
+          vx: -(280 + Math.random() * 390) * boost,
+          vy: -(75 + Math.random() * 210) * (0.85 + boost * 0.25),
+          r: isFlake ? (2.5 + Math.random() * 3.5) : (6 + Math.random() * 10),
+          grow: isFlake ? 0 : (14 + Math.random() * 12),
+          flake: isFlake,
+          tint: Math.random() < 0.35 ? '#e0f2fe' : '#ffffff',
+          life: 0.32 + Math.random() * 0.28,
+          maxLife: 0.56
+        });
+      }
+      if (this.snowSpray.length > 130) {
+        this.snowSpray.splice(0, this.snowSpray.length - 130);
+      }
     },
 
     addPop(x, y, text, color = '#fef08a') {
@@ -165,48 +228,48 @@ window.DalsuGame = window.DalsuGame || {};
         }
 
         if (roll < 0.26) {
-          // PATTERN 1: Slide-Under Hanging Crystal Icicle Gate + Low Star-Coin Ribbon!
+          // PATTERN 1: Frosted Ice Tunnel + Low Floor-Hugging Star-Candy Trail (intuitive DUCK lead-in!)
           const gateW = isAurora ? 320 : 270;
           this.obstacles.push({
-            worldX: wx + 140, w: gateW, y: RUNNER_GROUND_Y - 58, kind: 'high_gate', alive: true
+            worldX: wx + 180, w: gateW, y: RUNNER_GROUND_Y - 58, kind: 'high_gate', alive: true
           });
-          for (let i = 0; i < 6; i++) {
-            this.items.push({ worldX: wx + 100 + i * 58, y: RUNNER_GROUND_Y - 26, kind: 'candy', colorIdx: i % 5, got: false });
+          for (let i = 0; i < 7; i++) {
+            this.items.push({ worldX: wx + 70 + i * 62, y: RUNNER_GROUND_Y - 22, kind: i === 4 ? 'big_star' : 'candy', colorIdx: i % 5, got: false });
           }
-          this.patternCursor += gateW + (isAurora ? 340 : 410);
+          this.patternCursor += gateW + (isAurora ? 390 : 450);
         } else if (roll < 0.50) {
-          // PATTERN 2: Double-Jump Icy Crevasse Gap + High Rainbow Star-Coin Arc! (narrower on Easy!)
+          // PATTERN 2: Snow Launch Ramp + Crevasse Gap + High Rainbow Star-Coin Arc!
           const dc = G.Data.getDifficultyConfig(G.state);
           const gapW = Math.round((isAurora ? 245 : 210) * dc.gapScale);
-          this.gaps.push({ startX: wx + 150, endX: wx + 150 + gapW });
+          this.gaps.push({ startX: wx + 165, endX: wx + 165 + gapW });
           for (let i = 0; i < 7; i++) {
             const p = i / 6;
-            const ay = RUNNER_GROUND_Y - 75 - Math.sin(p * Math.PI) * 165;
+            const ay = RUNNER_GROUND_Y - 58 - Math.sin(p * Math.PI) * 168;
             this.items.push({
-              worldX: wx + 100 + i * 58,
+              worldX: wx + 95 + i * 60,
               y: ay,
               kind: i === 3 ? 'big_star' : 'candy',
               colorIdx: i % 5,
               got: false
             });
           }
-          this.patternCursor += gapW + (isAurora ? 380 : 450);
+          this.patternCursor += gapW + (isAurora ? 400 : 460);
         } else if (roll < 0.74) {
-          // PATTERN 3: Rhythmic Low Ice Spikes + Jump Arc + Optional Slide Follow-up!
-          this.obstacles.push({ worldX: wx + 140, w: 58, y: RUNNER_GROUND_Y, kind: 'low_spike', alive: true });
-          for (let i = 0; i < 5; i++) {
-            const p = i / 4;
-            this.items.push({ worldX: wx + 55 + i * 54, y: RUNNER_GROUND_Y - 60 - Math.sin(p * Math.PI) * 115, kind: 'candy', colorIdx: i % 5, got: false });
+          // PATTERN 3: Snow Launch Ramp + Ice Spike + Rainbow Star Arc + Optional Tunnel Combo!
+          this.obstacles.push({ worldX: wx + 165, w: 58, y: RUNNER_GROUND_Y, kind: 'low_spike', alive: true });
+          for (let i = 0; i < 6; i++) {
+            const p = i / 5;
+            this.items.push({ worldX: wx + 45 + i * 52, y: RUNNER_GROUND_Y - 50 - Math.sin(p * Math.PI) * 130, kind: 'candy', colorIdx: i % 5, got: false });
           }
           if (isAurora || inRush) {
-            // Rhythm combo: Jump spike -> Slide under Icicle Gate!
-            this.obstacles.push({ worldX: wx + 500, w: 260, y: RUNNER_GROUND_Y - 58, kind: 'high_gate', alive: true });
-            for (let i = 0; i < 5; i++) {
-              this.items.push({ worldX: wx + 490 + i * 56, y: RUNNER_GROUND_Y - 26, kind: 'candy', colorIdx: i % 5, got: false });
+            // Rhythm combo: Jump spike -> Duck cleanly under Frosted Ice Tunnel!
+            this.obstacles.push({ worldX: wx + 540, w: 260, y: RUNNER_GROUND_Y - 58, kind: 'high_gate', alive: true });
+            for (let i = 0; i < 6; i++) {
+              this.items.push({ worldX: wx + 460 + i * 58, y: RUNNER_GROUND_Y - 22, kind: 'candy', colorIdx: i % 5, got: false });
             }
-            this.patternCursor += 920;
+            this.patternCursor += 960;
           } else {
-            this.patternCursor += 560;
+            this.patternCursor += 580;
           }
         } else {
           // PATTERN 4: Marching Snow Monster Parade (great for stomp, shoot, or Super Professor Fever!)
@@ -380,11 +443,29 @@ window.DalsuGame = window.DalsuGame || {};
       }
 
       for (const s of this.snowflakes) {
-        s.x -= (s.spd + this.baseSpeed * 0.7) * dt;
-        s.y += 75 * dt;
-        if (s.x < -10) { s.x = W + 10; s.y = Math.random() * H; }
-        if (s.y > H + 10) s.y = -10;
+        s.x -= (s.spd + this.baseSpeed * 0.85) * dt;
+        s.y += 95 * dt;
+        if (s.x < -20) { s.x = W + 20; s.y = Math.random() * H; }
+        if (s.y > H + 20) s.y = -20;
       }
+      // Fast racing wind speed-lines rushing past the sled!
+      const windMul = (this.sliding ? 1.38 : 1.0) + (this.superTimer > 0 ? 0.55 : 0);
+      for (const wl of this.speedLines) {
+        wl.x -= wl.spd * windMul * dt;
+        if (wl.x + wl.len < -40) {
+          wl.x = W + 40 + Math.random() * 240;
+          wl.y = 95 + Math.random() * (RUNNER_GROUND_Y - 125);
+        }
+      }
+      // Roaring powdery snow-spray particles shooting behind sled runners!
+      for (const sp of this.snowSpray) {
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vy += 460 * dt;
+        sp.r += sp.grow * dt;
+        sp.life -= dt;
+      }
+      this.snowSpray = this.snowSpray.filter((sp) => sp.life > 0);
       this.particles.forEach((pt) => { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 380 * dt; pt.life -= dt; });
       this.particles = this.particles.filter((pt) => pt.life > 0);
       this.popTexts.forEach((tx) => { tx.y -= 44 * dt; tx.life -= dt; });
@@ -435,8 +516,8 @@ window.DalsuGame = window.DalsuGame || {};
       if (this.hurtTimer > 0) this.hurtTimer -= dt;
       if (this.shootCd > 0) this.shootCd -= dt;
 
-      // Speed climbs smoothly with distance + blazing boost during Super Professor Fever!
-      const speed = this.baseSpeed + Math.min(95, (this.distance / this.goalDist) * 85) + (this.superTimer > 0 ? 185 : 0);
+      // Speed climbs smoothly with distance + aerodynamic tuck boost + blazing Super Professor Fever!
+      const speed = this.baseSpeed + Math.min(110, (this.distance / this.goalDist) * 95) + (this.sliding ? 52 : 0) + (this.superTimer > 0 ? 195 : 0);
       this.distance += speed * dt;
       this.ensureTrackGenerated();
 
@@ -444,8 +525,8 @@ window.DalsuGame = window.DalsuGame || {};
       const prog = this.distance / this.goalDist;
       if (!this.swarmAnnounced && this.stage.swarmAt > 0 && prog >= this.stage.swarmAt) {
         this.swarmAnnounced = true;
-        this.swarmBannerTimer = 2.8;
-        G.UI.toast('🔥 얼음왕국 폭풍 질주 구간!! 점프·슬라이드 & 박사모드로 돌파해요! ⚡', 3200);
+        this.swarmBannerTimer = 2.6;
+        G.UI.toast('🛷❄️ 얼음왕국 폭풍 눈썰매 구간!! 신나게 돌파해요! ⚡', 3000);
       }
 
       // ---- CONTROLS: Responsive Double Jump (✕ / Space / ▲) + Slide (▼ / ○ / Shift)! ----
@@ -472,6 +553,7 @@ window.DalsuGame = window.DalsuGame || {};
         this.jumpLockTimer = 0.24;
         this.sliding = false;
         G.Audio.sfx.jump();
+        this.spawnSnowSpray(RUNNER_PLAYER_X, RUNNER_GROUND_Y, 10, 1.25);
       } else if (jumpNow && this.jumpsLeft > 0) {
         // Second Air Spin Jump!
         this.vy = -610;
@@ -511,6 +593,22 @@ window.DalsuGame = window.DalsuGame || {};
         this.vy = 0;
         this.jumpsLeft = 2;
       }
+      // Smooth duck-tuck animation & continuous roaring snow-spray rooster tail!
+      const nowOnGround = this.playerY >= RUNNER_GROUND_Y - 1 && !overGap;
+      this.tuckBlend += ((this.sliding ? 1 : 0) - this.tuckBlend) * Math.min(1, dt * 16);
+      if (nowOnGround && !this.wasOnGround) {
+        // Big powdery snow splash when sled lands back on the slope!
+        this.spawnSnowSpray(RUNNER_PLAYER_X, RUNNER_GROUND_Y, 16, 1.5);
+        G.Input.vibrate(45, 0.2, 0.28);
+      }
+      if (nowOnGround) {
+        this.sprayAccum += dt * (this.sliding ? 64 : this.superTimer > 0 ? 58 : 38);
+        while (this.sprayAccum >= 1) {
+          this.sprayAccum -= 1;
+          this.spawnSnowSpray(RUNNER_PLAYER_X, RUNNER_GROUND_Y, 1, this.sliding ? 1.45 : this.superTimer > 0 ? 1.55 : 1.08);
+        }
+      }
+      this.wasOnGround = nowOnGround;
       // Gentle wing rescue from icy crevasse!
       if (this.playerY > H + 60) {
         this.playerY = RUNNER_GROUND_Y - 150;
@@ -574,7 +672,7 @@ window.DalsuGame = window.DalsuGame || {};
             this.smashObstacleSuper(ob, '💥 박사 피버 돌파! +4원!', '#fde047');
           } else {
             ob.alive = false;
-            this.hurtDalsu(3, ob.kind === 'high_gate' ? '아야! 고드름엔 ▼ 숙이기 슬라이드! 🩹' : '아야! 얼음 장애물 조심! 🩹');
+            this.hurtDalsu(3, ob.kind === 'high_gate' ? '❄️ 앗! 쏙 숙여요! 🩹' : '❄️ 아야! 점프 조심! 🩹');
           }
         }
       }
@@ -633,57 +731,212 @@ window.DalsuGame = window.DalsuGame || {};
       }
     },
 
+    drawJumpRampCue(ctx, rampX, groundY, t) {
+      // Sculpted Candy-Blue & Gold Snow Launch Ramp with pulsing upward light chevrons (100% wordless JUMP cue!)
+      ctx.save();
+      ctx.translate(rampX, groundY);
+      const rg = ctx.createLinearGradient(-74, 0, 12, -32);
+      rg.addColorStop(0, '#bae6fd');
+      rg.addColorStop(0.55, '#38bdf8');
+      rg.addColorStop(1, '#fde047');
+      ctx.fillStyle = rg;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-78, 2);
+      ctx.quadraticCurveTo(-24, -4, 14, -30);
+      ctx.lineTo(14, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Pulsing golden upward chevrons gliding up the snow ramp!
+      for (let k = 0; k < 2; k++) {
+        const pulse = 0.45 + 0.55 * Math.sin(t * 9 - k * 1.4);
+        ctx.globalAlpha = pulse;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3.6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const cx = -36 + k * 24;
+        const cy = -8 - k * 9;
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, cy + 5);
+        ctx.lineTo(cx, cy - 5);
+        ctx.lineTo(cx + 8, cy + 5);
+        ctx.stroke();
+      }
+      ctx.restore();
+    },
+
+    drawSnowSled(ctx, t, opts = {}) {
+      const isSuper = !!opts.isSuper;
+      const tuck = opts.tuck || 0;
+      ctx.save();
+
+      // Gleaming curved golden steel runners carving through snow!
+      ctx.strokeStyle = isSuper ? '#fef08a' : '#f59e0b';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-48, 0);
+      ctx.lineTo(36, 0);
+      ctx.quadraticCurveTo(56, 0, 58, -19);
+      ctx.stroke();
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-48, 2.5);
+      ctx.lineTo(36, 2.5);
+      ctx.quadraticCurveTo(58, 2.5, 60, -19);
+      ctx.stroke();
+
+      // Vertical runner struts
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(-30, -2); ctx.lineTo(-26, -15);
+      ctx.moveTo(22, -2); ctx.lineTo(26, -15);
+      ctx.stroke();
+
+      // Candy-red & gold storybook wooden sled body!
+      const bodyG = ctx.createLinearGradient(0, -34, 0, -10);
+      bodyG.addColorStop(0, isSuper ? '#fde047' : '#fb7185');
+      bodyG.addColorStop(1, isSuper ? '#ec4899' : '#e11d48');
+      ctx.fillStyle = bodyG;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(-44, -14);
+      ctx.lineTo(42, -14);
+      ctx.quadraticCurveTo(52, -16, 48, -28);
+      ctx.lineTo(28, -28);
+      ctx.quadraticCurveTo(18, -20, -24, -22);
+      ctx.lineTo(-42, -38);
+      ctx.quadraticCurveTo(-50, -38, -48, -24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Bright snow-trim stripe & star badge on sled side!
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-38, -19); ctx.lineTo(40, -19);
+      ctx.stroke();
+      G.Art.drawStar(ctx, 18, -21, 5, 7, 3, '#fef08a', '#92400e');
+
+      // Aerodynamic shimmering wind-cone over the sled when tucked low!
+      if (tuck > 0.15) {
+        ctx.save();
+        ctx.globalAlpha = tuck * 0.65;
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(64, -16);
+        ctx.quadraticCurveTo(22, -48, -52, -34);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(58, -10);
+        ctx.quadraticCurveTo(14, -40, -58, -24);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    },
+
     draw(ctx) {
       const t = this.time;
       const isAurora = this.stage && this.stage.id === '3-2';
       ctx.save();
       if (this.shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 7);
 
-      // Ice Kingdom Sky & Aurora!
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      // Subtle exhilarating downhill slope tilt (+3°) so the player feels like racing DOWN a snow mountain!
+      ctx.translate(W * 0.5, H * 0.52);
+      ctx.rotate(0.052);
+      ctx.translate(-W * 0.5, -H * 0.52);
+
+      // Ice Kingdom Sky & Aurora (oversized bounds so downhill tilt never clips corners!)
+      const sky = ctx.createLinearGradient(0, -120, 0, H + 120);
       sky.addColorStop(0, isAurora ? '#1e1b4b' : '#0284c7');
       sky.addColorStop(0.55, isAurora ? '#312e81' : '#7dd3fc');
       sky.addColorStop(1, isAurora ? '#6366f1' : '#e0f2fe');
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = sky; ctx.fillRect(-160, -160, W + 320, H + 320);
 
       if (isAurora) {
         ctx.save(); ctx.globalAlpha = 0.45;
         for (let k = 0; k < 3; k++) {
-          const ag = ctx.createLinearGradient(0, 40, W, 240);
+          const ag = ctx.createLinearGradient(-80, 40, W + 80, 240);
           ag.addColorStop(0, '#34d399'); ag.addColorStop(0.5, '#38bdf8'); ag.addColorStop(1, '#f472b6');
           ctx.strokeStyle = ag; ctx.lineWidth = 38;
           ctx.beginPath();
-          for (let x = 0; x <= W; x += 64) {
+          for (let x = -120; x <= W + 120; x += 64) {
             const y = 95 + k * 34 + Math.sin(x * 0.008 + t * 2 + k) * 32;
-            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            if (x === -120) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           }
           ctx.stroke();
         }
         ctx.restore();
       }
 
-      // Parallax Snowy Crystal Mountains & Palaces!
-      for (let i = 0; i < 7; i++) {
-        const mx = ((i * 260 - this.distance * 0.18) % (W + 320) + (W + 320)) % (W + 320) - 160;
+      // Parallax Snowy Crystal Mountains!
+      for (let i = 0; i < 8; i++) {
+        const mx = ((i * 260 - this.distance * 0.18) % (W + 420) + (W + 420)) % (W + 420) - 210;
         ctx.fillStyle = isAurora ? '#4338ca' : '#bae6fd';
-        ctx.beginPath(); ctx.moveTo(mx - 150, RUNNER_GROUND_Y); ctx.lineTo(mx, 280 + (i % 2) * 50); ctx.lineTo(mx + 150, RUNNER_GROUND_Y); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(mx - 155, RUNNER_GROUND_Y + 40); ctx.lineTo(mx, 270 + (i % 2) * 50); ctx.lineTo(mx + 155, RUNNER_GROUND_Y + 40); ctx.closePath(); ctx.fill();
         ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.moveTo(mx - 42, 360 + (i % 2) * 36); ctx.lineTo(mx, 280 + (i % 2) * 50); ctx.lineTo(mx + 42, 360 + (i % 2) * 36); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(mx - 44, 355 + (i % 2) * 36); ctx.lineTo(mx, 270 + (i % 2) * 50); ctx.lineTo(mx + 44, 355 + (i % 2) * 36); ctx.closePath(); ctx.fill();
       }
 
-      // ---- 2D SNOWY RUNNER GROUND TRACK WITH CREVASSE GAPS! ----
+      // Fast Midground Snow-Dusted Pine Trees rushing past for vivid sledding speed!
+      for (let i = 0; i < 10; i++) {
+        const tx = ((i * 195 - this.distance * 0.52) % (W + 420) + (W + 420)) % (W + 420) - 210;
+        const th = 72 + (i % 3) * 24;
+        ctx.fillStyle = isAurora ? 'rgba(56, 189, 248, 0.32)' : 'rgba(14, 165, 233, 0.25)';
+        ctx.beginPath();
+        ctx.moveTo(tx, RUNNER_GROUND_Y - th);
+        ctx.lineTo(tx - 34, RUNNER_GROUND_Y + 4);
+        ctx.lineTo(tx + 34, RUNNER_GROUND_Y + 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.68)';
+        ctx.beginPath();
+        ctx.moveTo(tx, RUNNER_GROUND_Y - th);
+        ctx.lineTo(tx - 15, RUNNER_GROUND_Y - th * 0.58);
+        ctx.lineTo(tx + 15, RUNNER_GROUND_Y - th * 0.58);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Rushing white wind speed-lines across the slope!
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (const wl of this.speedLines) {
+        ctx.globalAlpha = wl.alpha * (this.sliding || this.superTimer > 0 ? 1.65 : 1);
+        ctx.strokeStyle = this.superTimer > 0 ? '#fef08a' : '#ffffff';
+        ctx.lineWidth = this.sliding ? 3.2 : 2.2;
+        ctx.beginPath();
+        ctx.moveTo(wl.x, wl.y);
+        ctx.lineTo(wl.x + wl.len, wl.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // ---- 2D SNOWY DOWNHILL SLED TRACK WITH CREVASSE GAPS & LAUNCH RAMPS! ----
       const visibleGaps = this.gaps
         .map((g) => ({ x1: RUNNER_PLAYER_X + (g.startX - this.distance), x2: RUNNER_PLAYER_X + (g.endX - this.distance) }))
-        .filter((g) => g.x2 > -40 && g.x1 < W + 40)
+        .filter((g) => g.x2 > -140 && g.x1 < W + 180)
         .sort((a, b) => a.x1 - b.x1);
 
-      let drawX = 0;
+      let drawX = -160;
       const drawGroundStrip = (x1, x2) => {
         if (x2 <= x1) return;
         ctx.fillStyle = '#e0f2fe';
-        ctx.fillRect(x1, RUNNER_GROUND_Y, x2 - x1, H - RUNNER_GROUND_Y);
+        ctx.fillRect(x1, RUNNER_GROUND_Y, x2 - x1, H - RUNNER_GROUND_Y + 260);
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(x1, RUNNER_GROUND_Y, x2 - x1, 22);
+        ctx.fillRect(x1, RUNNER_GROUND_Y, x2 - x1, 24);
         ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(x1, RUNNER_GROUND_Y); ctx.lineTo(x2, RUNNER_GROUND_Y); ctx.stroke();
       };
@@ -691,14 +944,21 @@ window.DalsuGame = window.DalsuGame || {};
         drawGroundStrip(drawX, Math.max(drawX, g.x1));
         drawX = Math.max(drawX, g.x2);
       }
-      drawGroundStrip(drawX, W);
+      drawGroundStrip(drawX, W + 220);
 
-      // Speed stripes scrolling on snow surface
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
-      for (let i = 0; i < 12; i++) {
-        const sx = ((i * 135 - this.distance) % (W + 140) + (W + 140)) % (W + 140) - 70;
+      // Draw intuitive sculpted Snow Launch Ramp right before every Crevasse Gap!
+      for (const g of visibleGaps) {
+        if (g.x1 > -80 && g.x1 < W + 160) {
+          this.drawJumpRampCue(ctx, g.x1 - 12, RUNNER_GROUND_Y, t);
+        }
+      }
+
+      // Fast speed stripes carved on snow surface
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.32)';
+      for (let i = 0; i < 14; i++) {
+        const sx = ((i * 125 - this.distance) % (W + 280) + (W + 280)) % (W + 280) - 140;
         if (!visibleGaps.some((g) => sx > g.x1 - 20 && sx < g.x2 + 20)) {
-          ctx.fillRect(sx, RUNNER_GROUND_Y + 34, 58, 7);
+          ctx.fillRect(sx, RUNNER_GROUND_Y + 34, 68, 7);
         }
       }
 
@@ -716,7 +976,7 @@ window.DalsuGame = window.DalsuGame || {};
       const candyColors = ['#fde047', '#f472b6', '#38bdf8', '#34d399', '#c084fc'];
       for (const it of this.items) {
         const sx = RUNNER_PLAYER_X + (it.worldX - this.distance);
-        if (sx < -60 || sx > W + 60) continue;
+        if (sx < -100 || sx > W + 140) continue;
         if (it.kind === 'super_book') {
           G.Art.drawRadiantProfessorBook(ctx, sx, it.y, t, 1.15);
         } else if (it.kind === 'peach') {
@@ -728,30 +988,59 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      // Obstacles (Hanging Icicle Slide Gates, Ground Spikes, Snow Monsters!)
+      // Obstacles (100% Wordless Visual Guidance: Frosted Ice Tunnels w/ Downward Light Chevrons, Ramp+Spikes, Snow Monsters!)
       for (const ob of this.obstacles) {
         if (!ob.alive) continue;
         const sx = RUNNER_PLAYER_X + (ob.worldX - this.distance);
-        if (sx < -360 || sx > W + 120) continue;
+        if (sx < -380 || sx > W + 180) continue;
         if (ob.kind === 'high_gate') {
-          // Overhanging Crystal Icicle Arch — clearly shows "▼ 슬라이드!" clearance!
+          // 1. Bright glowing safe floor-lane light right under the Ice Tunnel (visually pulls eyes LOW!)
           ctx.save();
-          const grad = ctx.createLinearGradient(0, 175, 0, ob.y);
-          grad.addColorStop(0, '#0284c7'); grad.addColorStop(1, '#7dd3fc');
+          const laneG = ctx.createLinearGradient(0, RUNNER_GROUND_Y - 46, 0, RUNNER_GROUND_Y);
+          laneG.addColorStop(0, 'rgba(56, 189, 248, 0)');
+          laneG.addColorStop(1, 'rgba(56, 189, 248, 0.34)');
+          ctx.fillStyle = laneG;
+          ctx.fillRect(sx - 64, RUNNER_GROUND_Y - 46, ob.w + 90, 46);
+
+          // 2. Storybook Frosted Ice Tunnel Bridge Roof (ZERO text — pure visual shape!)
+          const grad = ctx.createLinearGradient(0, 170, 0, ob.y);
+          grad.addColorStop(0, '#0284c7'); grad.addColorStop(0.6, '#38bdf8'); grad.addColorStop(1, '#bae6fd');
           ctx.fillStyle = grad; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
-          G.Art.drawRoundedRect(ctx, sx, 165, ob.w, ob.y - 165, 16);
+          G.Art.drawRoundedRect(ctx, sx, 165, ob.w, ob.y - 165, 22);
           ctx.fill(); ctx.stroke();
-          // Jagged crystal icicles along bottom rim
+
+          // Fluffy snowdrift cap across tunnel top
+          ctx.fillStyle = '#ffffff';
+          G.Art.drawRoundedRect(ctx, sx - 6, 154, ob.w + 12, 30, 15);
+          ctx.fill(); ctx.stroke();
+
+          // Jagged crystal icicles hanging neatly along the ceiling rim
           ctx.fillStyle = '#e0f2fe';
-          for (let ix = sx + 16; ix < sx + ob.w - 16; ix += 34) {
-            ctx.beginPath(); ctx.moveTo(ix - 12, ob.y); ctx.lineTo(ix + 12, ob.y); ctx.lineTo(ix, ob.y + 16); ctx.closePath();
+          for (let ix = sx + 18; ix < sx + ob.w - 14; ix += 34) {
+            ctx.beginPath(); ctx.moveTo(ix - 11, ob.y); ctx.lineTo(ix + 11, ob.y); ctx.lineTo(ix, ob.y + 15); ctx.closePath();
             ctx.fill(); ctx.stroke();
           }
-          ctx.fillStyle = '#fef08a';
-          ctx.font = '900 18px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('▼ 숙이기 슬라이드!', sx + ob.w / 2, ob.y - 18);
+
+          // 3. Three Cascading Animated Downward Light Chevrons (⌄) built cleanly into the tunnel face — ZERO words!
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          const leadX = sx + 38;
+          for (let k = 0; k < 3; k++) {
+            const wave = 0.25 + 0.75 * Math.max(0, Math.sin(t * 7.5 - k * 1.1));
+            const cy = ob.y - 92 + k * 24;
+            ctx.globalAlpha = wave;
+            ctx.strokeStyle = k === 2 ? '#fef08a' : '#ffffff';
+            ctx.lineWidth = 5.5;
+            ctx.beginPath();
+            ctx.moveTo(leadX - 18, cy - 8);
+            ctx.lineTo(leadX, cy + 8);
+            ctx.lineTo(leadX + 18, cy - 8);
+            ctx.stroke();
+          }
           ctx.restore();
         } else if (ob.kind === 'low_spike') {
+          // Sculpted Snow Launch Ramp right ahead of the spike + crystal ice spikes!
+          this.drawJumpRampCue(ctx, sx - 42, ob.y, t);
           ctx.save();
           ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5;
           ctx.beginPath();
@@ -764,35 +1053,55 @@ window.DalsuGame = window.DalsuGame || {};
         }
       }
 
-      // Draw Dalsu on Skis (Crouched Aerodynamic Slide OR Upright/Spinning Double-Jump!)
+      // ---- ROARING POWDERY SNOW-SPRAY ROOSTER TAIL BLASTING BEHIND THE SLED! ----
+      for (const sp of this.snowSpray) {
+        const a = Math.max(0, Math.min(1, sp.life / sp.maxLife));
+        ctx.save();
+        ctx.globalAlpha = a * (sp.flake ? 0.95 : 0.84);
+        ctx.fillStyle = sp.tint;
+        if (sp.flake) {
+          G.Art.drawStar(ctx, sp.x, sp.y, 4, sp.r * 1.4, sp.r * 0.55, '#ffffff');
+        } else {
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // ---- DRAW DALSU RIDING THE CANDY-RED & GOLD SNOW SLED! ----
       if (!(this.invuln > 0 && this.superTimer <= 0 && Math.floor(t * 18) % 2 === 0)) {
         const isSuper = this.superTimer > 0;
         const expr = this.finished ? 'cheer' : isSuper ? 'aha' : this.hurtTimer > 0 ? 'hurt' : 'excited';
+        const airPitch = this.playerY < RUNNER_GROUND_Y - 3
+          ? Math.max(-0.34, Math.min(0.24, this.vy * 0.00045))
+          : Math.sin(t * 24) * 0.018;
+        const tuck = this.tuckBlend || (this.sliding ? 1 : 0);
+
         ctx.save();
-        if (this.sliding) {
-          // Sleek low aerodynamic slide tuck with frost spray!
-          ctx.fillStyle = 'rgba(255,255,255,0.9)';
-          for (let i = 0; i < 4; i++) {
-            ctx.beginPath(); ctx.arc(RUNNER_PLAYER_X - 42 - i * 15, this.playerY - 6, 7 - i, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.translate(RUNNER_PLAYER_X, this.playerY - 22);
-          ctx.rotate(-0.48);
-          ctx.scale(1.12, 0.72);
-          G.Art.drawDalsu(ctx, 0, 26, {
-            time: t, scale: 1.12, facing: 1, skiing: true, noShadow: true,
-            expression: expr, superMode: isSuper, superLevel: this.superLevel
-          });
+        ctx.translate(RUNNER_PLAYER_X, this.playerY - 16);
+        if (this.spinTimer > 0) {
+          ctx.rotate((1 - this.spinTimer / 0.48) * Math.PI * 2);
         } else {
-          ctx.translate(RUNNER_PLAYER_X, this.playerY - 34);
-          if (this.spinTimer > 0) ctx.rotate((1 - this.spinTimer / 0.48) * Math.PI * 2);
-          G.Art.drawDalsu(ctx, 0, 34, {
-            time: t, scale: isSuper ? 1.24 : 1.16, facing: 1, skiing: true,
-            jumping: this.playerY < RUNNER_GROUND_Y - 2,
-            noShadow: this.playerY < RUNNER_GROUND_Y - 2,
-            expression: expr, superMode: isSuper, superLevel: this.superLevel,
-            showWeapon: !isSuper && G.state.weapon !== 'none'
-          });
+          ctx.rotate(airPitch);
         }
+
+        // Draw Dalsu seated proudly inside the sled (crouches LOW inside when tucking!)
+        ctx.save();
+        ctx.translate(-4, -14 + tuck * 11);
+        ctx.rotate(tuck * 0.28);
+        ctx.scale(1 + tuck * 0.08, 1 - tuck * 0.34);
+        G.Art.drawDalsu(ctx, 0, 8, {
+          time: t, scale: isSuper ? 1.14 : 1.06, facing: 1, skiing: false,
+          jumping: this.playerY < RUNNER_GROUND_Y - 2,
+          noShadow: true,
+          expression: expr, superMode: isSuper, superLevel: this.superLevel,
+          showWeapon: !isSuper && tuck < 0.4 && G.state.weapon !== 'none'
+        });
+        ctx.restore();
+
+        // Draw Candy-Red & Gold Snow Sled around Dalsu's seat!
+        this.drawSnowSled(ctx, t, { isSuper, tuck });
         ctx.restore();
       }
 
@@ -855,11 +1164,11 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fillStyle = 'rgba(2, 132, 199, 0.92)'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4;
         G.Art.drawRoundedRect(ctx, 350, 96, 580, 48, 24); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#ffffff'; ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('❄️ 폭풍 얼음 구간!! 2단 점프 · ▼ 슬라이드 · 박사 피버!! ⚡', 640, 128);
+        ctx.fillText('🛷❄️ 폭풍 눈썰매 구간!! 신나게 돌파해요!! ⚡', 640, 128);
         ctx.restore();
       }
 
-      G.Scenes.cave.drawProgressBar(ctx, Math.min(1, this.distance / this.goalDist), `⛷️ ${this.stage.id}`, this.stage.id === '3-2' ? '🐧 수문장!' : '🎁 골인!');
+      G.Scenes.cave.drawProgressBar(ctx, Math.min(1, this.distance / this.goalDist), `🛷 ${this.stage.id}`, this.stage.id === '3-2' ? '🐧 수문장!' : '🎁 골인!');
       G.SharedAdventure.drawSuperTimerBar(ctx, this.superTimer, this.superMax, this.superLevel, t);
       if (this.cutin) G.Art.drawSuperTransformCutin(ctx, this.cutin.timer / this.cutin.duration, this.cutin.level, G.state);
 

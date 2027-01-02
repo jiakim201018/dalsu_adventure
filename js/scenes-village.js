@@ -3314,10 +3314,10 @@ window.DalsuGame = window.DalsuGame || {};
         { id: 'weapon_none', name: '무기 내려놓기', emoji: '🙌', desc: '맨손으로 동굴 탐험!' }
       ];
       if (s.starAmmo > 0) {
-        list.push({ id: 'star_gun', name: `별빛 물총 (${s.starAmmo}발)`, emoji: '🔫', desc: `남은 별탄 ${s.starAmmo}발! 동굴·스키에서 □ 버튼으로 발사!` });
+        list.push({ id: 'star_gun', name: `별빛 물총 (${s.starAmmo}발)`, emoji: '🔫', desc: `남은 별탄 ${s.starAmmo}발! 동굴·썰매에서 □ 버튼으로 발사!` });
       }
       if (s.arrows > 0) {
-        list.push({ id: 'bow', name: `하트 활 (${s.arrows}발)`, emoji: '🏹', desc: `남은 하트 화살 ${s.arrows}발! 동굴·스키에서 □ 버튼으로 발사!` });
+        list.push({ id: 'bow', name: `하트 활 (${s.arrows}발)`, emoji: '🏹', desc: `남은 하트 화살 ${s.arrows}발! 동굴·썰매에서 □ 버튼으로 발사!` });
       }
       return list;
     },
