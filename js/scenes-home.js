@@ -18,7 +18,8 @@ window.DalsuGame = window.DalsuGame || {};
   const SHOP_INT_TABS = [
     { id: 'consult', ownedKey: null, label: '🎀 상담실' },
     { id: 'rooms', ownedKey: null, label: '🏗️ 방 확장' },
-    ...INT_TABS
+    ...INT_TABS,
+    { id: 'legend', ownedKey: null, label: '👑 레전드' }
   ];
 
   function navigateInterior2D(currentIdx, dir, totalCount) {
@@ -642,7 +643,7 @@ window.DalsuGame = window.DalsuGame || {};
       const bedId = cfg.bed;
       const healMap = {
         simple_bed: 3, berry_bed: 5, cloud_bed: 7, cat_sofa_bed: 9,
-        princess_bed: 999, swan_carriage_bed: 999, castle_bunk_bed: 999
+        princess_bed: 999, swan_carriage_bed: 999, castle_bunk_bed: 999, legend_star_bed: 999
       };
       const heal = healMap[bedId] || 3;
       const wasHurt = G.state.energy < G.state.maxEnergy;
@@ -679,6 +680,10 @@ window.DalsuGame = window.DalsuGame || {};
         G.state.energy = G.state.maxEnergy; G.Data.saveState(G.state); G.UI.updateHUD();
         this.reactExpr = 'cheer'; this.reactBubble = '보글보글 무지개 버블 스파! 에너지 풀 회복!! 🛁✨';
         this.spawnCelebration(this.x, this.y - 50, 24); G.Audio.sfx.peach();
+      } else if (id === 'legend_arcade_throne') {
+        G.state.energy = G.state.maxEnergy; G.Data.saveState(G.state); G.UI.updateHUD();
+        this.reactExpr = 'cheer'; this.reactBubble = '👑 홀로그램 별빛 분수 소파!! 에너지 풀 회복!! 🌈✨';
+        this.spawnCelebration(this.x, this.y - 50, 28); G.Audio.sfx.craftDone();
       } else if (id === 'cozy_beanbag') {
         this.reactExpr = 'happy'; this.reactBubble = '곰돌이 소파에 폭~ 파묻히니까 천국이야! 🐻♡'; G.Audio.sfx.peach();
       } else if (id === 'aroma_table') {
@@ -1218,12 +1223,14 @@ window.DalsuGame = window.DalsuGame || {};
     consultBubble: '안녕! 난 디자이너 미미야! 예쁜 방 골라볼까? ✨',
     consultPreviewHouse: null,
     consultPreviewTitle: '',
+    kioskAnim: null,
 
     enter() {
       this.time = 0;
       this.tabIdx = 0; // Opens directly into 🎀 상담실 so kids see Designer Mimi & visual sets immediately!
       this.selIdx = 0;
       this.tipIdx = 0;
+      this.kioskAnim = null;
       const unlocked = (G.state.house && Array.isArray(G.state.house.unlockedRooms)) ? G.state.house.unlockedRooms : ['living'];
       this.targetRoomId = unlocked.includes(G.state.house.activeRoom) ? G.state.house.activeRoom : 'living';
       this.designerMood = 'sparkle';
@@ -1389,11 +1396,80 @@ window.DalsuGame = window.DalsuGame || {};
       }
     },
 
+    switchTab(nextIdx) {
+      this.tabIdx = ((nextIdx % SHOP_INT_TABS.length) + SHOP_INT_TABS.length) % SHOP_INT_TABS.length;
+      this.selIdx = 0;
+      const tb = SHOP_INT_TABS[this.tabIdx];
+      if (tb && tb.id === 'legend' && G.state.adventure && G.state.adventure.legendCard) {
+        this.startLegendKioskAnim();
+      } else {
+        G.Audio.sfx.uiMove();
+        this.renderOverlay();
+      }
+    },
+
+    startLegendKioskAnim() {
+      this.kioskAnim = { timer: 0, duration: 1.45, scanned: false, verified: false };
+      this.roomPreviewCtx = null;
+      this.consultCtx = null;
+      G.UI.hideOverlay();
+      G.Audio.sfx.uiOk();
+      G.Input.vibrate(120, 0.3, 0.45);
+      G.UI.setHints([
+        { badge: '✕', cls: 'ds-x', label: '인테리어 레전드 키오스크 바로 열기 (Enter/터치)' }
+      ]);
+    },
+
+    finishLegendKioskAnim() {
+      this.kioskAnim = null;
+      this.renderOverlay();
+      G.UI.setHints([
+        { badge: 'L1/R1', cls: 'ds-dpad', label: '코너 이동 (Q/E)' },
+        { badge: '▲▼◀▶', cls: 'ds-dpad', label: '테마 · 물건 선택' },
+        { badge: '✕', cls: 'ds-x', label: '사기 / 바로 꾸미기 (Enter)' },
+        { badge: '○', cls: 'ds-o', label: '마을로 나가기 (Esc)' }
+      ]);
+    },
+
+    onCanvasClick() {
+      if (this.kioskAnim && this.kioskAnim.timer > 0.25) {
+        this.finishLegendKioskAnim();
+      }
+    },
+
     buildOrderedSections() {
       const tab = SHOP_INT_TABS[this.tabIdx];
       if (tab.id === 'consult') {
         this.orderedEntries = [];
         return { tab, unowned: [], owned: [], ordered: [] };
+      }
+      if (tab.id === 'legend') {
+        if (!(G.state.adventure && G.state.adventure.legendCard)) {
+          this.orderedEntries = [];
+          return { tab, unowned: [], owned: [], ordered: [] };
+        }
+        const roomCfg = G.Data.getRoomConfig(G.state.house, this.targetRoomId);
+        const unowned = [];
+        const owned = [];
+        (G.Data.LEGEND_INTERIOR_ITEMS || []).forEach((meta) => {
+          const catList = G.Data.INTERIOR_CATALOG[meta.catId] || [];
+          const item = catList.find((x) => x.id === meta.itemId);
+          if (!item) return;
+          const ownedIds = G.state.house[meta.ownedKey] || [];
+          const isOwned = ownedIds.includes(item.id);
+          const entry = {
+            item,
+            meta,
+            st: { owned: isOwned, equipped: roomCfg[meta.catId] === item.id }
+          };
+          if (isOwned) owned.push(entry);
+          else unowned.push(entry);
+        });
+        const ordered = [];
+        unowned.forEach((e) => { e.navIdx = ordered.length; ordered.push(e); });
+        owned.forEach((e) => { e.navIdx = ordered.length; ordered.push(e); });
+        this.orderedEntries = ordered;
+        return { tab, unowned, owned, ordered };
       }
       if (tab.id === 'rooms') {
         const unlocked = (G.state.house && Array.isArray(G.state.house.unlockedRooms)) ? G.state.house.unlockedRooms : ['living'];
@@ -1412,7 +1488,7 @@ window.DalsuGame = window.DalsuGame || {};
         return { tab, unowned, owned, ordered };
       }
 
-      const list = G.Data.INTERIOR_CATALOG[tab.id] || [];
+      const list = (G.Data.INTERIOR_CATALOG[tab.id] || []).filter((it) => !it.legendOnly);
       const ownedIds = G.state.house[tab.ownedKey] || [];
       const roomCfg = G.Data.getRoomConfig(G.state.house, this.targetRoomId);
       const eqId = roomCfg[tab.id];
@@ -1453,7 +1529,42 @@ window.DalsuGame = window.DalsuGame || {};
       const s = G.state;
 
       if (tab.id === 'rooms') {
+        if (tab.id === 'legend') {
+        const meta = entry.meta;
+        if (!meta) return;
         if (st.owned) {
+          G.Data.setRoomSlot(s.house, this.targetRoomId, meta.catId, item.id);
+          G.Data.saveState(s);
+          G.Audio.sfx.uiOk();
+          const rm = G.Data.HOUSE_ROOMS.find((r) => r.id === this.targetRoomId);
+          this.consultBubble = `👑 [${rm ? rm.name : '방'}]에 전설의 '${item.name}' 배치 완료!! ✨`;
+          this.renderOverlay();
+          return;
+        }
+        if (s.money < item.price) {
+          G.Audio.sfx.error();
+          G.UI.toast(`🪙 돈이 ${item.price - s.money}원 더 필요해요!`);
+          return;
+        }
+        s.money -= item.price;
+        if (!s.house[meta.ownedKey].includes(item.id)) s.house[meta.ownedKey].push(item.id);
+        G.Data.setRoomSlot(s.house, this.targetRoomId, meta.catId, item.id);
+        G.Data.saveState(s, { manual: true });
+        G.UI.updateHUD();
+        G.Audio.sfx.craftDone();
+        G.Input.vibrate(220, 0.45, 0.65);
+        this.checkInteriorMilestones();
+        this.consultBubble = `👑 VIP 레전드 '${item.name}' 구입 & 바로 배치 완료!! ✨`;
+        this.renderOverlay();
+        const newIdx = this.orderedEntries.findIndex((e) => e.item.id === item.id);
+        if (newIdx >= 0 && newIdx !== this.selIdx) {
+          this.selIdx = newIdx;
+          this.renderOverlay();
+        }
+        return;
+      }
+
+      if (st.owned) {
           this.targetRoomId = item.id;
           s.house.activeRoom = item.id;
           G.Data.saveState(s, { silent: true });
@@ -1484,6 +1595,41 @@ window.DalsuGame = window.DalsuGame || {};
         }
         this.consultBubble = `축하해요!! 「${item.emoji} ${item.name}」 확장 공사 완료!! 이제 달수 집에서 바로 걸어 들어갈 수 있어요! 🎉`;
         this.renderOverlay();
+        return;
+      }
+
+      if (tab.id === 'legend') {
+        const meta = entry.meta;
+        if (!meta) return;
+        if (st.owned) {
+          G.Data.setRoomSlot(s.house, this.targetRoomId, meta.catId, item.id);
+          G.Data.saveState(s);
+          G.Audio.sfx.uiOk();
+          const rm = G.Data.HOUSE_ROOMS.find((r) => r.id === this.targetRoomId);
+          this.consultBubble = `👑 [${rm ? rm.name : '방'}]에 전설의 '${item.name}' 배치 완료!! ✨`;
+          this.renderOverlay();
+          return;
+        }
+        if (s.money < item.price) {
+          G.Audio.sfx.error();
+          G.UI.toast(`🪙 돈이 ${item.price - s.money}원 더 필요해요!`);
+          return;
+        }
+        s.money -= item.price;
+        if (!s.house[meta.ownedKey].includes(item.id)) s.house[meta.ownedKey].push(item.id);
+        G.Data.setRoomSlot(s.house, this.targetRoomId, meta.catId, item.id);
+        G.Data.saveState(s, { manual: true });
+        G.UI.updateHUD();
+        G.Audio.sfx.craftDone();
+        G.Input.vibrate(220, 0.45, 0.65);
+        this.checkInteriorMilestones();
+        this.consultBubble = `👑 VIP 레전드 '${item.name}' 구입 & 바로 배치 완료!! ✨`;
+        this.renderOverlay();
+        const newIdx = this.orderedEntries.findIndex((e) => e.item.id === item.id);
+        if (newIdx >= 0 && newIdx !== this.selIdx) {
+          this.selIdx = newIdx;
+          this.renderOverlay();
+        }
         return;
       }
 
@@ -1604,7 +1750,7 @@ window.DalsuGame = window.DalsuGame || {};
             <div class="ui-title">🎀 미미의 인테리어 상담실 <span class="shop-count-pill">🪙 ${G.state.money}원</span></div>
             <div class="ui-tabs">
               ${SHOP_INT_TABS.map((tb, i) => `
-                <button class="ui-tab ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
+                <button class="ui-tab ${tb.id === 'legend' ? 'legend-tab' : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
               `).join('')}
             </div>
             <button class="ui-close-btn" id="int-close" type="button">○ 나가기</button>
@@ -1729,12 +1875,7 @@ window.DalsuGame = window.DalsuGame || {};
         };
       });
       document.querySelectorAll('.ui-tab[data-tab]').forEach((btn) => {
-        btn.onclick = () => {
-          this.tabIdx = Number(btn.dataset.tab);
-          this.selIdx = 0;
-          G.Audio.sfx.uiMove();
-          this.renderOverlay();
-        };
+        btn.onclick = () => this.switchTab(Number(btn.dataset.tab));
       });
       document.querySelectorAll('.consult-theme-card[data-tip-idx]').forEach((btn) => {
         btn.onclick = () => this.selectConsultTheme(Number(btn.dataset.tipIdx));
@@ -1748,6 +1889,49 @@ window.DalsuGame = window.DalsuGame || {};
       const activeTab = SHOP_INT_TABS[this.tabIdx];
       if (activeTab && activeTab.id === 'consult') {
         this.renderConsultStudioOverlay();
+        return;
+      }
+
+      // Locked Legend Kiosk screen inside Interior Shop!
+      const hasLegend = !!(G.state.adventure && G.state.adventure.legendCard);
+      if (activeTab && activeTab.id === 'legend' && !hasLegend) {
+        this.orderedEntries = [];
+        const rCards = (G.state.adventure && G.state.adventure.rainbowCards) || 0;
+        const html = `
+          <div class="ui-card shop-card">
+            <div class="ui-header">
+              <div class="ui-title">🛋️ 인테리어 가게 <span class="shop-count-pill">🪙 ${G.state.money}원</span></div>
+              <div class="ui-tabs">
+                ${SHOP_INT_TABS.map((tb, i) => `
+                  <button class="ui-tab ${tb.id === 'legend' ? 'legend-tab' : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
+                `).join('')}
+              </div>
+              <button class="ui-close-btn" id="int-close" type="button">○ 나가기</button>
+            </div>
+            <div class="legend-locked-box">
+              <div class="legend-locked-icon">👑🏡🔒</div>
+              <div class="legend-locked-title">인테리어 레전드 VIP 키오스크</div>
+              <div class="legend-locked-desc">
+                보물섬 엔딩 <strong>3회차</strong>를 클리어하고 <strong>🌈 무지개 카드 3장</strong>으로<br/>
+                <strong>[👑 나만의 레전드 카드]</strong>를 받으면 열리는 비밀 VIP 인테리어 키오스크예요!
+              </div>
+              <div class="legend-locked-pips">
+                ${[1, 2, 3].map((n) => `<span class="legend-pip ${n <= rCards ? 'got' : ''}">${n <= rCards ? `🌈 카드 #${n} 획득!` : `🔒 비밀 카드 #${n}`}</span>`).join('')}
+              </div>
+              <div class="legend-locked-hint">✨ 다이아 궁전 벽지 · 무지개 왕좌 침대 · 오로라 샹들리에 · [나의 레전드 카드 황금 액자]가 기다려요!</div>
+            </div>
+          </div>
+        `;
+        G.UI.showOverlay(html);
+        this.roomPreviewCtx = null;
+        this.consultCtx = null;
+        document.getElementById('int-close').onclick = () => {
+          G.Audio.sfx.uiBack();
+          G.switchScene('village', { spawnAt: 'interior' });
+        };
+        document.querySelectorAll('.ui-tab[data-tab]').forEach((btn) => {
+          btn.onclick = () => this.switchTab(Number(btn.dataset.tab));
+        });
         return;
       }
 
@@ -1788,10 +1972,10 @@ window.DalsuGame = window.DalsuGame || {};
       const html = `
         <div class="ui-card shop-card">
           <div class="ui-header">
-            <div class="ui-title">🛋️ 인테리어 가게 <span class="shop-count-pill">수집 ${owned.length}/${ordered.length} · 🪙 ${G.state.money}원</span></div>
+            <div class="ui-title">${tab.id === 'legend' ? '👑 인테리어 레전드 키오스크' : '🛋️ 인테리어 가게'} <span class="shop-count-pill">수집 ${owned.length}/${ordered.length} · 🪙 ${G.state.money}원</span></div>
             <div class="ui-tabs">
               ${SHOP_INT_TABS.map((tb, i) => `
-                <button class="ui-tab ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
+                <button class="ui-tab ${tb.id === 'legend' ? 'legend-tab' : ''} ${i === this.tabIdx ? 'active' : ''}" data-tab="${i}" type="button">${tb.label}</button>
               `).join('')}
             </div>
             <button class="ui-close-btn" id="int-close" type="button">○ 나가기</button>
@@ -1848,7 +2032,7 @@ window.DalsuGame = window.DalsuGame || {};
 
       ordered.forEach((e) => {
         const cv = document.getElementById(`int-thumb-${e.navIdx}`);
-        if (cv) G.HomeArt.drawInteriorThumb(cv.getContext('2d'), tab.id, e.item, this.time);
+        if (cv) G.HomeArt.drawInteriorThumb(cv.getContext('2d'), (tab.id === 'legend' && e.meta) ? e.meta.catId : tab.id, e.item, this.time);
       });
 
       document.getElementById('int-close').onclick = () => {
@@ -1866,12 +2050,7 @@ window.DalsuGame = window.DalsuGame || {};
         };
       });
       document.querySelectorAll('.ui-tab[data-tab]').forEach((btn) => {
-        btn.onclick = () => {
-          this.tabIdx = Number(btn.dataset.tab);
-          this.selIdx = 0;
-          G.Audio.sfx.uiMove();
-          this.renderOverlay();
-        };
+        btn.onclick = () => this.switchTab(Number(btn.dataset.tab));
       });
       document.querySelectorAll('.shelf-tile[data-nav-idx]').forEach((tile) => {
         tile.onclick = () => {
@@ -1903,19 +2082,34 @@ window.DalsuGame = window.DalsuGame || {};
 
     update(dt) {
       this.time += dt;
+      if (this.kioskAnim) {
+        const ka = this.kioskAnim;
+        ka.timer += dt;
+        const p = ka.timer / ka.duration;
+        if (!ka.scanned && p >= 0.42) {
+          ka.scanned = true;
+          G.Audio.sfx.coin();
+          G.Input.vibrate(70, 0.25, 0.4);
+        }
+        if (!ka.verified && p >= 0.62) {
+          ka.verified = true;
+          G.Audio.sfx.craftDone();
+          G.Input.vibrate(180, 0.5, 0.7);
+        }
+        if (ka.timer >= ka.duration || (ka.timer > 0.25 && (G.Input.justPressed.confirm || G.Input.justPressed.cancel))) {
+          this.finishLegendKioskAnim();
+        }
+        return;
+      }
       if (this.designerMoodTimer > 0) {
         this.designerMoodTimer -= dt;
         if (this.designerMoodTimer <= 0) this.designerMood = 'welcome';
       }
       const curTab = SHOP_INT_TABS[this.tabIdx];
       if (G.Input.justPressed.prevTab) {
-        this.tabIdx = (this.tabIdx - 1 + SHOP_INT_TABS.length) % SHOP_INT_TABS.length;
-        this.selIdx = 0;
-        G.Audio.sfx.uiMove(); this.renderOverlay();
+        this.switchTab(this.tabIdx - 1);
       } else if (G.Input.justPressed.nextTab) {
-        this.tabIdx = (this.tabIdx + 1) % SHOP_INT_TABS.length;
-        this.selIdx = 0;
-        G.Audio.sfx.uiMove(); this.renderOverlay();
+        this.switchTab(this.tabIdx + 1);
       } else if (curTab && curTab.id === 'consult') {
         if (G.Input.menuDir.left) this.selectConsultTheme(this.tipIdx - 1);
         else if (G.Input.menuDir.right) this.selectConsultTheme(this.tipIdx + 1);
@@ -1940,6 +2134,11 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     draw(ctx) {
+      if (this.kioskAnim) {
+        const p = Math.min(1, this.kioskAnim.timer / this.kioskAnim.duration);
+        G.WorldArt.drawLegendKioskAnim(ctx, G.state, p, this.time, '👑 인테리어 레전드 VIP 키오스크');
+        return;
+      }
       const g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, '#fef3c7');
       g.addColorStop(1, '#ede9fe');
@@ -1962,6 +2161,10 @@ window.DalsuGame = window.DalsuGame || {};
           const entry = this.getSelectedEntry();
           if (entry) previewRoomId = entry.item.id;
           previewHouse = G.state.house;
+        } else if (tab && tab.id === 'legend') {
+          const entry = this.getSelectedEntry();
+          previewHouse = JSON.parse(JSON.stringify(G.state.house));
+          if (entry && entry.meta) G.Data.setRoomSlot(previewHouse, previewRoomId, entry.meta.catId, entry.item.id);
         } else {
           const entry = this.getSelectedEntry();
           previewHouse = JSON.parse(JSON.stringify(G.state.house));

@@ -78,7 +78,7 @@ window.DalsuGame = window.DalsuGame || {};
     caughtGem: false,
     cried: false,
     newlyGotGem: false,
-    isFinalFirstClear: false,
+    isFinalLoopClear: false,
     totalRewardCoins: 0,
     particles: [],
 
@@ -97,7 +97,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.caughtGem = false;
       this.cried = false;
       this.newlyGotGem = false;
-      this.isFinalFirstClear = false;
+      this.isFinalLoopClear = false;
       this.totalRewardCoins = 0;
       this.particles = [];
 
@@ -147,7 +147,9 @@ window.DalsuGame = window.DalsuGame || {};
 
         // ALL RIDDLES IN SET SOLVED! Unlock next world & grant permanent World Gem!
         const st = this.stage;
-        this.isFinalFirstClear = st.id === '4-2' && !G.state.adventure.endingSeen;
+        const adv = G.state.adventure || G.Data.createDefaultAdventure();
+        // On playthroughs 1, 2, and 3 (until Legend Card is earned!), clearing 4-2 always leads to Treasure Island Ending!
+        this.isFinalLoopClear = st.id === '4-2' && !adv.legendCard;
         G.Data.markStageCleared(G.state, st.id);
         this.newlyGotGem = G.Data.grantWorldGem(G.state, this.gk.gemId);
         const clearBonus = (st.clearBonus || 40) + (this.newlyGotGem ? 0 : 20);
@@ -163,8 +165,15 @@ window.DalsuGame = window.DalsuGame || {};
         G.Audio.sfx.gachaPop();
         G.Input.vibrate(240, 0.5, 0.65);
         this.spawnSparkles(910, 390, 28);
+        const nextRunNum = Math.min(3, (adv.rainbowCards || 0) + 1);
         G.UI.setHints([
-          { badge: '✕', cls: 'ds-x', label: this.isFinalFirstClear ? '💎 보물섬 엔딩 보러가기! (Enter/터치)' : '🎁 커다란 뽑기 보상 받기! (Enter/터치)' }
+          {
+            badge: '✕',
+            cls: 'ds-x',
+            label: this.isFinalLoopClear
+              ? `💎 보물섬 ${nextRunNum}회차 엔딩 보러가기! (Enter/터치)`
+              : '🎁 커다란 뽑기 보상 받기! (Enter/터치)'
+          }
         ]);
       } else {
         // Playful wrong answer -> friendly hint!
@@ -180,8 +189,8 @@ window.DalsuGame = window.DalsuGame || {};
       const minWait = this.gk.isWeepingClam ? 2.1 : 1.1;
       if (this.giftTimer < minWait) return;
       G.Audio.sfx.uiOk();
-      if (this.isFinalFirstClear) {
-        G.switchScene('ending', { replay: false });
+      if (this.isFinalLoopClear) {
+        G.switchScene('ending', { replay: false, loopClear: true });
       } else {
         G.switchScene('gacha', { earnedSoFar: this.totalRewardCoins, clearedStage: this.stage });
       }

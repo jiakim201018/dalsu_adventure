@@ -3,7 +3,7 @@ window.DalsuGame = window.DalsuGame || {};
 (function (G) {
   const LEGACY_SAVE_KEY = 'dalsu_jia_game_save_v1';
   const SAVE_STORE_KEY = 'dalsu_jia_game_slots_v2';
-  const APP_VERSION = '2.1';
+  const APP_VERSION = '2.2';
   const SCHEMA_VERSION = 2;
   const SLOT_COUNT = 3;
   const DEFAULT_SLOT_NAMES = ['달수 1', '달수 2', '달수 3'];
@@ -31,7 +31,9 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'craft_crystal_dress', craftOnly: true, name: '수정 요정 원피스', emoji: '🔮', price: 0, desc: '별빛 수정으로 만든 반짝이는 보랏빛 요정 원피스!' },
     { id: 'craft_forest_cape', craftOnly: true, name: '숲속 다람쥐 망토', emoji: '🍂', price: 0, desc: '황금 도토리 보석으로 만든 포근한 산골 망토!' },
     { id: 'craft_ice_princess', craftOnly: true, name: '얼음공주 눈꽃 드레스', emoji: '❄️', price: 0, desc: '눈꽃 다이아로 만든 반짝반짝 얼음왕국 드레스!' },
-    { id: 'craft_mermaid_dress', craftOnly: true, name: '진주 인어공주 드레스', emoji: '🧜‍♀️', price: 0, desc: '바다 진주로 만든 영롱한 바다빛 인어공주 드레스!' }
+    { id: 'craft_mermaid_dress', craftOnly: true, name: '진주 인어공주 드레스', emoji: '🧜‍♀️', price: 0, desc: '바다 진주로 만든 영롱한 바다빛 인어공주 드레스!' },
+    // ---- Legend Card Kiosk Exclusive Outfit! ----
+    { id: 'legend_emperor_robe', legendOnly: true, name: '무지개 레전드 망토', emoji: '👑', price: 280, desc: '[레전드 키오스크 전용] 찬란한 무지개 별빛이 흐르는 전설의 영웅 망토!' }
   ];
 
   const WINGS = [
@@ -49,7 +51,9 @@ window.DalsuGame = window.DalsuGame || {};
     // ---- Craft-only Treasure Wings ----
     { id: 'craft_crystal_wings', craftOnly: true, name: '수정 프리즘 날개', emoji: '💎', price: 0, desc: '별빛 수정으로 만든 투명하고 눈부신 프리즘 날개!' },
     { id: 'craft_leaf_wings', craftOnly: true, name: '황금 나뭇잎 날개', emoji: '🍃', price: 0, desc: '황금 도토리 보석으로 만든 반짝이는 황금 잎사귀 날개!' },
-    { id: 'craft_frost_wings', craftOnly: true, name: '서리 눈꽃 날개', emoji: '❄️', price: 0, desc: '눈꽃 다이아로 만든 얼음 결정 요정 날개!' }
+    { id: 'craft_frost_wings', craftOnly: true, name: '서리 눈꽃 날개', emoji: '❄️', price: 0, desc: '눈꽃 다이아로 만든 얼음 결정 요정 날개!' },
+    // ---- Legend Card Kiosk Exclusive Wings! ----
+    { id: 'legend_phoenix_wings', legendOnly: true, name: '무지개 불사조 날개', emoji: '🔥', price: 260, desc: '[레전드 키오스크 전용] 황금빛과 무지개 불꽃이 춤추는 전설의 불사조 날개!' }
   ];
 
   const ACCESSORIES = [
@@ -69,7 +73,9 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'craft_acorn_beret', craftOnly: true, name: '황금 도토리 베레모', emoji: '🌰', price: 0, desc: '황금 도토리 보석으로 만든 귀여운 산골 베레모!' },
     { id: 'craft_snow_crown', craftOnly: true, name: '눈꽃 여왕 티아라', emoji: '❄️', price: 0, desc: '눈꽃 다이아가 반짝이는 우아한 얼음 여왕 티아라!' },
     { id: 'craft_pearl_necklace', craftOnly: true, name: '진주 목걸이', emoji: '🫧', price: 0, desc: '울보 조개가 준 바다 진주로 만든 영롱한 진주 목걸이!' },
-    { id: 'craft_pearl_earrings', craftOnly: true, name: '진주 귀걸이', emoji: '✨', price: 0, desc: '양 볼 옆에서 찰랑찰랑 빛나는 사랑스러운 진주 귀걸이!' }
+    { id: 'craft_pearl_earrings', craftOnly: true, name: '진주 귀걸이', emoji: '✨', price: 0, desc: '양 볼 옆에서 찰랑찰랑 빛나는 사랑스러운 진주 귀걸이!' },
+    // ---- Legend Card Kiosk Exclusive Accessory! ----
+    { id: 'legend_crown', legendOnly: true, name: '전설의 다이아 왕관', emoji: '👑', price: 220, desc: '[레전드 키오스크 전용] 무지개 다이아가 반짝이는 전설의 영웅 전용 왕관!' }
   ];
 
   const BOOKS = [
@@ -245,7 +251,8 @@ window.DalsuGame = window.DalsuGame || {};
       { id: 'star_galaxy', name: '반짝 밤하늘 우주 벽지', emoji: '🌌', price: 180, desc: '보랏빛 밤하늘에 금빛 별이 반짝이는 신비한 벽지!' },
       { id: 'royal_gold', name: '핑크 골드 공주 궁전 벽지', emoji: '👑', price: 250, desc: '화려한 황금 문양이 빛나는 최고급 공주님 벽지!' },
       { id: 'aurora_dream', name: '오로라 별빛 드림 벽지', emoji: '🌌', price: 240, desc: '신비로운 파스텔 오로라가 은은하게 흐르는 럭셔리 벽지!' },
-      { id: 'sakura_palace', name: '벚꽃 유리정원 벽지', emoji: '🌸', price: 340, desc: '봄바람에 벚꽃잎이 흩날리는 화사한 유리정원 벽지!' }
+      { id: 'sakura_palace', name: '벚꽃 유리정원 벽지', emoji: '🌸', price: 340, desc: '봄바람에 벚꽃잎이 흩날리는 화사한 유리정원 벽지!' },
+      { id: 'legend_palace_wall', legendOnly: true, name: '레전드 다이아 궁전 벽지', emoji: '👑', price: 240, desc: '[레전드 키오스크 전용] 오로라 무지개와 황금 다이아 문양이 빛나는 궁전 벽지!' }
     ],
     floor: [
       { id: 'wood', name: '따뜻한 원목 바닥', emoji: '🪵', price: 0, desc: '아늑한 기본 나무 마루 바닥이에요!' },
@@ -263,7 +270,8 @@ window.DalsuGame = window.DalsuGame || {};
       { id: 'cat_sofa_bed', name: '아기 고양이 침대', emoji: '🐱', price: 220, desc: '귀여운 고양이 귀 머리판이 달린 노랑 포근 침대!' },
       { id: 'princess_bed', name: '핑크 공주님 왕관 침대', emoji: '👑', price: 310, desc: '하늘하늘 핑크 커튼과 황금 왕관이 빛나는 드림 침대!' },
       { id: 'swan_carriage_bed', name: '백조 마차 드림 침대', emoji: '🦢', price: 360, desc: '우아한 하얀 백조와 금빛 바퀴가 달린 동화 속 침대! (풀 회복)' },
-      { id: 'castle_bunk_bed', name: '동화 성 2층 아지트 침대', emoji: '🏰', price: 480, desc: '미끄럼틀과 비밀 다락이 있는 꿈의 동화 성 침대! (풀 회복)' }
+      { id: 'castle_bunk_bed', name: '동화 성 2층 아지트 침대', emoji: '🏰', price: 480, desc: '미끄럼틀과 비밀 다락이 있는 꿈의 동화 성 침대! (풀 회복)' },
+      { id: 'legend_star_bed', legendOnly: true, name: '무지개 왕좌 드림 침대', emoji: '🌟', price: 320, desc: '[레전드 키오스크 전용] 무지개 캐노피와 별빛 구름이 감싸는 전설의 침대! (풀 회복)' }
     ],
     window: [
       { id: 'basic_win', name: '햇살 나무 창문', emoji: '🪟', price: 0, desc: '따뜻한 햇살이 들어오는 기본 나무 창문이에요!' },
@@ -285,7 +293,8 @@ window.DalsuGame = window.DalsuGame || {};
       { id: 'cozy_fireplace', name: '타닥타닥 핑크 벽난로', emoji: '🔥', price: 270, desc: '따뜻한 모닥불과 마시멜로 향기가 감도는 아늑한 벽난로!' },
       { id: 'dessert_bar', name: '달콤 디저트 카페 바', emoji: '🧁', price: 330, desc: '마카롱과 컵케이크가 가득 진열된 나만의 홈카페 바!' },
       { id: 'grand_piano', name: '황금 그랜드 피아노', emoji: '🎹', price: 420, desc: '건반을 누르면 아름다운 음표가 둥실 떠다니는 그랜드 피아노!' },
-      { id: 'bubble_jacuzzi', name: '별빛 버블 미니 스파', emoji: '🛁', price: 540, desc: '보글보글 무지개 거품이 피어오르는 최고급 힐링 스파! (풀 회복)' }
+      { id: 'bubble_jacuzzi', name: '별빛 버블 미니 스파', emoji: '🛁', price: 540, desc: '보글보글 무지개 거품이 피어오르는 최고급 힐링 스파! (풀 회복)' },
+      { id: 'legend_arcade_throne', legendOnly: true, name: '홀로그램 별빛 분수 소파', emoji: '👑', price: 300, desc: '[레전드 키오스크 전용] 앉으면 무지개 별빛 분수가 솟아나는 황금 라운지 소파! (풀 회복)' }
     ],
     decor: [
       { id: 'none', name: '소품 비워두기', emoji: '✨', price: 0, desc: '깔끔한 방!' },
@@ -307,7 +316,8 @@ window.DalsuGame = window.DalsuGame || {};
       { id: 'rainbow_flags', name: '무지개 파티 깃발', emoji: '🎏', price: 130, desc: '매일매일이 생일 파티처럼 신나는 무지개 천장 깃발!' },
       { id: 'star_pendant', name: '반짝 별빛 드롭 조명', emoji: '⭐', price: 145, desc: '금빛 별 모양 조명이 방 안을 환하게 밝혀줘요!' },
       { id: 'cloud_moon_light', name: '구름 초승달 무드등', emoji: '🌙', price: 210, desc: '폭신한 구름과 노란 초승달이 천장에서 은은하게 빛나요!' },
-      { id: 'golden_lanterns', name: '황금 요정 랜턴 조명', emoji: '🏮', price: 290, desc: '동화 속 궁전처럼 반짝이는 최고급 황금 요정 랜턴!' }
+      { id: 'golden_lanterns', name: '황금 요정 랜턴 조명', emoji: '🏮', price: 290, desc: '동화 속 궁전처럼 반짝이는 최고급 황금 요정 랜턴!' },
+      { id: 'legend_aurora_chandelier', legendOnly: true, name: '전설의 오로라 샹들리에', emoji: '💎', price: 260, desc: '[레전드 키오스크 전용] 천장에서 무지개 보석 빛이 쏟아지는 궁극의 샹들리에!' }
     ],
     wallart: [
       { id: 'heart_clock', name: '기본 하트 액자 & 시계', emoji: '🖼️', price: 0, desc: '귀여운 하트 액자와 둥근 파스텔 벽시계 세트!' },
@@ -315,7 +325,8 @@ window.DalsuGame = window.DalsuGame || {};
       { id: 'cat_clock', name: '야옹 고양이 벽시계', emoji: '🐱', price: 135, desc: '꼬리가 흔들흔들 움직이는 귀여운 고양이 벽시계!' },
       { id: 'plush_shelf', name: '무지개 인형 벽선반', emoji: '🧸', price: 175, desc: '귀여운 미니 인형과 화분이 줄지어 놓인 예쁜 벽선반!' },
       { id: 'star_map', name: '반짝 야광 별자리 지도', emoji: '🌌', price: 220, desc: '밤하늘 반짝이는 별자리가 그려진 신비한 벽 지도!' },
-      { id: 'royal_mirror', name: '황금 왕관 대형 벽거울', emoji: '🪞', price: 310, desc: '황금 왕관 장식이 반짝이는 우아한 공주님 벽거울!' }
+      { id: 'royal_mirror', name: '황금 왕관 대형 벽거울', emoji: '🪞', price: 310, desc: '황금 왕관 장식이 반짝이는 우아한 공주님 벽거울!' },
+      { id: 'legend_card_frame', legendOnly: true, name: '나의 레전드 카드 황금 액자', emoji: '🃏', price: 180, desc: '[레전드 키오스크 전용] 내 이름과 얼굴이 담긴 진짜 레전드 카드를 집 벽에 멋지게 전시!' }
     ]
   };
 
@@ -364,7 +375,8 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'cheese_cat', name: '치즈 고양이 치즈', emoji: '🐱', price: 350, color: '#f59e0b', desc: '골골송을 부르며 집안과 마을을 함께 산책하는 노랑 아기 고양이!', sound: '야옹~ 골골골 ♡' },
     { id: 'berry_bunny', name: '딸기 토끼 뽀삐', emoji: '🐰', price: 440, color: '#fb7185', desc: '깡총깡총 리본을 흔들며 따라오는 사랑스러운 핑크 토끼 친구!', sound: '깡총! 같이 놀자! 🍓' },
     { id: 'crown_duck', name: '왕관 아기오리 삐약이', emoji: '🐥', price: 560, color: '#eab308', desc: '반짝 미니 왕관을 쓰고 뒤뚱뒤뚱 따라오는 귀여운 황금 오리!', sound: '삐약삐약! 반짝반짝! 👑' },
-    { id: 'star_dragon', name: '별빛 유니콘용 아리', emoji: '🐉', price: 780, color: '#a855f7', desc: '무지개 별가루를 흩날리며 둥실 날아다니는 전설의 미니 펫 친구!', sound: '크앙♡ 별빛 마법! ✨' }
+    { id: 'star_dragon', name: '별빛 유니콘용 아리', emoji: '🐉', price: 780, color: '#a855f7', desc: '무지개 별가루를 흩날리며 둥실 날아다니는 전설의 미니 펫 친구!', sound: '크앙♡ 별빛 마법! ✨' },
+    { id: 'legend_pegasus', legendOnly: true, name: '황금 페가수스 루미', emoji: '🦄', price: 380, color: '#f59e0b', desc: '[레전드 키오스크 전용] 황금 날개를 펄럭이며 무지개 가루를 뿌리는 전설의 페가수스!', sound: '히잉~ 레전드 달수님 최고! 🦄✨' }
   ];
 
   const DESIGNER_TIPS = [
@@ -442,7 +454,8 @@ window.DalsuGame = window.DalsuGame || {};
     { id: 'honey', name: '황금 꿀', emoji: '🍯', color: '#facc15' },
     { id: 'peach_jam', name: '신비 복숭아 잼', emoji: '🍑', color: '#fda4af' },
     { id: 'star_sugar', name: '별빛 설탕', emoji: '⭐', color: '#fde047' },
-    { id: 'choco', name: '달콤 초코', emoji: '🍫', color: '#92400e' }
+    { id: 'choco', name: '달콤 초코', emoji: '🍫', color: '#92400e' },
+    { id: 'legend_stardust', legendOnly: true, name: '전설의 별빛 가루', emoji: '✨', color: '#facc15' }
   ];
 
   const RECIPES = [
@@ -505,7 +518,39 @@ window.DalsuGame = window.DalsuGame || {};
       bonusMoney: 35,
       desc: '전설의 재료로 만드는 최고급 3단 무지개 케이크! (에너지 풀 회복 + 35원!)',
       eatLine: '우와아!! 세상에서 제일 맛있는 스페셜 케이크야!! 🎂👑'
+    },
+    {
+      id: 'legend_rainbow_cake',
+      legendOnly: true,
+      price: 160,
+      name: '전설의 무지개 왕관 케이크',
+      emoji: '🎂',
+      needs: { legend_stardust: 1, berry: 1, star_sugar: 1 },
+      heal: 999,
+      bonusMoney: 55,
+      desc: '[레전드 키오스크 전용] 전설의 별빛 가루로 굽는 궁극의 4단 무지개 왕관 케이크! (풀 회복 + 55원!)',
+      eatLine: '우와아아!! 입안에서 무지개 별이 터지는 전설의 맛이야!! 🎂👑✨'
     }
+  ];
+
+  /* =====================================================================
+   * LEGEND CARD KIOSK EXCLUSIVE CATALOGS (Shop & Interior VIP Terminals!)
+   * ===================================================================== */
+  const LEGEND_SHOP_ITEMS = [
+    { id: 'legend_emperor_robe', kind: 'outfit', itemId: 'legend_emperor_robe', name: '무지개 레전드 망토', emoji: '👑', price: 280, desc: '[레전드 키오스크 전용] 찬란한 무지개 별빛이 흐르는 전설의 영웅 망토!' },
+    { id: 'legend_phoenix_wings', kind: 'wings', itemId: 'legend_phoenix_wings', name: '무지개 불사조 날개', emoji: '🔥', price: 260, desc: '[레전드 키오스크 전용] 황금빛과 무지개 불꽃이 춤추는 전설의 불사조 날개!' },
+    { id: 'legend_crown', kind: 'accessory', itemId: 'legend_crown', name: '전설의 다이아 왕관', emoji: '👑', price: 220, desc: '[레전드 키오스크 전용] 무지개 다이아가 반짝이는 전설의 영웅 전용 왕관!' },
+    { id: 'legend_pegasus', kind: 'pet', itemId: 'legend_pegasus', name: '황금 페가수스 루미', emoji: '🦄', price: 380, desc: '[레전드 키오스크 전용] 황금 날개를 펄럭이며 무지개 가루를 뿌리는 전설의 페가수스!' },
+    { id: 'legend_rainbow_cake', kind: 'recipe', itemId: 'legend_rainbow_cake', name: '전설의 왕관 케이크 레시피', emoji: '🎂', price: 160, desc: '[레전드 키오스크 전용] 집 주방에서 궁극의 4단 무지개 왕관 케이크를 굽는 비밀 레시피!' },
+    { id: 'legend_stardust_pack', kind: 'ingredient_pack', ingredientId: 'legend_stardust', qty: 3, name: '전설의 별빛 가루 ×3', emoji: '✨', price: 45, desc: '[레전드 키오스크 전용] 무지개 왕관 케이크를 구울 때 쓰는 반짝 별빛 가루 3개 묶음!' }
+  ];
+
+  const LEGEND_INTERIOR_ITEMS = [
+    { catId: 'wallpaper', ownedKey: 'ownedWallpapers', itemId: 'legend_palace_wall' },
+    { catId: 'bed', ownedKey: 'ownedBeds', itemId: 'legend_star_bed' },
+    { catId: 'furniture', ownedKey: 'ownedFurniture', itemId: 'legend_arcade_throne' },
+    { catId: 'light', ownedKey: 'ownedLights', itemId: 'legend_aurora_chandelier' },
+    { catId: 'wallart', ownedKey: 'ownedWallarts', itemId: 'legend_card_frame' }
   ];
 
   const WORLDS = [
@@ -562,15 +607,64 @@ window.DalsuGame = window.DalsuGame || {};
     return {
       highestUnlocked: 0,
       clearedStages: [],
-      endingSeen: false
+      endingSeen: false,
+      rainbowCards: 0,
+      loopCount: 0,
+      legendCard: false,
+      legendObtainedAt: null
     };
   }
 
   function isWorldCleared(state, worldNum) {
     if (worldNum <= 0) return true;
     const adv = state && state.adventure;
-    if (!adv || !Array.isArray(adv.clearedStages)) return false;
+    if (!adv) return false;
+    // Once a player finishes a loop (or earns Legend Card), all world book tiers stay permanently unlocked!
+    if ((adv.loopCount || 0) >= 1 || (adv.rainbowCards || 0) >= 1 || adv.legendCard || adv.endingSeen) return true;
+    if (!Array.isArray(adv.clearedStages)) return false;
     return adv.clearedStages.includes(`${worldNum}-2`);
+  }
+
+  function completePlaythroughLoop(state) {
+    if (!state) return { runNum: 1, newlyGotLegend: false, rainbowCards: 0, legendCard: false };
+    if (!state.adventure) state.adventure = createDefaultAdventure();
+    const adv = state.adventure;
+    adv.endingSeen = true;
+    adv.loopCount = (adv.loopCount || 0) + 1;
+
+    let newlyGotLegend = false;
+    let runNum = Math.min(3, (adv.rainbowCards || 0) + 1);
+
+    if ((adv.rainbowCards || 0) < 3) {
+      adv.rainbowCards = (adv.rainbowCards || 0) + 1;
+      runNum = adv.rainbowCards;
+      if (adv.rainbowCards >= 3) {
+        if (!adv.legendCard) newlyGotLegend = true;
+        adv.legendCard = true;
+        adv.legendObtainedAt = adv.legendObtainedAt || Date.now();
+        // True Ending complete -> unlock all 8 stages freely for anytime replay!
+        adv.highestUnlocked = STAGES.length - 1;
+        adv.clearedStages = STAGES.map((s) => s.id);
+      } else {
+        // Playthrough 1 or 2 complete -> reset ONLY stage progression back to 1-1 for next sequential loop!
+        // All money, outfits, wings, accessories, books, pets, house rooms/furniture, recipes & gems stay 100% preserved!
+        adv.highestUnlocked = 0;
+        adv.clearedStages = [];
+      }
+    } else {
+      runNum = 3;
+      adv.legendCard = true;
+      adv.highestUnlocked = STAGES.length - 1;
+      adv.clearedStages = STAGES.map((s) => s.id);
+    }
+
+    return {
+      runNum,
+      newlyGotLegend,
+      rainbowCards: adv.rainbowCards,
+      legendCard: !!adv.legendCard,
+      loopCount: adv.loopCount
+    };
   }
 
   function markStageCleared(state, stageId) {
@@ -1133,22 +1227,23 @@ window.DalsuGame = window.DalsuGame || {};
 
   function rollCookingGachaBonus(state) {
     const k = state.kitchen || createDefaultKitchen();
+    const normalIngs = INGREDIENTS.filter((x) => !x.legendOnly);
     // Pick 2 special cooking ingredients!
     const pickedIngs = [];
     for (let i = 0; i < 2; i++) {
-      const ing = INGREDIENTS[Math.floor(Math.random() * INGREDIENTS.length)];
+      const ing = normalIngs[Math.floor(Math.random() * normalIngs.length)];
       k.ingredients[ing.id] = (k.ingredients[ing.id] || 0) + 1;
       pickedIngs.push(ing);
     }
-    // Guarantee unlocking 1 new recipe if any remain locked!
-    const locked = RECIPES.filter((r) => !k.unlockedRecipes.includes(r.id));
+    // Guarantee unlocking 1 new normal recipe if any remain locked!
+    const locked = RECIPES.filter((r) => !r.legendOnly && !k.unlockedRecipes.includes(r.id));
     let newRecipe = null;
     if (locked.length > 0) {
       newRecipe = locked[0];
       k.unlockedRecipes.push(newRecipe.id);
     } else {
       // All recipes unlocked -> extra 3rd rare ingredient!
-      const extraIng = INGREDIENTS[Math.floor(Math.random() * INGREDIENTS.length)];
+      const extraIng = normalIngs[Math.floor(Math.random() * normalIngs.length)];
       k.ingredients[extraIng.id] = (k.ingredients[extraIng.id] || 0) + 1;
       pickedIngs.push(extraIng);
     }
@@ -1337,8 +1432,8 @@ window.DalsuGame = window.DalsuGame || {};
 
     // Special room ambiance particles based on active room!
     let ambiance = 'none';
-    if (activeCfg.wallpaper === 'star_galaxy' || activeCfg.wallpaper === 'aurora_dream' || activeCfg.window === 'moon_lamp' || activeCfg.window === 'aurora_dome_win') ambiance = 'stars';
-    else if (activeCfg.wallpaper === 'pink_ribbon' || activeCfg.wallpaper === 'royal_gold' || activeCfg.wallpaper === 'sakura_palace' || activeCfg.bed === 'princess_bed') ambiance = 'petals';
+    if (activeCfg.wallpaper === 'star_galaxy' || activeCfg.wallpaper === 'aurora_dream' || activeCfg.wallpaper === 'legend_palace_wall' || activeCfg.window === 'moon_lamp' || activeCfg.window === 'aurora_dome_win') ambiance = 'stars';
+    else if (activeCfg.wallpaper === 'pink_ribbon' || activeCfg.wallpaper === 'royal_gold' || activeCfg.wallpaper === 'sakura_palace' || activeCfg.bed === 'princess_bed' || activeCfg.bed === 'legend_star_bed') ambiance = 'petals';
     else if (activeCfg.wallpaper === 'mint_garden' || activeCfg.floor === 'flower_lawn' || activeCfg.decor === 'flower_pot') ambiance = 'blossoms';
     else if (rank.lv >= 3) ambiance = 'sparkles';
 
@@ -1349,11 +1444,11 @@ window.DalsuGame = window.DalsuGame || {};
     if (!state) return null;
     // Exciting 140-coin Luxury Shop Capsule: structured visual cards for full-screen reveal!
     const lockedCraft = CRAFT_RECIPES.filter((r) => !(state.crafting && state.crafting.unlockedRecipes.includes(r.id)));
-    const lockedCook = RECIPES.filter((r) => !(state.kitchen && state.kitchen.unlockedRecipes.includes(r.id)));
+    const lockedCook = RECIPES.filter((r) => !r.legendOnly && !(state.kitchen && state.kitchen.unlockedRecipes.includes(r.id)));
     const unownedDressups = [
-      ...OUTFITS.filter((o) => !o.craftOnly && o.price > 0 && o.price <= 180 && !state.ownedOutfits.includes(o.id)).map((item) => ({ slot: 'outfits', item })),
-      ...WINGS.filter((w) => !w.craftOnly && w.price > 0 && w.price <= 180 && !state.ownedWings.includes(w.id)).map((item) => ({ slot: 'wings', item })),
-      ...ACCESSORIES.filter((a) => !a.craftOnly && a.price > 0 && a.price <= 180 && !state.ownedAccessories.includes(a.id)).map((item) => ({ slot: 'accessories', item }))
+      ...OUTFITS.filter((o) => !o.craftOnly && !o.legendOnly && o.price > 0 && o.price <= 180 && !state.ownedOutfits.includes(o.id)).map((item) => ({ slot: 'outfits', item })),
+      ...WINGS.filter((w) => !w.craftOnly && !w.legendOnly && w.price > 0 && w.price <= 180 && !state.ownedWings.includes(w.id)).map((item) => ({ slot: 'wings', item })),
+      ...ACCESSORIES.filter((a) => !a.craftOnly && !a.legendOnly && a.price > 0 && a.price <= 180 && !state.ownedAccessories.includes(a.id)).map((item) => ({ slot: 'accessories', item }))
     ];
     const roll = Math.random();
 
@@ -1430,10 +1525,11 @@ window.DalsuGame = window.DalsuGame || {};
     // 4. Gourmet Ingredient Basket x3 (3 big visual ingredient cards!)
     if (roll < 0.87) {
       if (!state.kitchen) state.kitchen = createDefaultKitchen();
+      const normalIngs = INGREDIENTS.filter((x) => !x.legendOnly);
       const got = [];
       const cards = [];
       for (let i = 0; i < 3; i++) {
-        const ing = INGREDIENTS[Math.floor(Math.random() * INGREDIENTS.length)];
+        const ing = normalIngs[Math.floor(Math.random() * normalIngs.length)];
         state.kitchen.ingredients[ing.id] = (state.kitchen.ingredients[ing.id] || 0) + 1;
         got.push(`${ing.emoji}${ing.name}`);
         cards.push({
@@ -1704,8 +1800,7 @@ window.DalsuGame = window.DalsuGame || {};
     }
     m.kitchen = k;
 
-    // Migrate & validate 4-world / 8-stage adventure progression
-    const aBase = createDefaultAdventure();
+    // Migrate & validate 4-world / 8-stage adventure progression + Multi-Playthrough Rainbow/Legend Cards!
     const aRaw = (m.adventure && typeof m.adventure === 'object') ? m.adventure : {};
     const cleared = uniqArr(aRaw.clearedStages, []).filter((id) => STAGES.some((s) => s.id === id));
     let highest = Math.max(0, Math.min(STAGES.length - 1, Math.floor(Number(aRaw.highestUnlocked) || 0)));
@@ -1713,10 +1808,17 @@ window.DalsuGame = window.DalsuGame || {};
       const st = STAGES.find((s) => s.id === id);
       if (st && st.index + 1 < STAGES.length) highest = Math.max(highest, st.index + 1);
     });
+    const rainbowCards = Math.max(0, Math.min(3, Math.floor(Number(aRaw.rainbowCards) || 0)));
+    const legendCard = !!aRaw.legendCard || rainbowCards >= 3;
+    const loopCount = Math.max(rainbowCards, Math.floor(Number(aRaw.loopCount) || 0));
     m.adventure = {
-      highestUnlocked: highest,
-      clearedStages: cleared,
-      endingSeen: !!aRaw.endingSeen
+      highestUnlocked: legendCard ? STAGES.length - 1 : highest,
+      clearedStages: legendCard ? STAGES.map((s) => s.id) : cleared,
+      endingSeen: !!aRaw.endingSeen || loopCount > 0,
+      rainbowCards: legendCard ? 3 : rainbowCards,
+      loopCount,
+      legendCard,
+      legendObtainedAt: aRaw.legendObtainedAt ? Number(aRaw.legendObtainedAt) : null
     };
 
     // Migrate & validate permanent World Gems & Gacha Craft Recipes!
@@ -2112,6 +2214,8 @@ window.DalsuGame = window.DalsuGame || {};
     rollGoldShopGacha,
     INGREDIENTS,
     RECIPES,
+    LEGEND_SHOP_ITEMS,
+    LEGEND_INTERIOR_ITEMS,
     WORLDS,
     STAGES,
     WORLD_GEMS,
@@ -2126,6 +2230,7 @@ window.DalsuGame = window.DalsuGame || {};
     getCraftItemMeta,
     isWorldCleared,
     markStageCleared,
+    completePlaythroughLoop,
     rollCookingGachaBonus,
     getHouseScore,
     createDefaultState,

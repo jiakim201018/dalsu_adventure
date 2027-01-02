@@ -45,6 +45,11 @@ window.DalsuGame = window.DalsuGame || {};
       return !!(G.state.kitchen && G.state.kitchen.unlockedRecipes.includes(recipe.id));
     },
 
+    getVisibleRecipes() {
+      const hasLegend = !!(G.state.adventure && G.state.adventure.legendCard);
+      return G.Data.RECIPES.filter((r) => !r.legendOnly || this.isUnlocked(r) || hasLegend);
+    },
+
     spawnSparkles(x, y, count = 14, kind = 'mix') {
       const cols = ['#fde047', '#fb7185', '#38bdf8', '#34d399', '#f472b6'];
       for (let i = 0; i < count; i++) {
@@ -62,11 +67,14 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     startCooking() {
-      const recipe = G.Data.RECIPES[this.selIdx];
+      const recipes = this.getVisibleRecipes();
+      const recipe = recipes[this.selIdx];
       if (!recipe) return;
       if (!this.isUnlocked(recipe)) {
         G.Audio.sfx.error();
-        G.UI.toast('🔒 동굴 스테이지를 클리어하고 뽑기를 돌리면 새 레시피가 열려요!');
+        G.UI.toast(recipe.legendOnly
+          ? '👑 상점 [레전드 키오스크]에서 전설의 왕관 케이크 레시피를 살 수 있어요!'
+          : '🔒 동굴 스테이지를 클리어하고 뽑기를 돌리면 새 레시피가 열려요!');
         return;
       }
       if (!this.canCook(recipe)) {
@@ -117,7 +125,7 @@ window.DalsuGame = window.DalsuGame || {};
     },
 
     renderRecipeBar() {
-      const recipes = G.Data.RECIPES;
+      const recipes = this.getVisibleRecipes();
       const k = G.state.kitchen;
       if (this.selIdx >= recipes.length) this.selIdx = 0;
 
@@ -140,7 +148,7 @@ window.DalsuGame = window.DalsuGame || {};
                     const ok = have >= qty;
                     return `<span class="cook-req ${ok ? 'ok' : 'no'}">${ing ? ing.emoji : ''}${have}/${qty}</span>`;
                   }).join('')
-                : '<span class="cook-req no">뽑기에서 레시피 해금!</span>';
+                : `<span class="cook-req no">${r.legendOnly ? '👑 레전드 키오스크!' : '뽑기에서 레시피 해금!'}</span>`;
               return `
                 <button class="treat-card cook-card ${sel} ${ready ? 'ready' : unlocked ? 'need' : 'locked'}" data-idx="${i}" type="button">
                   <div class="item-top">
@@ -237,7 +245,7 @@ window.DalsuGame = window.DalsuGame || {};
       this.particles = this.particles.filter((p) => p.life > 0);
 
       if (this.phase === 'select') {
-        const len = G.Data.RECIPES.length;
+        const len = this.getVisibleRecipes().length;
         if (G.Input.menuDir.left) {
           this.selIdx = (this.selIdx - 1 + len) % len;
           G.Audio.sfx.uiMove();
@@ -318,21 +326,23 @@ window.DalsuGame = window.DalsuGame || {};
 
     drawPantryBar(ctx) {
       const k = G.state.kitchen;
+      const hasLegend = !!(G.state.adventure && G.state.adventure.legendCard);
+      const visibleIngs = G.Data.INGREDIENTS.filter((ing) => !ing.legendOnly || hasLegend || ((k && k.ingredients[ing.id]) || 0) > 0);
       ctx.save();
       ctx.fillStyle = 'rgba(255, 253, 247, 0.94)';
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 3;
-      G.Art.drawRoundedRect(ctx, 375, 14, 530, 46, 23);
+      G.Art.drawRoundedRect(ctx, 355, 14, 570, 46, 23);
       ctx.fill(); ctx.stroke();
 
-      ctx.font = '900 16px "Malgun Gothic", sans-serif';
+      ctx.font = '900 15.5px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#334155';
-      const step = 500 / G.Data.INGREDIENTS.length;
-      G.Data.INGREDIENTS.forEach((ing, i) => {
+      const step = 540 / visibleIngs.length;
+      visibleIngs.forEach((ing, i) => {
         const cnt = (k && k.ingredients[ing.id]) || 0;
-        const x = 390 + step * (i + 0.5);
-        ctx.fillStyle = cnt > 0 ? '#1e293b' : '#94a3b8';
+        const x = 370 + step * (i + 0.5);
+        ctx.fillStyle = cnt > 0 ? (ing.legendOnly ? '#b45309' : '#1e293b') : '#94a3b8';
         ctx.fillText(`${ing.emoji} ${cnt}`, x, 43);
       });
       ctx.restore();
@@ -384,12 +394,13 @@ window.DalsuGame = window.DalsuGame || {};
         G.Art.drawRoundedRect(ctx, -86, -104, 172, 22, 11); ctx.fill(); ctx.stroke();
         ctx.restore();
 
-        const selRec = G.Data.RECIPES[this.selIdx];
+        const recipes = this.getVisibleRecipes();
+        const selRec = recipes[this.selIdx] || recipes[0];
         const bubble = this.canCook(selRec)
           ? `와아! '${selRec.name}' 맛있게 만들어 볼까? 🍳`
           : this.isUnlocked(selRec)
-            ? '재료가 부족해~ 동굴 뽑기에서 구해오자! 🍓'
-            : '비밀 레시피야! 동굴 클리어 뽑기에서 찾아보자! 📜';
+            ? (selRec.legendOnly ? '전설의 별빛 가루는 상점 레전드 키오스크에 있어요! ✨' : '재료가 부족해~ 동굴 뽑기에서 구해오자! 🍓')
+            : (selRec.legendOnly ? '상점 [👑 레전드 키오스크]에서 해금하는 비밀 케이크야! 🎂' : '비밀 레시피야! 동굴 클리어 뽑기에서 찾아보자! 📜');
         G.Art.drawSpeechBubble(ctx, 470, 240, bubble, {
           bg: '#ffffff', border: '#ec4899', color: '#9d174d', fontSize: 18
         });

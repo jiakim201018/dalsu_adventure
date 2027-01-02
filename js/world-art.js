@@ -987,6 +987,454 @@ window.DalsuGame = window.DalsuGame || {};
     ctx.restore();
   }
 
+  /* =====================================================================
+   * RAINBOW CARD PIECE (🌈 1 / 2 / 3) & PERSONALIZED LEGEND VIP CARD (👑)
+   * + LEGEND KIOSK CARD-INSERTION ANIMATION!
+   * ===================================================================== */
+  function drawRainbowCardPiece(ctx, x, y, slotNum, unlocked, time = 0, scale = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const w = 136;
+    const h = 186;
+    if (unlocked) {
+      // Shimmering aura glow
+      const glow = ctx.createRadialGradient(0, 0, 20, 0, 0, 118);
+      glow.addColorStop(0, 'rgba(254, 240, 138, 0.78)');
+      glow.addColorStop(0.55, 'rgba(244, 114, 182, 0.35)');
+      glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(0, 0, 118, 0, Math.PI * 2); ctx.fill();
+
+      // Prismatic Rainbow Card body!
+      const rg = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+      const shift = (Math.sin(time * 2.5 + slotNum) + 1) * 0.12;
+      rg.addColorStop(0, '#fb7185');
+      rg.addColorStop(Math.min(0.95, 0.22 + shift), '#fde047');
+      rg.addColorStop(Math.min(0.96, 0.48 + shift * 0.5), '#34d399');
+      rg.addColorStop(Math.min(0.97, 0.74), '#38bdf8');
+      rg.addColorStop(1, '#c084fc');
+      ctx.fillStyle = rg;
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 5;
+      G.Art.drawRoundedRect(ctx, -w / 2, -h / 2, w, h, 18);
+      ctx.fill(); ctx.stroke();
+
+      // Inner crisp frame
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.4;
+      G.Art.drawRoundedRect(ctx, -w / 2 + 8, -h / 2 + 8, w - 16, h - 16, 12);
+      ctx.stroke();
+
+      // Animated holographic sheen sweep
+      ctx.save();
+      G.Art.drawRoundedRect(ctx, -w / 2 + 4, -h / 2 + 4, w - 8, h - 8, 14);
+      ctx.clip();
+      const sx = -150 + ((time * 130 + slotNum * 85) % 340);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+      ctx.beginPath();
+      ctx.moveTo(sx, -h / 2); ctx.lineTo(sx + 34, -h / 2);
+      ctx.lineTo(sx - 20, h / 2); ctx.lineTo(sx - 54, h / 2);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      // Glowing Rainbow Emblem Circle
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, -16, 40, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.font = '44px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🌈', 0, -15);
+      ctx.textBaseline = 'alphabetic';
+
+      // Slot number pill
+      ctx.fillStyle = 'rgba(30, 27, 75, 0.86)';
+      G.Art.drawRoundedRect(ctx, -46, 36, 92, 30, 15);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 15px "Malgun Gothic", sans-serif';
+      ctx.fillText(`카드 #${slotNum}`, 0, 56);
+
+      // Corner stars
+      G.Art.drawStar(ctx, -w / 2 + 20, -h / 2 + 20, 4, 7, 3, '#ffffff');
+      G.Art.drawStar(ctx, w / 2 - 20, -h / 2 + 20, 4, 7, 3, '#fef08a');
+    } else {
+      // Locked mysterious silhouette card slot!
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.62)';
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.55)';
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([9, 7]);
+      G.Art.drawRoundedRect(ctx, -w / 2, -h / 2, w, h, 18);
+      ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.beginPath(); ctx.arc(0, -16, 36, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '38px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🔒', 0, -15);
+      ctx.textBaseline = 'alphabetic';
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '900 15px "Malgun Gothic", sans-serif';
+      ctx.fillText(`비밀 카드 #${slotNum}`, 0, 52);
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * Personalized Holographic Rainbow-Gold LEGEND VIP CARD!
+   * Draws the player's ACTUAL current Dalsu (outfit, wings, accessory) & custom character name!
+   */
+  function drawLegendCard(ctx, x, y, state, time = 0, opts = {}) {
+    const scale = opts.scale !== undefined ? opts.scale : 1;
+    const tilt = opts.tilt || 0;
+    const s = state || G.state || {};
+    const playerName = (s.slotName && String(s.slotName).trim()) ? String(s.slotName).trim() : '달수';
+    const w = 396;
+    const h = 236;
+
+    ctx.save();
+    ctx.translate(x, y);
+    if (tilt) ctx.rotate(tilt);
+    ctx.scale(scale, scale);
+
+    // Radiant golden-rainbow halo behind card
+    if (!opts.noGlow) {
+      const hg = ctx.createRadialGradient(0, 0, 40, 0, 0, 260);
+      hg.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+      hg.addColorStop(0.5, 'rgba(244, 114, 182, 0.34)');
+      hg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.ellipse(0, 0, 260, 180, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Drop shadow
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+    G.Art.drawRoundedRect(ctx, -w / 2 + 6, -h / 2 + 10, w, h, 24);
+    ctx.fill();
+
+    // Base Holographic Gold + Prismatic Rainbow Gradient!
+    const bg = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+    bg.addColorStop(0, '#fef08a');
+    bg.addColorStop(0.24, '#f472b6');
+    bg.addColorStop(0.52, '#38bdf8');
+    bg.addColorStop(0.76, '#c084fc');
+    bg.addColorStop(1, '#facc15');
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = '#fef9c3';
+    ctx.lineWidth = 6.5;
+    G.Art.drawRoundedRect(ctx, -w / 2, -h / 2, w, h, 24);
+    ctx.fill(); ctx.stroke();
+
+    // Royal Dark-Gold Outer Outline & Inner Filigree Border
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 3;
+    G.Art.drawRoundedRect(ctx, -w / 2, -h / 2, w, h, 24);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.lineWidth = 2.4;
+    G.Art.drawRoundedRect(ctx, -w / 2 + 9, -h / 2 + 9, w - 18, h - 18, 17);
+    ctx.stroke();
+
+    // Soft glass overlay plate for crisp legibility
+    ctx.fillStyle = 'rgba(255, 253, 247, 0.24)';
+    G.Art.drawRoundedRect(ctx, -w / 2 + 12, -h / 2 + 12, w - 24, h - 24, 15);
+    ctx.fill();
+
+    // Animated diagonal holographic sheen sweep!
+    ctx.save();
+    G.Art.drawRoundedRect(ctx, -w / 2 + 6, -h / 2 + 6, w - 12, h - 12, 18);
+    ctx.clip();
+    const sweep = -340 + ((time * 210) % 760);
+    const sg = ctx.createLinearGradient(sweep, -h / 2, sweep + 90, h / 2);
+    sg.addColorStop(0, 'rgba(255,255,255,0)');
+    sg.addColorStop(0.5, 'rgba(255,255,255,0.52)');
+    sg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.moveTo(sweep, -h / 2); ctx.lineTo(sweep + 95, -h / 2);
+    ctx.lineTo(sweep + 15, h / 2); ctx.lineTo(sweep - 80, h / 2);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // ---- LEFT GILDED PORTRAIT FRAME WITH PLAYER'S ACTUAL LIVE DALSU! ----
+    const fx = -114;
+    const fy = 6;
+    ctx.save();
+    ctx.fillStyle = '#fffdf7';
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 4.5;
+    G.Art.drawRoundedRect(ctx, fx - 58, fy - 76, 116, 146, 18);
+    ctx.fill(); ctx.stroke();
+
+    // Soft pastel starry backdrop inside portrait frame
+    ctx.save();
+    G.Art.drawRoundedRect(ctx, fx - 54, fy - 72, 108, 138, 14);
+    ctx.clip();
+    const pg = ctx.createLinearGradient(fx, fy - 72, fx, fy + 66);
+    pg.addColorStop(0, '#fdf2f8');
+    pg.addColorStop(0.55, '#fef9c3');
+    pg.addColorStop(1, '#e0f2fe');
+    ctx.fillStyle = pg;
+    ctx.fillRect(fx - 54, fy - 72, 108, 138);
+    G.Art.drawStar(ctx, fx - 34, fy - 50, 4, 6, 2.5, '#facc15');
+    G.Art.drawStar(ctx, fx + 34, fy - 46, 4, 5.5, 2.2, '#f472b6');
+    // Draw Player's ACTUAL Dalsu (current outfit, wings, accessory)!
+    G.Art.drawDalsu(ctx, fx, fy + 48, {
+      state: s,
+      time,
+      scale: 0.92,
+      facing: 1,
+      expression: 'cheer',
+      showWeapon: false,
+      injuryLevel: 0
+    });
+    ctx.restore();
+    ctx.restore();
+
+    // ---- RIGHT PERSONALIZED VIP TEXT & SMART GOLD CHIP ----
+    ctx.save();
+    // Top Royal Header Pill
+    ctx.fillStyle = 'rgba(30, 27, 75, 0.88)';
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.6;
+    G.Art.drawRoundedRect(ctx, -38, -94, 214, 34, 17);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '900 15.5px "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('👑 LEGEND VIP CARD 👑', 69, -71);
+
+    // Metallic Gold IC Chip (just like a real VIP kiosk pass!)
+    const chipX = -32;
+    const chipY = -44;
+    const cg = ctx.createLinearGradient(chipX, chipY, chipX + 42, chipY + 30);
+    cg.addColorStop(0, '#fef08a'); cg.addColorStop(0.5, '#f59e0b'); cg.addColorStop(1, '#fde047');
+    ctx.fillStyle = cg;
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 2;
+    G.Art.drawRoundedRect(ctx, chipX, chipY, 42, 30, 6);
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(chipX + 14, chipY); ctx.lineTo(chipX + 14, chipY + 30);
+    ctx.moveTo(chipX + 28, chipY); ctx.lineTo(chipX + 28, chipY + 30);
+    ctx.moveTo(chipX, chipY + 15); ctx.lineTo(chipX + 42, chipY + 15);
+    ctx.stroke();
+
+    // 3 Mini Rainbow Gem Dots next to chip
+    ['#fb7185', '#fde047', '#38bdf8'].forEach((col, i) => {
+      ctx.fillStyle = col;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(34 + i * 24, -29, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+
+    // Big Personalized Character Name Plaque!
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2.6;
+    G.Art.drawRoundedRect(ctx, -38, -2, 214, 52, 14);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1e1b4b';
+    ctx.font = '900 25px "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    const dispName = playerName.length > 8 ? `${playerName.slice(0, 7)}…` : playerName;
+    ctx.fillText(`${dispName} 님`, 69, 32);
+
+    // Subtitle & Official VIP Serial Stamp
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(30, 27, 75, 0.72)';
+    ctx.shadowBlur = 4;
+    ctx.font = '900 14px "Malgun Gothic", sans-serif';
+    ctx.fillText('✨ 전설의 대모험 완결 VIP 인증 ✨', 69, 73);
+    ctx.font = '800 12.5px "Malgun Gothic", sans-serif';
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText('NO.001 · KIOSK VIP PASS 🌈', 69, 95);
+    ctx.restore();
+
+    // Corner Sparkle Stars
+    G.Art.drawStar(ctx, -w / 2 + 22, -h / 2 + 22, 4, 8, 3, '#ffffff');
+    G.Art.drawStar(ctx, w / 2 - 22, -h / 2 + 22, 4, 8, 3, '#fef08a');
+    G.Art.drawStar(ctx, w / 2 - 22, h / 2 - 22, 4, 7, 2.8, '#ffffff');
+
+    ctx.restore();
+  }
+
+  /**
+   * Sleek Full-Screen Legend Card Kiosk Insertion Animation!
+   * Used when entering the [👑 레전드] Kiosk in ShopScene & InteriorShopScene!
+   * progress: 0..1 (~1.45s)
+   */
+  function drawLegendKioskAnim(ctx, state, progress, time, title = '👑 레전드 VIP 키오스크') {
+    const W = 1280;
+    const H = 720;
+    const p = Math.max(0, Math.min(1, progress));
+    const s = state || G.state || {};
+    const playerName = (s.slotName && String(s.slotName).trim()) ? String(s.slotName).trim() : '달수';
+
+    // Royal deep indigo + golden spotlight backdrop
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#1e1b4b');
+    bg.addColorStop(0.55, '#312e81');
+    bg.addColorStop(1, '#581c87');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Spinning faint golden rays behind kiosk
+    ctx.save();
+    ctx.translate(W / 2, 340);
+    ctx.rotate(time * 0.45);
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.08)';
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate((Math.PI * 2) / 12);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-42, -780); ctx.lineTo(42, -780); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    // ---- GOLDEN VIP KIOSK TERMINAL BODY ----
+    const kx = W / 2;
+    const ky = 305;
+    const verified = p >= 0.62;
+    const scanning = p >= 0.42 && p < 0.62;
+
+    ctx.save();
+    ctx.translate(kx, ky);
+
+    // Kiosk Stand Pedestal
+    ctx.fillStyle = '#475569';
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 4;
+    G.Art.drawRoundedRect(ctx, -120, 190, 240, 160, 18);
+    ctx.fill(); ctx.stroke();
+
+    // Main Kiosk Cabinet
+    const cabG = ctx.createLinearGradient(-230, -230, 230, 220);
+    cabG.addColorStop(0, '#fef08a');
+    cabG.addColorStop(0.28, '#f59e0b');
+    cabG.addColorStop(0.75, '#d97706');
+    cabG.addColorStop(1, '#92400e');
+    ctx.fillStyle = cabG;
+    ctx.strokeStyle = '#fef9c3';
+    ctx.lineWidth = 6;
+    G.Art.drawRoundedRect(ctx, -235, -235, 470, 445, 34);
+    ctx.fill(); ctx.stroke();
+
+    // Kiosk Header Marquee
+    ctx.fillStyle = '#1e1b4b';
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 3.5;
+    G.Art.drawRoundedRect(ctx, -195, -214, 390, 48, 22);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '900 22px "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, 0, -182);
+
+    // Kiosk Digital Display Screen
+    const scrBg = verified ? '#064e3b' : scanning ? '#0c4a6e' : '#0f172a';
+    ctx.fillStyle = scrBg;
+    ctx.strokeStyle = verified ? '#34d399' : '#38bdf8';
+    ctx.lineWidth = 4.5;
+    G.Art.drawRoundedRect(ctx, -195, -148, 390, 204, 20);
+    ctx.fill(); ctx.stroke();
+
+    // Screen Content by Phase!
+    if (!verified && !scanning) {
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = '900 24px "Malgun Gothic", sans-serif';
+      ctx.fillText('💳 레전드 카드를 넣어주세요!', 0, -64);
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 32px sans-serif';
+      ctx.fillText('⬇  쓱— 투입 중!  ⬇', 0, -12 + Math.sin(time * 10) * 6);
+    } else if (scanning) {
+      const scanP = (p - 0.42) / 0.20;
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '900 26px "Malgun Gothic", sans-serif';
+      ctx.fillText('✨ VIP 홀로그램 확인 중…', 0, -62);
+      // Glowing cyan scan bar sweeping across screen!
+      ctx.fillStyle = '#0ea5e9';
+      G.Art.drawRoundedRect(ctx, -140, -24, 280, 26, 13); ctx.fill();
+      ctx.fillStyle = '#fde047';
+      G.Art.drawRoundedRect(ctx, -136, -20, Math.max(18, 272 * scanP), 18, 9); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 16px "Malgun Gothic", sans-serif';
+      ctx.fillText('삐빅! 카드 인식 완료!', 0, 32);
+    } else {
+      // Verified! Green/Rainbow celebration!
+      const vPop = Math.min(1, (p - 0.62) / 0.14);
+      ctx.save();
+      ctx.scale(0.85 + vPop * 0.15, 0.85 + vPop * 0.15);
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath(); ctx.arc(0, -86, 36, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(-16, -86); ctx.lineTo(-4, -73); ctx.lineTo(18, -99); ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 26px "Malgun Gothic", sans-serif';
+      ctx.fillText('✅ VIP 인증 완료!!', 0, -18);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 22px "Malgun Gothic", sans-serif';
+      ctx.fillText(`어서 오세요, ${playerName} 님! 👑`, 0, 22);
+      ctx.restore();
+    }
+
+    // ---- GLOWING CARD READER SLOT & SLIDING PERSONALIZED LEGEND CARD! ----
+    const slotY = 112;
+    // Reader bezel
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = verified ? '#34d399' : '#facc15';
+    ctx.lineWidth = 4;
+    G.Art.drawRoundedRect(ctx, -162, slotY - 22, 324, 56, 16);
+    ctx.fill(); ctx.stroke();
+
+    // Glowing dark slit where card slides in!
+    ctx.fillStyle = '#020617';
+    G.Art.drawRoundedRect(ctx, -138, slotY - 7, 276, 16, 8);
+    ctx.fill();
+    // LED indicator light next to slot
+    ctx.fillStyle = verified ? '#4ade80' : scanning ? '#38bdf8' : '#facc15';
+    ctx.beginPath(); ctx.arc(146, slotY + 2, 7, 0, Math.PI * 2); ctx.fill();
+
+    // Clip BELOW the slit so the Legend Card literally disappears INSIDE the slot!
+    const insertP = Math.min(1, p / 0.48);
+    const easeIn = insertP * insertP * (3 - 2 * insertP);
+    if (p < 0.72) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-340, slotY + 1, 680, 500);
+      ctx.clip();
+      const cardY = (slotY + 235) - easeIn * 238; // slides smoothly UP right into the slot!
+      drawLegendCard(ctx, 0, cardY, s, time, { scale: 0.64, noGlow: true });
+      ctx.restore();
+    }
+
+    // Sparkles bursting out when verified!
+    if (verified) {
+      const vp = (p - 0.62) / 0.38;
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + time * 1.4;
+        const dist = 90 + vp * 195;
+        G.Art.drawStar(ctx, Math.cos(a) * dist, -40 + Math.sin(a) * dist * 0.65, 5, 13 * (1 - vp * 0.4), 5.5,
+          i % 2 === 0 ? '#fef08a' : '#f472b6', '#ffffff');
+      }
+    }
+
+    ctx.restore();
+
+    // Bottom subtle skip hint
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.78)';
+    ctx.font = '800 16px "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(verified ? '✨ 비밀 레전드 상품 진열대가 열립니다!! ✨' : '💳 레전드 카드 투입 중… (터치/✕ 바로 열기)', W / 2, H - 30);
+    ctx.restore();
+  }
+
   G.WorldArt = {
     drawDalsuCar,
     drawDalsuBoat,
@@ -994,6 +1442,9 @@ window.DalsuGame = window.DalsuGame || {};
     drawTreasureChest,
     drawParentDalsu,
     drawWorldGem,
-    drawGatekeeper
+    drawGatekeeper,
+    drawRainbowCardPiece,
+    drawLegendCard,
+    drawLegendKioskAnim
   };
 })(window.DalsuGame);

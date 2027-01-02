@@ -291,6 +291,31 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
         drawStar(ctx, -30, -8, 4, 5.5, 2.2, '#fef08a');
         drawStar(ctx, -22, 12, 4, 4, 1.8, '#ffffff');
+      } else if (wingType === 'legend_phoenix_wings') {
+        // Radiant Legend Rainbow-Gold Phoenix Feathered Wings!
+        const g = ctx.createLinearGradient(-58, -36, 4, 30);
+        g.addColorStop(0, '#fef08a');
+        g.addColorStop(0.28, '#fb7185');
+        g.addColorStop(0.58, '#f59e0b');
+        g.addColorStop(0.82, '#38bdf8');
+        g.addColorStop(1, '#c084fc');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(0, -6);
+        ctx.bezierCurveTo(-20, -44, -62, -32, -54, -4);
+        ctx.lineTo(-42, -2);
+        ctx.bezierCurveTo(-60, 12, -46, 28, -28, 24);
+        ctx.bezierCurveTo(-32, 36, -10, 36, 4, 16);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Shimmering gold feather veins + embers!
+        ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-6, -4); ctx.quadraticCurveTo(-30, -24, -48, -14);
+        ctx.moveTo(-6, 6); ctx.quadraticCurveTo(-28, 8, -42, 18);
+        ctx.stroke();
+        drawStar(ctx, -40, -20 + Math.sin(time * 7) * 3, 5, 6.5, 2.6, '#ffffff', '#f59e0b');
+        drawStar(ctx, -28, 18 + Math.cos(time * 7) * 2.5, 4, 5, 2, '#fef08a');
       }
 
       ctx.restore();
@@ -623,6 +648,27 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = '#fff1f2';
       ctx.beginPath(); ctx.ellipse(0, 15, 22, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       drawStar(ctx, 0, 6, 5, 5.5, 2.4, '#fde047');
+    } else if (outfitId === 'legend_emperor_robe') {
+      // Shimmering Holographic Rainbow-Gold Legend Hero Robe & Royal Mantle!
+      const g = ctx.createLinearGradient(-26, -4, 26, 38);
+      g.addColorStop(0, '#fef08a');
+      g.addColorStop(0.32, '#f472b6');
+      g.addColorStop(0.66, '#38bdf8');
+      g.addColorStop(1, '#a855f7');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(-18, -4); ctx.lineTo(18, -4); ctx.lineTo(31, 35);
+      ctx.quadraticCurveTo(0, 44, -31, 35); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Golden royal shoulder mantle + white fluff trim!
+      ctx.fillStyle = '#ffffff';
+      drawRoundedRect(ctx, -21, -6, 42, 10, 5); ctx.fill(); ctx.stroke();
+      // Central golden sash & Legend Diamond Star brooch!
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-5, 4, 10, 32); ctx.strokeRect(-5, 4, 10, 32);
+      drawStar(ctx, 0, 10, 5, 8.5, 3.6, '#ffffff', '#b45309');
+      drawStar(ctx, -15, 24, 4, 5, 2, '#fef08a');
+      drawStar(ctx, 15, 24, 4, 5, 2, '#ffffff');
     }
 
     ctx.restore();
@@ -1043,6 +1089,22 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.ellipse(0, floatY - 5, 16, 5, 0, 0, Math.PI * 2); ctx.stroke();
       drawStar(ctx, Math.cos(time * 4) * 22, floatY, 4, 5.5, 2.2, '#ffffff');
+    } else if (accId === 'legend_crown') {
+      // Grand Diamond-Encrusted Rainbow-Gold Legend Crown!
+      ctx.translate(0, -52);
+      const cg = ctx.createLinearGradient(-20, -22, 20, 4);
+      cg.addColorStop(0, '#fef08a'); cg.addColorStop(0.5, '#f59e0b'); cg.addColorStop(1, '#fde047');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.moveTo(-20, 4); ctx.lineTo(-22, -13); ctx.lineTo(-10, -4); ctx.lineTo(0, -23);
+      ctx.lineTo(10, -4); ctx.lineTo(22, -13); ctx.lineTo(20, 4); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Rainbow jewels embedded in crown!
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, -9, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(-11, -3, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(11, -3, 3.2, 0, Math.PI * 2); ctx.fill();
+      // Floating Legend aura star!
+      drawStar(ctx, 0, -28 + Math.sin(time * 6) * 2.5, 5, 6.5, 2.8, '#ffffff', '#f59e0b');
     }
 
     ctx.restore();

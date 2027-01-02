@@ -27,6 +27,11 @@ window.DalsuGame = window.DalsuGame || {};
       visitLines: [
         '우와아~ 달수네 집 진짜 잡지에 나올 것처럼 예쁘다!! 📸💖',
         '나중에 나랑 여기서 딸기 티타임 꼭 하자!! 🍰🎀'
+      ],
+      legendChats: [
+        '우와아아!! {NAME}님!! 반짝반짝 레전드 카드 진짜예요?! 눈이 부셔요!! 👑✨',
+        '레전드 VIP 키오스크에 무지개 레전드 망토랑 불사조 날개가 나왔대요! 사인해 주세요!! 🐰💖',
+        '우리 마을에 진짜 레전드 영웅이 살다니!! 오늘부터 {NAME}님 팬클럽 회장 할래요!! 🎀🏆'
       ]
     },
     {
@@ -47,6 +52,11 @@ window.DalsuGame = window.DalsuGame || {};
       visitLines: [
         '달수네 집에서 달콤한 빵 냄새가 나는 것 같아! 너무 포근해~ 🐻🍯',
         '침대가 너무 폭신해 보여서 나도 잠깐 낮잠 자고 싶어져! 💤'
+      ],
+      legendChats: [
+        '헉!! {NAME}님 주머니에서 무지개빛이 쏟아져요!! 그게 바로 전설의 레전드 카드?! 👑🐻',
+        '레전드 키오스크에서 [전설의 무지개 왕관 케이크] 레시피를 살 수 있대요! 구우면 한 입만요~ 🎂✨',
+        '보물섬을 세 번이나 정복한 {NAME}님을 위해 특별 특대 팬케이크를 구워드려야겠어!! 🥞🏆'
       ]
     },
     {
@@ -67,6 +77,11 @@ window.DalsuGame = window.DalsuGame || {};
       visitLines: [
         '우와냥!! 인테리어 센스가 장난 아닌데?! 별 다섯 개 주고 싶어! ⭐⭐⭐⭐⭐',
         '우리 집도 달수처럼 예쁘게 꾸며봐야겠다냥~ 🐱✨'
+      ],
+      legendChats: [
+        '우와냥!! 진짜 빛나는 레전드 카드다냥!! {NAME}님 얼굴이 카드에 딱 박혀 있어!! 🃏👑',
+        '인테리어 가게 [👑 레전드 키오스크]에 카드를 쓱 넣으면 비밀 궁전 가구랑 카드 액자가 열린대냥!! ✨',
+        '벽에 진짜 레전드 카드 황금 액자를 걸어두면 전 세계에서 제일 멋진 집이 될 거야냥!! 🐱💖'
       ]
     },
     {
@@ -87,6 +102,11 @@ window.DalsuGame = window.DalsuGame || {};
       visitLines: [
         '멍멍!! 모험 영웅 달수의 비밀 아지트다!! 너무 멋져!! 🐶🏆',
         '다음 모험 다녀오면 보물 이야기 또 들려줘!! ✨'
+      ],
+      legendChats: [
+        '충성!! 멍멍!! 무지개 카드 3장을 다 모은 전설의 대장 {NAME}님께 경례!! 🫡👑',
+        '하늘에서 레전드 카드가 내려오는 거 온 마을에서 다 봤어요!! 진짜 소름 돋게 멋졌어요!! 🌈⚡',
+        '상점 레전드 키오스크에 황금 페가수스 루미도 기다리고 있대요! 역시 {NAME}님 최고!! 🦄🐶'
       ]
     },
     {
@@ -107,6 +127,11 @@ window.DalsuGame = window.DalsuGame || {};
       visitLines: [
         '와아~ 달수네 집은 별빛처럼 따뜻하고 아늑하네! 🦊🌙',
         '캠핑도 좋지만 이렇게 예쁜 달수 집에서 쉬는 것도 최고다! 💖'
+      ],
+      legendChats: [
+        '어머나!! 별똥별보다 더 찬란하게 빛나는 {NAME}님의 레전드 카드!! 옛 전설이 진짜였어!! 🌠👑',
+        '3회차 진엔딩을 끝낸 진정한 영웅 이야기는 내가 온 세상 캠핑장에서 노래로 들려줄게! 🦊🎶',
+        '엄마 아빠랑 세 번이나 보물섬에서 만났다며?! 정말 세상에서 제일 행복한 전설이야!! 💖🌈'
       ]
     }
   ];
@@ -130,25 +155,31 @@ window.DalsuGame = window.DalsuGame || {};
 
   function getContextualGreeting(nb, state) {
     const s = state || G.state;
+    const name = (s && s.slotName) ? s.slotName : '달수';
     const inj = G.Data.getInjuryLevel(s);
     if (inj >= 2) {
-      return `어머 달수야, 얼굴에 밴드가 많네! 🩹 아프지 않게 얼른 병원에서 치료받고 와!`;
+      return `어머 ${name}야, 얼굴에 밴드가 많네! 🩹 아프지 않게 얼른 병원에서 치료받고 와!`;
+    }
+    // Special awe-struck Village Neighbor reactions when the player holds the Legend Card!
+    if (s.adventure && s.adventure.legendCard && Array.isArray(nb.legendChats) && nb.legendChats.length > 0) {
+      const pick = nb.legendChats[Math.floor(Math.random() * nb.legendChats.length)];
+      return pick.replace(/\{NAME\}/g, name);
     }
     const outfit = G.Data.OUTFITS.find((o) => o.id === s.outfit);
     const acc = G.Data.ACCESSORIES.find((a) => a.id === s.accessory);
     if (nb.id === 'tori' && outfit && outfit.id !== 'none') {
-      return `우와 달수야!! '${outfit.name}' 진짜 너무 잘 어울려!! 오늘 마을 최고의 패셔니스타야! ✨`;
+      return `우와 ${name}야!! '${outfit.name}' 진짜 너무 잘 어울려!! 오늘 마을 최고의 패셔니스타야! ✨`;
     }
-    if (acc && acc.id === 'pearl_necklace') {
+    if (acc && (acc.id === 'pearl_necklace' || acc.id === 'craft_pearl_necklace')) {
       return `와아~ 그 반짝이는 진주 목걸이 직접 만든 거야?! 너무 우아하고 예쁘다!! 🫧💖`;
     }
     const rep = G.Data.getHouseReport(s.house);
     if (nb.id === 'mochi' && rep.rank.lv >= 3) {
-      return `냥~! 달수네 집이 벌써 '${rep.rank.emoji} ${rep.rank.name}'(${rep.score}점)이래!! 대단해냥! 🏡✨`;
+      return `냥~! ${name}네 집이 벌써 '${rep.rank.emoji} ${rep.rank.name}'(${rep.score}점)이래!! 대단해냥! 🏡✨`;
     }
     const cleared = (s.adventure && s.adventure.clearedStages) ? s.adventure.clearedStages.length : 0;
     if (nb.id === 'kong' && cleared >= 4) {
-      return `멍멍!! 벌써 모험 스테이지 ${cleared}개나 깼구나!! 진짜 용감한 대장 달수야!! 🏆`;
+      return `멍멍!! 벌써 모험 스테이지 ${cleared}개나 깼구나!! 진짜 용감한 대장 ${name}야!! 🏆`;
     }
     return nb.chats[Math.floor(Math.random() * nb.chats.length)];
   }
@@ -156,6 +187,10 @@ window.DalsuGame = window.DalsuGame || {};
   function getHousePraise(nb, state) {
     const s = state || G.state;
     const rep = G.Data.getHouseReport(s.house);
+    const activeCfg = G.Data.getRoomConfig ? G.Data.getRoomConfig(s.house, s.house.activeRoom || 'living') : s.house;
+    if (activeCfg && activeCfg.wallart === 'legend_card_frame') {
+      return `우와아!! 벽에 진짜 [🃏 나의 레전드 카드 황금 액자]가 걸려 있어!! 여기가 바로 전설의 VIP 하우스구나!! (${rep.rank.emoji} ${rep.rank.name} · ${rep.score}점!) 👑✨`;
+    }
     const bed = G.Data.INTERIOR_CATALOG.bed.find((b) => b.id === s.house.bed);
     const furn = G.Data.INTERIOR_CATALOG.furniture.find((f) => f.id === s.house.furniture);
     const decor = G.Data.INTERIOR_CATALOG.decor.find((d) => d.id === s.house.decor);
@@ -193,13 +228,17 @@ window.DalsuGame = window.DalsuGame || {};
     sessionGifted[nb.id] = true;
 
     const roll = Math.random();
+    const hasLegend = !!(s.adventure && s.adventure.legendCard);
     let msg = '';
     if (roll < 0.45) {
-      const coins = 8 + hearts * 2;
+      const coins = 8 + hearts * 2 + (hasLegend ? 5 : 0);
       s.money += coins;
-      msg = `달수야 반가워! 이웃 응원 용돈 +${coins}원 챙겨가~ 예쁜 옷이나 가구 사! 🪙✨`;
+      msg = hasLegend
+        ? `👑 레전드 VIP 영웅 응원 용돈 +${coins}원 챙겨가세요!! 레전드 키오스크에서 써 봐요! 🪙✨`
+        : `달수야 반가워! 이웃 응원 용돈 +${coins}원 챙겨가~ 예쁜 옷이나 가구 사! 🪙✨`;
     } else if (roll < 0.80) {
-      const ing = G.Data.INGREDIENTS[Math.floor(Math.random() * G.Data.INGREDIENTS.length)];
+      const normalIngs = G.Data.INGREDIENTS.filter((x) => !x.legendOnly);
+      const ing = normalIngs[Math.floor(Math.random() * normalIngs.length)];
       if (s.kitchen && s.kitchen.ingredients) {
         s.kitchen.ingredients[ing.id] = (s.kitchen.ingredients[ing.id] || 0) + 1;
       }

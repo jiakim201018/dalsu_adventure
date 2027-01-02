@@ -143,6 +143,23 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fillStyle = i % 2 === 0 ? '#f9a8d4' : '#fda4af';
         ctx.beginPath(); ctx.ellipse(px, py, 7, 4, time + i, 0, Math.PI * 2); ctx.fill();
       }
+    } else if (id === 'legend_palace_wall') {
+      // Shimmering Legend Rainbow-Diamond Royal Palace Wallpaper!
+      const g = ctx.createLinearGradient(x0, y0, x0 + w, y0 + wallH);
+      g.addColorStop(0, '#312e81');
+      g.addColorStop(0.35, '#7c3aed');
+      g.addColorStop(0.7, '#ec4899');
+      g.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = g;
+      ctx.fillRect(x0, y0, w, wallH);
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.55)';
+      ctx.lineWidth = 2.4;
+      for (let x = x0 + 24; x < x0 + w; x += 130) {
+        ctx.beginPath();
+        ctx.moveTo(x + 48, y0 + 18); ctx.lineTo(x + 92, y0 + 78); ctx.lineTo(x + 48, y0 + 138); ctx.lineTo(x + 4, y0 + 78); ctx.closePath();
+        ctx.stroke();
+        G.Art.drawStar(ctx, x + 48, y0 + 78, 5, 10, 4.5, '#fef08a', '#f59e0b');
+      }
     } else {
       // Warm cozy cream stripe wallpaper
       ctx.fillStyle = '#fffbeb';
@@ -493,6 +510,24 @@ window.DalsuGame = window.DalsuGame || {};
       // Cute pink mini slide on the right!
       ctx.fillStyle = '#fb7185';
       ctx.beginPath(); ctx.moveTo(96, -90); ctx.lineTo(146, 16); ctx.lineTo(126, 22); ctx.lineTo(84, -84); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (id === 'legend_star_bed') {
+      // Rainbow Canopy Legend Throne Bed!
+      const bg = ctx.createLinearGradient(-120, -145, 120, 15);
+      bg.addColorStop(0, '#fef08a'); bg.addColorStop(0.5, '#f472b6'); bg.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = bg;
+      G.Art.drawRoundedRect(ctx, -120, -112, 240, 124, 18); ctx.fill(); ctx.stroke();
+      // Golden canopy columns & arched rainbow roof!
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-116, -158, 14, 170); ctx.strokeRect(-116, -158, 14, 170);
+      ctx.fillRect(102, -158, 14, 170); ctx.strokeRect(102, -158, 14, 170);
+      ctx.fillStyle = '#fdf2f8';
+      ctx.beginPath(); ctx.arc(0, -146, 118, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Cloud pillow & sparkling quilt!
+      ctx.fillStyle = '#ffffff'; G.Art.drawRoundedRect(ctx, -96, -42, 198, 52, 14); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#c084fc'; G.Art.drawRoundedRect(ctx, -20, -44, 122, 54, 14); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fef08a'; G.Art.drawRoundedRect(ctx, -88, -58, 56, 24, 10); ctx.fill(); ctx.stroke();
+      G.Art.drawStar(ctx, 0, -172 + Math.sin(time * 5) * 4, 5, 16, 7, '#fde047', '#b45309');
+      G.Art.drawStar(ctx, 44, -18, 5, 11, 5, '#fef08a');
     } else {
       ctx.fillStyle = '#d97706'; G.Art.drawRoundedRect(ctx, -114, -76, 22, 88, 7); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffffff'; G.Art.drawRoundedRect(ctx, -94, -30, 198, 42, 10); ctx.fill(); ctx.stroke();
@@ -667,6 +702,25 @@ window.DalsuGame = window.DalsuGame || {};
       // Cute golden rubber ducky floating inside!
       ctx.fillStyle = '#fde047'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.arc(16, -16 + Math.sin(time * 4) * 2, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (id === 'legend_arcade_throne') {
+      // Holographic Starlight Fountain Royal Sofa!
+      const sg = ctx.createLinearGradient(-76, -88, 76, 16);
+      sg.addColorStop(0, '#f472b6'); sg.addColorStop(0.5, '#c084fc'); sg.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = sg;
+      G.Art.drawRoundedRect(ctx, -76, -78, 152, 86, 22); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      G.Art.drawRoundedRect(ctx, -64, -38, 128, 42, 14); ctx.fill(); ctx.stroke();
+      // Royal golden crown backrest!
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(-42, -78); ctx.lineTo(-48, -110); ctx.lineTo(-18, -92); ctx.lineTo(0, -118);
+      ctx.lineTo(18, -92); ctx.lineTo(48, -110); ctx.lineTo(42, -78); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Sparkling holographic mini stars rising from sofa armrests!
+      [-58, 58].forEach((sx, idx) => {
+        const lift = ((time * 36 + idx * 18) % 36);
+        G.Art.drawStar(ctx, sx, -76 - lift, 4, 8, 3.2, idx === 0 ? '#38bdf8' : '#fef08a');
+      });
     }
     ctx.restore();
   }
@@ -910,6 +964,35 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.beginPath(); ctx.moveTo(12, -37); ctx.lineTo(20, -50); ctx.lineTo(18, -35); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(16, -27, 2.5, 0, Math.PI * 2); ctx.fill();
       G.Art.drawStar(ctx, -18, -6, 4, 5, 2, '#fef08a');
+    } else if (petId === 'legend_pegasus') {
+      // Majestic Cute Golden Pegasus Lumi with Rainbow Mane & Flapping Wings!
+      const flap = Math.sin(t * 15) * 0.42;
+      ctx.translate(0, -10 + Math.sin(t * 5) * 5);
+      // Shimmering rainbow tail!
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath(); ctx.ellipse(-20, -15, 10, 5.5, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Flapping golden wings!
+      ctx.save(); ctx.translate(-2, -20); ctx.rotate(flap);
+      const wg = ctx.createLinearGradient(0, 0, -24, -22);
+      wg.addColorStop(0, '#fef08a'); wg.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = wg;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-12, -24, -28, -16, -20, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      // Snowy-gold pony body & hooves
+      ctx.fillStyle = '#fffbeb';
+      ctx.beginPath(); ctx.ellipse(0, -13, 18, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(-10, -4, 5, 8); ctx.fillRect(5, -4, 5, 8);
+      // Rainbow mane & adorable head
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(7, -31, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(11, -36, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fffdf7';
+      ctx.beginPath(); ctx.arc(14, -27, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Golden unicorn horn!
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.moveTo(15, -39); ctx.lineTo(24, -54); ctx.lineTo(21, -37); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(18, -28, 2.5, 0, Math.PI * 2); ctx.fill();
+      G.Art.drawStar(ctx, -24, -26, 4, 6, 2.4, '#fef08a');
     }
 
     if (happy) {
@@ -1317,6 +1400,25 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2.4;
         G.Art.drawRoundedRect(ctx, lx - 10, ly - 10, 20, 26, 8); ctx.fill(); ctx.stroke();
       }
+    } else if (id === 'legend_aurora_chandelier') {
+      // Cascading Rainbow Diamond Chandelier across ceiling!
+      const cols = ['#fb7185', '#fde047', '#34d399', '#38bdf8', '#c084fc'];
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+      for (let s = 0; s < swags; s++) {
+        const sx = x0 + s * segW;
+        ctx.beginPath(); ctx.moveTo(sx, y0 + 2); ctx.quadraticCurveTo(sx + segW / 2, y0 + 36, sx + segW, y0 + 2); ctx.stroke();
+        for (let b = 1; b <= 3; b++) {
+          const u = b / 4;
+          const bx = sx + segW * u;
+          const by = y0 + 2 + 4 * u * (1 - u) * 34;
+          const col = cols[(s * 3 + b) % cols.length];
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(bx, by); ctx.lineTo(bx + 8, by + 11); ctx.lineTo(bx, by + 22); ctx.lineTo(bx - 8, by + 11); ctx.closePath();
+          ctx.fill();
+          G.Art.drawStar(ctx, bx, by + 11, 4, 6 + Math.sin(time * 6 + b) * 1.5, 2.2, '#ffffff');
+        }
+      }
     } else {
       // fairy_basic warm bulbs
       ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2.2;
@@ -1405,6 +1507,23 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.beginPath(); ctx.moveTo(-12, -32); ctx.lineTo(-15, -44); ctx.lineTo(-5, -36); ctx.lineTo(0, -46); ctx.lineTo(5, -36); ctx.lineTo(15, -44); ctx.lineTo(12, -32); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.restore();
       });
+    } else if (id === 'legend_card_frame') {
+      // Left: Ornate Museum Frame displaying the Player's ACTUAL Personalized Legend Card!!
+      ctx.save(); ctx.translate(leftX, y);
+      ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3.5;
+      G.Art.drawRoundedRect(ctx, -56, -38, 112, 76, 12); ctx.fill(); ctx.stroke();
+      if (G.WorldArt && G.WorldArt.drawLegendCard) {
+        G.WorldArt.drawLegendCard(ctx, 0, 0, G.state, time, { scale: 0.25, noGlow: true });
+      }
+      ctx.restore();
+      // Right: Golden 3-Rainbow Trophy Plaque!
+      ctx.save(); ctx.translate(rightX, y);
+      ctx.fillStyle = '#312e81'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.5;
+      G.Art.drawRoundedRect(ctx, -44, -30, 88, 60, 12); ctx.fill(); ctx.stroke();
+      G.Art.drawStar(ctx, 0, -4, 5, 16, 7, '#fde047', '#b45309');
+      ctx.fillStyle = '#fef08a'; ctx.font = '900 11px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('👑 VIP', 0, 22);
+      ctx.restore();
     } else {
       // heart_clock default
       ctx.save(); ctx.translate(leftX, y);
@@ -1586,6 +1705,17 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(0, -48, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#f59e0b'; ctx.fillRect(14, -64, 7, 30); ctx.strokeRect(14, -64, 7, 30);
       G.Art.drawStar(ctx, -18, -50, 4, 7, 3, '#fde047');
+    } else if (dishId === 'legend_rainbow_cake') {
+      // Spectacular 4-Tier Legend Rainbow Crown Cake!
+      ctx.fillStyle = '#fb7185'; G.Art.drawRoundedRect(ctx, -44, -8, 88, 24, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fde047'; G.Art.drawRoundedRect(ctx, -36, -28, 72, 22, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#34d399'; G.Art.drawRoundedRect(ctx, -28, -46, 56, 20, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; G.Art.drawRoundedRect(ctx, -20, -62, 40, 18, 6); ctx.fill(); ctx.stroke();
+      // Gleaming Diamond Crown on top!
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.moveTo(-16, -62); ctx.lineTo(-20, -80); ctx.lineTo(-7, -70); ctx.lineTo(0, -84); ctx.lineTo(7, -70); ctx.lineTo(20, -80); ctx.lineTo(16, -62); ctx.closePath(); ctx.fill(); ctx.stroke();
+      G.Art.drawStar(ctx, -38, -48 + Math.sin(time * 7) * 3, 5, 8, 3.5, '#fef08a', '#b45309');
+      G.Art.drawStar(ctx, 38, -44 + Math.cos(time * 7) * 3, 5, 8, 3.5, '#f472b6', '#ffffff');
     } else {
       ctx.fillStyle = '#fbcfe8'; G.Art.drawRoundedRect(ctx, -40, -10, 80, 26, 6); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#bae6fd'; G.Art.drawRoundedRect(ctx, -30, -32, 60, 24, 6); ctx.fill(); ctx.stroke();
