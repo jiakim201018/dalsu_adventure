@@ -788,9 +788,9 @@ window.DalsuGame = window.DalsuGame || {};
           return;
         }
       }
-      // Tap directly on any building to walk there & enter!
+      // Tap directly on any building or its big signboard to walk there & enter!
       for (const lm of LANDMARKS) {
-        if (Math.abs(worldX - lm.x) < 130 && cy > 250 && cy < 620) {
+        if (Math.abs(worldX - lm.x) < 138 && cy > 180 && cy < 620) {
           if (Math.abs(this.x - lm.x) < 115) {
             G.Audio.sfx.uiOk();
             lm.action();
@@ -811,6 +811,110 @@ window.DalsuGame = window.DalsuGame || {};
       this.walkTarget = Math.max(85, Math.min(VILLAGE_W - 85, worldX));
       this.targetAction = null;
     },
+    drawVillageSignboard(ctx, x, y, opts) {
+      const {
+        emoji = '🏠',
+        title = '',
+        sub = '',
+        accent = '#ec4899',
+        bgTop = '#ffffff',
+        bgBot = '#fff1f2',
+        textCol = '#9d174d',
+        subBg = '#fce7f3',
+        subCol = '#be185d',
+        active = false,
+        postH = 38,
+        t = 0
+      } = opts;
+      const w = 248;
+      const h = 62;
+      const bob = active ? Math.sin(t * 7) * -4.5 : 0;
+
+      ctx.save();
+      ctx.translate(x, y + bob);
+
+      // Twin sturdy decorative mounting posts connecting signboard cleanly to the roof below!
+      ctx.fillStyle = '#92400e';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.fillRect(-74, h / 2 - 4, 12, postH);
+      ctx.strokeRect(-74, h / 2 - 4, 12, postH);
+      ctx.fillRect(62, h / 2 - 4, 12, postH);
+      ctx.strokeRect(62, h / 2 - 4, 12, postH);
+
+      // Warm golden proximity glow halo when Dalsu walks up to this building!
+      if (active) {
+        ctx.save();
+        ctx.globalAlpha = 0.48 + 0.22 * Math.sin(t * 8);
+        ctx.fillStyle = '#fde047';
+        G.Art.drawRoundedRect(ctx, -w / 2 - 9, -h / 2 - 9, w + 18, h + 18, 25);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3D Drop Shadow
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+      G.Art.drawRoundedRect(ctx, -w / 2 + 2, -h / 2 + 6, w, h, 20);
+      ctx.fill();
+
+      // Thick Colored Outer Bezel Frame
+      ctx.fillStyle = accent;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 4;
+      G.Art.drawRoundedRect(ctx, -w / 2, -h / 2, w, h, 20);
+      ctx.fill(); ctx.stroke();
+
+      // Bright Cream/Pastel Inner Sign Plate
+      const pg = ctx.createLinearGradient(0, -h / 2 + 5, 0, h / 2 - 5);
+      pg.addColorStop(0, bgTop);
+      pg.addColorStop(1, bgBot);
+      ctx.fillStyle = pg;
+      G.Art.drawRoundedRect(ctx, -w / 2 + 6, -h / 2 + 6, w - 12, h - 12, 15);
+      ctx.fill();
+
+      // Glossy top shine highlight across signboard!
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+      G.Art.drawRoundedRect(ctx, -w / 2 + 12, -h / 2 + 8, w - 24, 15, 7);
+      ctx.fill();
+
+      // Big Circular Emoji Emblem on Left
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(-w / 2 + 34, 0, 22, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.font = '25px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(emoji, -w / 2 + 34, 2);
+      ctx.textBaseline = 'alphabetic';
+
+      // Big High-Contrast Title Text!
+      ctx.textAlign = 'center';
+      ctx.fillStyle = textCol;
+      ctx.font = '900 22.5px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+      ctx.fillText(title, 20, sub ? -1 : 8);
+
+      // Optional crisp Subtitle Pill tucked cleanly inside lower half of sign!
+      if (sub) {
+        ctx.fillStyle = subBg;
+        G.Art.drawRoundedRect(ctx, -60, 6, 160, 20, 10);
+        ctx.fill();
+        ctx.fillStyle = subCol;
+        ctx.font = '900 12.5px "Malgun Gothic", sans-serif';
+        ctx.fillText(sub, 20, 20);
+      }
+
+      // Cute corner golden rivets / sparkles
+      G.Art.drawStar(ctx, w / 2 - 14, -h / 2 + 13, 4, 6, 2.5, '#fde047', '#b45309');
+      if (active) {
+        G.Art.drawStar(ctx, -w / 2 + 10, -h / 2 - 4, 5, 10, 4.5, '#fef08a', '#d97706');
+        G.Art.drawStar(ctx, w / 2 - 10, -h / 2 - 4, 5, 10, 4.5, '#fef08a', '#d97706');
+      }
+      ctx.restore();
+    },
+
     draw(ctx) {
       const t = this.time;
       // Bright cheerful sunny sky
@@ -887,169 +991,308 @@ window.DalsuGame = window.DalsuGame || {};
         ctx.beginPath(); ctx.arc(fx, fy, 2.5, 0, Math.PI * 2); ctx.fill();
       }
 
-      // ---- LANDMARK 1: INTERIOR DESIGN SHOP (🛋️ 인테리어 가게 & 상담실!) ----
+      const near = this.getNearbyLandmark();
+      const nearId = near ? near.id : null;
+      const hasLegendCard = !!(G.state && G.state.adventure && G.state.adventure.legendCard);
+
+      // ---- LANDMARK 1: INTERIOR DESIGN BOUTIQUE (🛋️ 인테리어 가게 & 상담실!) ----
       ctx.save();
-      ctx.translate(240, 545);
+      ctx.translate(240, 548);
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 4;
-      ctx.fillStyle = '#f5f3ff';
-      G.Art.drawRoundedRect(ctx, -106, -180, 212, 180, 14);
+      // Ground shadow
+      ctx.fillStyle = 'rgba(15,23,42,0.14)';
+      ctx.beginPath(); ctx.ellipse(0, 6, 134, 16, 0, 0, Math.PI * 2); ctx.fill();
+      // 2-Story Lavender-Cream French Boutique Body
+      const intWall = ctx.createLinearGradient(0, -215, 0, 0);
+      intWall.addColorStop(0, '#faf5ff'); intWall.addColorStop(1, '#ede9fe');
+      ctx.fillStyle = intWall;
+      G.Art.drawRoundedRect(ctx, -118, -212, 236, 212, 16);
       ctx.fill(); ctx.stroke();
-      // Chic lavender & cream striped awning
-      for (let i = 0; i < 6; i++) {
-        ctx.fillStyle = i % 2 === 0 ? '#a78bfa' : '#fef3c7';
-        ctx.fillRect(-114 + i * 38, -204, 38, 32);
-        ctx.strokeRect(-114 + i * 38, -204, 38, 32);
-      }
-      // Signboard
-      ctx.fillStyle = '#ffffff';
-      G.Art.drawRoundedRect(ctx, -88, -248, 176, 44, 12);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#6d28d9';
-      ctx.font = '900 20px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('🛋️ 인테리어', 0, -219);
-      // Showroom window with sofa, lamp & "상담실" badge!
-      ctx.fillStyle = '#fef9c3';
-      G.Art.drawRoundedRect(ctx, -88, -148, 94, 68, 10);
-      ctx.fill(); ctx.stroke();
-      ctx.font = '25px sans-serif';
-      ctx.fillText('🛏️🪴🧸', -41, -106);
-      // Consultation Room tag
-      ctx.fillStyle = '#dcfce7';
-      G.Art.drawRoundedRect(ctx, -84, -70, 86, 26, 8);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#166534';
-      ctx.font = '900 13px "Malgun Gothic", sans-serif';
-      ctx.fillText('💬 상담실', -41, -52);
-      // Door
+      // Decorative brick corner quoins
       ctx.fillStyle = '#ddd6fe';
-      G.Art.drawRoundedRect(ctx, 24, -96, 58, 96, 10);
+      for (let q = 0; q < 5; q++) {
+        ctx.fillRect(-116, -184 + q * 34, 12, 20);
+        ctx.fillRect(104, -184 + q * 34, 12, 20);
+      }
+      // Pitched Slate-Violet Boutique Mansard Roof!
+      ctx.fillStyle = '#7c3aed';
+      ctx.beginPath();
+      ctx.moveTo(-128, -206); ctx.lineTo(-104, -252); ctx.lineTo(104, -252); ctx.lineTo(128, -206); ctx.closePath();
       ctx.fill(); ctx.stroke();
+      // Cute 2nd-floor arched dormer window with warm hanging lamp inside!
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath(); ctx.arc(0, -220, 22, Math.PI, 0); ctx.lineTo(22, -206); ctx.lineTo(-22, -206); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, -218, 6, 0, Math.PI * 2); ctx.fill();
+      // Scalloped Lavender & Cream Striped Boutique Awning!
+      for (let i = 0; i < 6; i++) {
+        const ax = -120 + i * 40;
+        ctx.fillStyle = i % 2 === 0 ? '#a78bfa' : '#fef3c7';
+        ctx.beginPath();
+        ctx.moveTo(ax, -196); ctx.lineTo(ax + 40, -196); ctx.lineTo(ax + 40, -172);
+        ctx.arc(ax + 20, -172, 20, 0, Math.PI); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      // Big Panoramic Showroom Bay Window with mini sofa, lamp & plant vignette!
+      ctx.fillStyle = '#fffbeb';
+      G.Art.drawRoundedRect(ctx, -98, -140, 110, 74, 14); ctx.fill(); ctx.stroke();
+      // Mini pink sofa inside showroom window
+      ctx.fillStyle = '#f472b6'; ctx.lineWidth = 2.4;
+      G.Art.drawRoundedRect(ctx, -84, -92, 48, 20, 6); ctx.fill(); ctx.stroke();
+      G.Art.drawRoundedRect(ctx, -80, -104, 40, 15, 5); ctx.fill(); ctx.stroke();
+      // Mini warm floor lamp + potted plant inside showroom window
+      ctx.strokeStyle = '#92400e'; ctx.beginPath(); ctx.moveTo(-22, -72); ctx.lineTo(-22, -112); ctx.stroke();
+      ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#334155';
+      ctx.beginPath(); ctx.moveTo(-34, -108); ctx.lineTo(-10, -108); ctx.lineTo(-16, -124); ctx.lineTo(-28, -124); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(-4, -84, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Cute "💬 미미 상담실" plaque below window!
+      ctx.lineWidth = 3;
+      ctx.fillStyle = '#dcfce7';
+      G.Art.drawRoundedRect(ctx, -96, -58, 106, 26, 13); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#166534'; ctx.font = '900 13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('💬 미미 상담실', -43, -40);
+      // Arched Boutique Door with brass knob + potted lavender bush!
+      ctx.lineWidth = 4;
+      ctx.fillStyle = '#c4b5fd';
+      G.Art.drawRoundedRect(ctx, 26, -104, 68, 104, 16); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e0f2fe';
+      G.Art.drawRoundedRect(ctx, 36, -92, 48, 42, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(82, -46, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#a855f7'; ctx.beginPath(); ctx.arc(108, -16, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
 
-      // ---- LANDMARK 2: DALSU'S HOUSE (🏡 달수의 집 — 우리 집 & 내 옷장!) ----
+      // ---- LANDMARK 2: DALSU'S STORYBOOK HOUSE (🏡 달수의 집 — 방 확장에 따라 진화!) ----
       ctx.save();
       ctx.translate(620, 548);
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 4;
-      // Chimney with cute puffing heart smoke!
-      ctx.fillStyle = '#fca5a5';
-      ctx.fillRect(54, -238, 28, 56);
-      ctx.strokeRect(54, -238, 28, 56);
-      G.Art.drawHeart(ctx, 68 + Math.sin(t * 2.5) * 6, -254 - ((t * 22) % 30), 8, 'rgba(251, 113, 133, 0.72)');
-      // House walls (wider cozy facade as rooms expand!)
       const unlockedRoomCnt = (G.state.house && Array.isArray(G.state.house.unlockedRooms)) ? G.state.house.unlockedRooms.length : 1;
-      ctx.fillStyle = '#fffbeb';
-      G.Art.drawRoundedRect(ctx, -108, -172, 216, 172, 14);
-      ctx.fill(); ctx.stroke();
-      // Cute pitched pink roof!
-      ctx.fillStyle = '#f472b6';
-      ctx.beginPath();
-      ctx.moveTo(-128, -162);
-      ctx.lineTo(0, -256);
-      ctx.lineTo(128, -162);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      // Round golden attic window
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.arc(0, -198, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      G.Art.drawHeart(ctx, 0, -197, 8, '#fb7185');
-      // Nameplate signboard with proud live House Rank & Room Count!
       const hRep = G.Data.getHouseReport ? G.Data.getHouseReport(G.state.house, G.state) : null;
-      ctx.fillStyle = '#ffffff';
-      G.Art.drawRoundedRect(ctx, -102, -286, 204, 40, 12);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#be185d';
-      ctx.font = '900 15.5px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(hRep ? `🏡 달수의 집 ${hRep.rank.emoji}Lv.${hRep.rank.lv} (방 ${unlockedRoomCnt}개)` : '🏡 달수의 집', 0, -260);
-      // Flower windows & cozy front door
-      ctx.fillStyle = '#bae6fd';
-      G.Art.drawRoundedRect(ctx, -86, -124, 50, 44, 10); ctx.fill(); ctx.stroke();
-      G.Art.drawRoundedRect(ctx, 36, -124, 50, 44, 10); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fcd34d';
-      G.Art.drawRoundedRect(ctx, -26, -94, 52, 94, 14); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath(); ctx.arc(15, -46, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+      ctx.fillStyle = 'rgba(15,23,42,0.14)';
+      ctx.beginPath(); ctx.ellipse(0, 6, unlockedRoomCnt >= 2 ? 156 : 134, 16, 0, 0, Math.PI * 2); ctx.fill();
 
-      // ---- LANDMARK 3: TREASURE HUNT ADVENTURE GATE (🗺️ 보물찾기 모험) ----
-      G.Art.drawCaveEntrance(ctx, 1040, 520, t, 1.08);
-      ctx.save();
-      const clearedCnt = (G.state.adventure && G.state.adventure.clearedStages) ? G.state.adventure.clearedStages.length : 0;
-      ctx.fillStyle = '#fef3c7';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 3;
-      G.Art.drawRoundedRect(ctx, 942, 362, 196, 34, 10);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#1e293b';
-      ctx.font = '900 16px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(clearedCnt >= 8 ? '💎 보물찾기 (8/8★)' : `🗺️ 보물찾기 (${clearedCnt}/8)`, 1040, 385);
-      ctx.restore();
-
-      // ---- LANDMARK 4: SHOP (🛍️ 상점 — Photo #4) ----
-      ctx.save();
-      ctx.translate(1420, 545);
-      ctx.fillStyle = '#fff1f2';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, -98, -175, 196, 175, 14);
-      ctx.fill(); ctx.stroke();
-      for (let i = 0; i < 6; i++) {
-        ctx.fillStyle = i % 2 === 0 ? '#fb7185' : '#fef08a';
-        ctx.fillRect(-108 + i * 36, -198, 36, 32);
-        ctx.strokeRect(-108 + i * 36, -198, 36, 32);
+      // Bonus Cute Side Kitchen/Garden Wing when 2+ rooms are unlocked!
+      if (unlockedRoomCnt >= 2) {
+        ctx.fillStyle = '#fef3c7';
+        G.Art.drawRoundedRect(ctx, 88, -124, 68, 124, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath(); ctx.moveTo(82, -120); ctx.lineTo(122, -158); ctx.lineTo(164, -120); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#bae6fd';
+        G.Art.drawRoundedRect(ctx, 106, -92, 34, 34, 8); ctx.fill(); ctx.stroke();
       }
-      ctx.fillStyle = '#ffffff';
-      G.Art.drawRoundedRect(ctx, -58, -242, 116, 44, 12);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#be185d';
-      ctx.font = '900 22px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('🛍️ 상점', 0, -212);
-      ctx.fillStyle = '#fef9c3';
-      G.Art.drawRoundedRect(ctx, -80, -142, 86, 62, 10);
-      ctx.fill(); ctx.stroke();
-      ctx.font = '24px sans-serif';
-      ctx.fillText('👗🐾🎁', -37, -103);
-      ctx.fillStyle = '#fbcfe8';
-      G.Art.drawRoundedRect(ctx, 22, -92, 56, 92, 10);
-      ctx.fill(); ctx.stroke();
-      ctx.restore();
 
-      // ---- LANDMARK 5: HOSPITAL (🏥 병원 + & 주차장 구급차) ----
-      ctx.save();
-      ctx.translate(1790, 545);
-      ctx.fillStyle = '#fffdf7';
-      ctx.strokeStyle = '#334155';
+      // Cozy Brick Chimney puffing floating pink hearts!
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillRect(58, -252, 30, 66); ctx.strokeRect(58, -252, 30, 66);
+      ctx.fillStyle = '#f87171';
+      ctx.fillRect(53, -258, 40, 10); ctx.strokeRect(53, -258, 40, 10);
+      G.Art.drawHeart(ctx, 73 + Math.sin(t * 2.6) * 7, -270 - ((t * 24) % 34), 8, 'rgba(251, 113, 133, 0.78)');
+
+      // Warm Honey-Cream Cottage Walls with Timber Trim
+      const hWall = ctx.createLinearGradient(0, -180, 0, 0);
+      hWall.addColorStop(0, '#fffdf7'); hWall.addColorStop(1, '#fef3c7');
+      ctx.fillStyle = hWall;
+      G.Art.drawRoundedRect(ctx, -114, -176, 228, 176, 16);
+      ctx.fill(); ctx.stroke();
+
+      // Steep Berry-Pink Storybook Pitched Roof with Cream Scallop Trim!
+      const roofG = ctx.createLinearGradient(0, -264, 0, -162);
+      roofG.addColorStop(0, '#ec4899'); roofG.addColorStop(1, '#f472b6');
+      ctx.fillStyle = roofG;
+      ctx.beginPath();
+      ctx.moveTo(-136, -164); ctx.lineTo(0, -264); ctx.lineTo(136, -164); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Roof shingle stripes
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-76, -206); ctx.lineTo(76, -206); ctx.moveTo(-104, -184); ctx.lineTo(104, -184); ctx.stroke();
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
+
+      // Glowing Round Golden Attic Heart Window!
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(0, -204, 23, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      G.Art.drawHeart(ctx, 0, -203, 9, '#fb7185');
+
+      // Two Charming Flowerbox Windows with Curtains & Blooming Tulips!
+      [-92, 42].forEach((wx) => {
+        ctx.fillStyle = '#bae6fd';
+        G.Art.drawRoundedRect(ctx, wx, -132, 52, 48, 10); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(wx + 26, -130); ctx.lineTo(wx + 26, -86); ctx.moveTo(wx + 2, -108); ctx.lineTo(wx + 50, -108); ctx.stroke();
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+        ctx.fillStyle = '#d97706';
+        G.Art.drawRoundedRect(ctx, wx - 4, -84, 60, 14, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(wx + 12, -88, 5, 0, Math.PI * 2); ctx.arc(wx + 40, -88, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(wx + 26, -90, 5, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Arched Honey-Wood Front Door + Warm Porch Lantern + Mini Mailbox!
       ctx.lineWidth = 4;
-      G.Art.drawRoundedRect(ctx, -105, -185, 210, 185, 14);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#6ee7b7';
-      G.Art.drawRoundedRect(ctx, -116, -210, 232, 36, 12);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      G.Art.drawRoundedRect(ctx, -56, -252, 112, 46, 12);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#1e293b';
-      ctx.font = '900 22px "Malgun Gothic", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('병원', -14, -221);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(22, -242, 8, 26);
-      ctx.fillRect(13, -233, 26, 8);
-      ctx.fillStyle = '#bae6fd';
-      G.Art.drawRoundedRect(ctx, -84, -152, 54, 42, 8); ctx.fill(); ctx.stroke();
-      G.Art.drawRoundedRect(ctx, 30, -152, 54, 42, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fecdd3';
-      G.Art.drawRoundedRect(ctx, -28, -90, 56, 90, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fcd34d';
+      G.Art.drawRoundedRect(ctx, -28, -98, 56, 98, 18); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(0, -68, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(17, -44, 5, 0, Math.PI * 2); ctx.fill();
+      // Cute red mailbox on left porch
+      ctx.fillStyle = '#92400e'; ctx.fillRect(-130, -34, 8, 34); ctx.strokeRect(-130, -34, 8, 34);
+      ctx.fillStyle = '#38bdf8'; G.Art.drawRoundedRect(ctx, -142, -52, 30, 20, 8); ctx.fill(); ctx.stroke();
       ctx.restore();
-      G.Art.drawAmbulance(ctx, 1955, 558, t, 0.72, G.Data.getInjuryLevel(G.state) >= 3);
 
-      // Highlight prompt above nearest landmark!
-      const near = this.getNearbyLandmark();
+      // ---- LANDMARK 3: GRAND TREASURE ADVENTURE ARCHWAY (🗺️ 보물 모험 입구!) ----
+      G.Art.drawCaveEntrance(ctx, 1040, 526, t, 1.14);
+      ctx.save();
+      ctx.translate(1040, 548);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
+      // Twin Explorer Wooden Lantern Pillars flanking the Cave Gate!
+      [-118, 102].forEach((px, idx) => {
+        ctx.fillStyle = '#92400e';
+        G.Art.drawRoundedRect(ctx, px, -214, 18, 214, 6); ctx.fill(); ctx.stroke();
+        // Glowing warm adventure lantern hanging on each pillar
+        const glow = 0.78 + 0.22 * Math.sin(t * 7 + idx * 2);
+        ctx.fillStyle = `rgba(254, 240, 138, ${glow})`;
+        ctx.beginPath(); ctx.arc(px + 9, -158, 17, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fde047';
+        G.Art.drawRoundedRect(ctx, px - 1, -170, 20, 24, 6); ctx.fill(); ctx.stroke();
+      });
+      // Top Adventure Timber Beam draped with festive colorful expedition pennants!
+      ctx.fillStyle = '#b45309';
+      G.Art.drawRoundedRect(ctx, -126, -228, 252, 22, 9); ctx.fill(); ctx.stroke();
+      const flagCols = ['#fb7185', '#fde047', '#38bdf8', '#34d399', '#c084fc', '#fb923c', '#f472b6'];
+      for (let i = 0; i < 7; i++) {
+        const fx = -102 + i * 34;
+        ctx.fillStyle = flagCols[i];
+        ctx.beginPath();
+        ctx.moveTo(fx - 12, -206); ctx.lineTo(fx + 12, -206); ctx.lineTo(fx + Math.sin(t * 5 + i) * 3, -182);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+
+      // ---- LANDMARK 4: DALSU'S GRAND EMPORIUM SHOP (🛍️ 달수 상점!) ----
+      ctx.save();
+      ctx.translate(1420, 548);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
+      ctx.fillStyle = 'rgba(15,23,42,0.14)';
+      ctx.beginPath(); ctx.ellipse(0, 6, 138, 16, 0, 0, Math.PI * 2); ctx.fill();
+      // Strawberry-Cream Grand Emporium Walls
+      const sWall = ctx.createLinearGradient(0, -210, 0, 0);
+      sWall.addColorStop(0, '#fff1f2'); sWall.addColorStop(1, '#ffe4e6');
+      ctx.fillStyle = sWall;
+      G.Art.drawRoundedRect(ctx, -118, -208, 236, 208, 16); ctx.fill(); ctx.stroke();
+      // Decorative Roof Parapet with Glowing Gift Bow (or Legend Crown!)
+      ctx.fillStyle = hasLegendCard ? '#f59e0b' : '#fb7185';
+      G.Art.drawRoundedRect(ctx, -124, -238, 248, 36, 12); ctx.fill(); ctx.stroke();
+      // Scalloped Candy-Pink & Sunny-Gold Awning!
+      for (let i = 0; i < 6; i++) {
+        const ax = -120 + i * 40;
+        ctx.fillStyle = i % 2 === 0 ? '#fb7185' : '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(ax, -198); ctx.lineTo(ax + 40, -198); ctx.lineTo(ax + 40, -172);
+        ctx.arc(ax + 20, -172, 20, 0, Math.PI); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      // Giant Crystal Display Window with Dress, Wings, Gift & Pet Icons!
+      ctx.fillStyle = '#fef9c3';
+      G.Art.drawRoundedRect(ctx, -98, -142, 114, 84, 14); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(-90, -104, 98, 6);
+      ctx.textAlign = 'center';
+      ctx.font = '26px sans-serif';
+      ctx.fillText('👗 🪽', -41, -112);
+      ctx.fillText('🐾 🎁', -41, -72);
+      // Sparkling Double Shop Glass Doors with Heart "OPEN" tag!
+      ctx.fillStyle = '#fbcfe8';
+      G.Art.drawRoundedRect(ctx, 28, -106, 72, 106, 14); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e0f2fe';
+      G.Art.drawRoundedRect(ctx, 36, -96, 25, 52, 6); ctx.fill(); ctx.stroke();
+      G.Art.drawRoundedRect(ctx, 67, -96, 25, 52, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f43f5e';
+      G.Art.drawRoundedRect(ctx, 42, -34, 44, 18, 9); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 10.5px sans-serif'; ctx.fillText('OPEN', 64, -21);
+      // Cute Mini Outdoor Capsule Gacha Stand beside Shop Door!
+      ctx.fillStyle = '#38bdf8'; G.Art.drawRoundedRect(ctx, -142, -62, 26, 62, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e0f2fe'; ctx.beginPath(); ctx.arc(-129, -66, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(-133, -64, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(-124, -66, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // ---- LANDMARK 5: SUNNY DALSU HOSPITAL (🏥 튼튼 병원 + 적십자 돔 & 구급차 캐노피!) ----
+      ctx.save();
+      ctx.translate(1790, 548);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
+      ctx.fillStyle = 'rgba(15,23,42,0.14)';
+      ctx.beginPath(); ctx.ellipse(0, 6, 138, 16, 0, 0, Math.PI * 2); ctx.fill();
+      // Crisp Snow-White & Mint Clinic Building!
+      const cWall = ctx.createLinearGradient(0, -212, 0, 0);
+      cWall.addColorStop(0, '#ffffff'); cWall.addColorStop(1, '#ecfdf5');
+      ctx.fillStyle = cWall;
+      G.Art.drawRoundedRect(ctx, -118, -210, 236, 210, 16); ctx.fill(); ctx.stroke();
+      // Mint Roof Parapet + Glowing Red-Cross Roof Dome!
+      ctx.fillStyle = '#6ee7b7';
+      G.Art.drawRoundedRect(ctx, -126, -234, 252, 34, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(0, -234, 30, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-5, -256, 10, 20); ctx.fillRect(-10, -251, 20, 10);
+      // Matching Coral & Cream Hospital Awning (consistent with Hospital interior!)
+      for (let i = 0; i < 6; i++) {
+        const ax = -120 + i * 40;
+        ctx.fillStyle = i % 2 === 0 ? '#fda4af' : '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(ax, -198); ctx.lineTo(ax + 40, -198); ctx.lineTo(ax + 40, -174);
+        ctx.arc(ax + 20, -174, 20, 0, Math.PI); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      // Two Bright Clinic Windows with Cozy Curtains
+      [-94, 40].forEach((wx) => {
+        ctx.fillStyle = '#bae6fd';
+        G.Art.drawRoundedRect(ctx, wx, -142, 54, 46, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(wx + 25, -140, 4, 42);
+      });
+      // Sliding Automatic Glass Clinic Double Doors + Red Cross Emblem!
+      ctx.fillStyle = '#e0f2fe';
+      G.Art.drawRoundedRect(ctx, -34, -100, 68, 100, 12); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, -98); ctx.lineTo(0, 0); ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-4, -74, 8, 22); ctx.fillRect(-11, -67, 22, 8);
+      // Ambulance Parking Canopy & Checkered Bay on right!
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 3.5;
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(122, -102, 8, 102); ctx.strokeRect(122, -102, 8, 102);
+      ctx.fillRect(216, -102, 8, 102); ctx.strokeRect(216, -102, 8, 102);
+      ctx.fillStyle = '#bae6fd';
+      G.Art.drawRoundedRect(ctx, 114, -118, 118, 22, 9); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0369a1'; ctx.font = '900 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🚑 구급차 주차장', 173, -102);
+      ctx.restore();
+      G.Art.drawAmbulance(ctx, 1962, 556, t, 0.72, G.Data.getInjuryLevel(G.state) >= 3);
+
+      // ---- UNIFIED LARGE HIGH-CONTRAST STORYBOOK SIGNBOARDS FOR ALL 5 BUILDINGS (Aligned Skyline y=248!) ----
+      const clearedCnt = (G.state.adventure && G.state.adventure.clearedStages) ? G.state.adventure.clearedStages.length : 0;
+      this.drawVillageSignboard(ctx, 240, 250, {
+        emoji: '🛋️', title: '인테리어 가게', sub: '💬 상담실 · 방 꾸미기',
+        accent: '#7c3aed', bgTop: '#ffffff', bgBot: '#f5f3ff', textCol: '#5b21b6', subBg: '#ede9fe', subCol: '#6d28d9',
+        active: nearId === 'interior', postH: 48, t
+      });
+      this.drawVillageSignboard(ctx, 620, 246, {
+        emoji: '🏡', title: '달수의 집', sub: hRep ? `${hRep.rank.emoji} Lv.${hRep.rank.lv} · 방 ${unlockedRoomCnt}개` : '옷장 · 요리 · 휴식',
+        accent: '#ec4899', bgTop: '#ffffff', bgBot: '#fff1f2', textCol: '#be185d', subBg: '#fce7f3', subCol: '#9d174d',
+        active: nearId === 'home', postH: 46, t
+      });
+      this.drawVillageSignboard(ctx, 1040, 250, {
+        emoji: clearedCnt >= 8 ? '💎' : '🗺️', title: '보물찾기 모험', sub: clearedCnt >= 8 ? '★ 8/8 스테이지 완전 정복!' : `🗺️ ${clearedCnt}/8 스테이지 탐험`,
+        accent: '#d97706', bgTop: '#fffbeb', bgBot: '#fef3c7', textCol: '#92400e', subBg: '#fde68a', subCol: '#78350f',
+        active: nearId === 'cave', postH: 72, t
+      });
+      this.drawVillageSignboard(ctx, 1420, 250, {
+        emoji: hasLegendCard ? '👑' : '🛍️', title: '달수 상점', sub: hasLegendCard ? '👑 레전드 VIP · 옷·펫·뽑기' : '👗 옷 · 📘 책 · 🐾 펫 · 🎁 뽑기',
+        accent: '#f43f5e', bgTop: '#ffffff', bgBot: '#fff1f2', textCol: '#be123c', subBg: '#ffe4e6', subCol: '#9f1239',
+        active: nearId === 'shop', postH: 60, t
+      });
+      this.drawVillageSignboard(ctx, 1790, 250, {
+        emoji: '🏥', title: '튼튼 병원 +', sub: '🩹 치료 · 🍲 간호방 요리',
+        accent: '#10b981', bgTop: '#ffffff', bgBot: '#ecfdf5', textCol: '#065f46', subBg: '#d1fae5', subCol: '#047857',
+        active: nearId === 'hospital', postH: 64, t
+      });
+
       // Draw Strolling Friendly Village Neighbors!
       const nearNb = this.getNearbyNeighbor();
       if (G.Neighbors) {
@@ -1080,7 +1323,7 @@ window.DalsuGame = window.DalsuGame || {};
           });
         } else if (near) {
           const floatY = Math.sin(t * 6) * 5;
-          G.Art.drawSpeechBubble(ctx, near.x, 318 + floatY, `[✕] ${near.label} 들어가기!`, {
+          G.Art.drawSpeechBubble(ctx, near.x, 422 + floatY, `[✕] ${near.label} 들어가기!`, {
             bg: '#fef08a',
             border: '#b45309',
             color: '#78350f',
