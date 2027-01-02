@@ -434,7 +434,7 @@ window.DalsuGame = window.DalsuGame || {};
   const LANDMARKS = [
     { id: 'interior', x: 240, short: '🛋️ 인테리어', label: '인테리어 가게', sub: '상담실 & 방 확장·꾸미기', action: () => G.switchScene('interior') },
     { id: 'home', x: 620, short: '🏡 집', label: '달수의 집', sub: '우리 집 & 내 옷장', action: () => G.switchScene('home') },
-    { id: 'cave', x: 1040, short: '🗺️ 보물모험', label: '보물찾기 모험', sub: '동굴·산·얼음·바다!', action: () => G.switchScene('worldmap') },
+    { id: 'cave', x: 1040, short: '⛰️ 모험동굴', label: '모험 동굴', sub: '동굴·산·얼음·바다 보물찾기!', action: () => G.switchScene('worldmap') },
     { id: 'shop', x: 1420, short: '🛍️ 상점', label: '상점', sub: '옷·날개·책·반려펫·뽑기', action: () => G.switchScene('shop') },
     { id: 'hospital', x: 1790, short: '🏥 병원', label: '병원 +', sub: '치료 & 간호방 요리', action: () => G.switchScene('hospital') }
   ];
@@ -1137,33 +1137,45 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.fillStyle = '#38bdf8'; G.Art.drawRoundedRect(ctx, -142, -52, 30, 20, 8); ctx.fill(); ctx.stroke();
       ctx.restore();
 
-      // ---- LANDMARK 3: GRAND TREASURE ADVENTURE ARCHWAY (🗺️ 보물 모험 입구!) ----
-      G.Art.drawCaveEntrance(ctx, 1040, 526, t, 1.14);
+      // ---- LANDMARK 3: JIA'S ICONIC ADVENTURE CAVE (⛰️ 모험 동굴 — Photo #1 '으앙!' 100% Unobstructed!) ----
+      // Draw unified signboard posts BEHIND the cave hill first, then Jia's cave & glowing cave crystals in front!
+      const clearedCnt = (G.state.adventure && G.state.adventure.clearedStages) ? G.state.adventure.clearedStages.length : 0;
+      this.drawVillageSignboard(ctx, 1040, 250, {
+        emoji: clearedCnt >= 8 ? '💎' : '⛰️', title: '모험 동굴', sub: clearedCnt >= 8 ? '★ 보물찾기 8/8 완전 정복!' : `🗺️ 보물찾기 · ${clearedCnt}/8`,
+        accent: '#6366f1', bgTop: '#ffffff', bgBot: '#eef2ff', textCol: '#3730a3', subBg: '#e0e7ff', subCol: '#4338ca',
+        active: nearId === 'cave', postH: 132, t
+      });
+      // Jia's original cloud-rock cave & adorable '으앙!' bubble rendered 100% unobstructed!
+      G.Art.drawCaveEntrance(ctx, 1040, 526, t, 1.15);
+      // Low cave-vibe glowing crystals & cozy rock torches strictly along the outer base (NEVER overlaps '으앙!'!)
       ctx.save();
       ctx.translate(1040, 548);
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
-      // Twin Explorer Wooden Lantern Pillars flanking the Cave Gate!
-      [-118, 102].forEach((px, idx) => {
-        ctx.fillStyle = '#92400e';
-        G.Art.drawRoundedRect(ctx, px, -214, 18, 214, 6); ctx.fill(); ctx.stroke();
-        // Glowing warm adventure lantern hanging on each pillar
-        const glow = 0.78 + 0.22 * Math.sin(t * 7 + idx * 2);
-        ctx.fillStyle = `rgba(254, 240, 138, ${glow})`;
-        ctx.beginPath(); ctx.arc(px + 9, -158, 17, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fde047';
-        G.Art.drawRoundedRect(ctx, px - 1, -170, 20, 24, 6); ctx.fill(); ctx.stroke();
-      });
-      // Top Adventure Timber Beam draped with festive colorful expedition pennants!
-      ctx.fillStyle = '#b45309';
-      G.Art.drawRoundedRect(ctx, -126, -228, 252, 22, 9); ctx.fill(); ctx.stroke();
-      const flagCols = ['#fb7185', '#fde047', '#38bdf8', '#34d399', '#c084fc', '#fb923c', '#f472b6'];
-      for (let i = 0; i < 7; i++) {
-        const fx = -102 + i * 34;
-        ctx.fillStyle = flagCols[i];
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+      // Left glowing crystal cluster & low torch (x: -168..-132, low y: -56..6)
+      [[-156, 4, 16, 42, '#a78bfa'], [-140, 6, 14, 30, '#38bdf8'], [148, 6, 15, 36, '#38bdf8'], [164, 4, 13, 28, '#c084fc']].forEach(([cx, cy, cw, ch, col]) => {
+        ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.moveTo(fx - 12, -206); ctx.lineTo(fx + 12, -206); ctx.lineTo(fx + Math.sin(t * 5 + i) * 3, -182);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-      }
+        ctx.moveTo(cx - cw / 2, cy);
+        ctx.lineTo(cx, cy - ch);
+        ctx.lineTo(cx + cw / 2, cy);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      });
+      // Two low warm cave entrance torches far outside the cave mouth (x: -176, +176, y: -48..8)
+      [-176, 176].forEach((tx, idx) => {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(tx - 4, -44, 8, 50); ctx.strokeRect(tx - 4, -44, 8, 50);
+        const fh = 15 + Math.sin(t * 10 + idx * 2) * 3;
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath(); ctx.moveTo(tx - 9, -42); ctx.quadraticCurveTo(tx, -46 - fh, tx + 9, -42); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.moveTo(tx - 5, -42); ctx.quadraticCurveTo(tx, -44 - fh * 0.65, tx + 5, -42); ctx.closePath(); ctx.fill();
+      });
+      // Cozy stepping stones leading into the dark cave mouth!
+      ctx.fillStyle = '#cbd5e1';
+      [[-24, 12, 16, 6], [16, 15, 18, 7], [-4, 22, 20, 7]].forEach(([sx, sy, rx, ry]) => {
+        ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
       ctx.restore();
 
       // ---- LANDMARK 4: DALSU'S GRAND EMPORIUM SHOP (🛍️ 달수 상점!) ----
@@ -1265,8 +1277,8 @@ window.DalsuGame = window.DalsuGame || {};
       ctx.restore();
       G.Art.drawAmbulance(ctx, 1962, 556, t, 0.72, G.Data.getInjuryLevel(G.state) >= 3);
 
-      // ---- UNIFIED LARGE HIGH-CONTRAST STORYBOOK SIGNBOARDS FOR ALL 5 BUILDINGS (Aligned Skyline y=248!) ----
-      const clearedCnt = (G.state.adventure && G.state.adventure.clearedStages) ? G.state.adventure.clearedStages.length : 0;
+      // ---- UNIFIED LARGE HIGH-CONTRAST STORYBOOK SIGNBOARDS FOR ALL BUILDINGS (Aligned Skyline y=248!) ----
+      // (Landmark 3 '⛰️ 모험 동굴' signboard is already drawn cleanly behind Jia's cave crest above!)
       this.drawVillageSignboard(ctx, 240, 250, {
         emoji: '🛋️', title: '인테리어 가게', sub: '💬 상담실 · 방 꾸미기',
         accent: '#7c3aed', bgTop: '#ffffff', bgBot: '#f5f3ff', textCol: '#5b21b6', subBg: '#ede9fe', subCol: '#6d28d9',
@@ -1276,11 +1288,6 @@ window.DalsuGame = window.DalsuGame || {};
         emoji: '🏡', title: '달수의 집', sub: hRep ? `${hRep.rank.emoji} Lv.${hRep.rank.lv} · 방 ${unlockedRoomCnt}개` : '옷장 · 요리 · 휴식',
         accent: '#ec4899', bgTop: '#ffffff', bgBot: '#fff1f2', textCol: '#be185d', subBg: '#fce7f3', subCol: '#9d174d',
         active: nearId === 'home', postH: 46, t
-      });
-      this.drawVillageSignboard(ctx, 1040, 250, {
-        emoji: clearedCnt >= 8 ? '💎' : '🗺️', title: '보물찾기 모험', sub: clearedCnt >= 8 ? '★ 8/8 스테이지 완전 정복!' : `🗺️ ${clearedCnt}/8 스테이지 탐험`,
-        accent: '#d97706', bgTop: '#fffbeb', bgBot: '#fef3c7', textCol: '#92400e', subBg: '#fde68a', subCol: '#78350f',
-        active: nearId === 'cave', postH: 72, t
       });
       this.drawVillageSignboard(ctx, 1420, 250, {
         emoji: hasLegendCard ? '👑' : '🛍️', title: '달수 상점', sub: hasLegendCard ? '👑 레전드 VIP · 옷·펫·뽑기' : '👗 옷 · 📘 책 · 🐾 펫 · 🎁 뽑기',
@@ -1323,7 +1330,8 @@ window.DalsuGame = window.DalsuGame || {};
           });
         } else if (near) {
           const floatY = Math.sin(t * 6) * 5;
-          G.Art.drawSpeechBubble(ctx, near.x, 422 + floatY, `[✕] ${near.label} 들어가기!`, {
+          const promptY = near.id === 'cave' ? 364 : 422;
+          G.Art.drawSpeechBubble(ctx, near.x, promptY + floatY, `[✕] ${near.label} 들어가기!`, {
             bg: '#fef08a',
             border: '#b45309',
             color: '#78350f',
