@@ -4,7 +4,7 @@
 
 ## 1. Project Identity & Current Status
 - **Title**: **달수의 모험 (Dalsu's Adventure)**
-- **Current Version**: **`v4.0` (Commercial Edition)** — `APP_VERSION = '4.0'` in `js/data.js`
+- **Current Version**: **`v4.1` (Commercial Edition)** — `APP_VERSION = '4.1'` in `js/data.js`
 - **Primary Goal**: Polish, package, and ship as a **commercial family/kids game on Google Play** (while keeping the live Web/PWA build working seamlessly on desktop, phones, and foldables).
 - **Live URL**: `https://jiakim201018.github.io/dalsu_adventure/`
 - **Repository**: `https://github.com/jiakim201018/dalsu_adventure` (`main` branch, **PUBLIC** repo!)
@@ -38,19 +38,25 @@
 ### D. Sacred Layout, Focus Mode & Fullscreen Rules
 1. **Top HUD Zero-Overlap**: Top-left HUD (`#hud-top-left`) and Top-right controls (`#hud-top-right`) must NEVER collide with scene banners/buttons. In Home, the 4 action pills live in DOM `#home-hud-bar` strictly BELOW the Energy Bar.
 2. **Focus Mode (`FOCUS_MODE_SCENES` in `js/main.js`)**: Uses an explicit **allowlist** of tap-only scenes (`title`, `ending`, `gatekeeper`, `gacha`, `camping`, `worldmap`, `hospital`, `cooking`, `shop`, `interior`, `wardrobe`) + temporary `G.UI.setFocusMode(true)` (auto-cleared on `switchScene`). Active movement scenes (`village`, `home`, `cave`, `ride`, `ski`, `boat`) MUST always keep touch controls visible unless an in-scene drawer like Home Decorator explicitly enables Focus Mode.
-3. **Hospital Locked Stage (`js/scenes-village.js`)**: `HospitalScene.getStageShiftY()` MUST stay permanently locked at `150` so the 2 rooms (Left Dalsu Bed + Right Nurse Room) NEVER jump vertically when opening/closing the menu. On portrait/foldable screens (`max-aspect-ratio: 4/3`), the menu docks cleanly at the bottom below the full 16:9 Hospital facade + rooms.
-4. **Fullscreen Escape Guarantee (`js/main.js`)**: Keep `isDomFullscreen()` strictly separate from `isStandaloneApp()`. NEVER check `(display-mode: fullscreen)` inside `isStandaloneApp()` (Android browsers match it while in DOM fullscreen and would falsely hide the Exit Fullscreen button!). `shouldShowFullscreenButton()` MUST remain `isDomFullscreen() || !isStandaloneApp()`.
-5. **Preserve Original Cave Entrance (`js/scenes-village.js`)**: Keep the iconic `으앙!` cave hill silhouette 100% unobstructed (never place arches/posts across the front of the cave mouth).
-6. **Dynamic Legend VIP Tab Order**: In both Shop (`js/scenes-village.js`) and Interior Shop (`js/scenes-home.js`), `[👑 레전드]` stays far-right BEFORE earning Legend Card and jumps to leftmost index `0` AFTER earning Legend Card.
-7. **Snow Sled Easy vs Normal/Hard (`js/scenes-worlds-extra.js`)**: Easy (`쉬움`) uses auto-launch snow ramps (hands-free kid-friendly); Normal/Hard uses yellow diamond jump signposts (no misleading auto-ramps).
+3. **Hospital Locked Stage (`js/scenes-village.js`)**: `HospitalScene.getStageShiftY()` MUST stay permanently locked at `150` so the 2 rooms (Left Dalsu Bed + Right Nurse Room) NEVER jump vertically when opening/closing the menu. On landscape/desktop, `.hospital-top-dock` auto-sizes cleanly without clipping tiles or the CTA button; on portrait/foldable screens (`max-aspect-ratio: 4/3`), it docks cleanly at the bottom below the full 16:9 Hospital facade + rooms.
+4. **Shop / Interior / Consultation / Wardrobe Split Layout (`css/style.css`, `js/scenes-village.js`, `js/scenes-home.js`)**:
+   - The **Left Pane (`.preview-pane.shop-preview`)** MUST remain a **zero-scroll visual preview only** (canvas + compact `.preview-name-pill`).
+   - All Purchase / Equip / Craft / Bulk-Buy CTA buttons MUST live pinned at the bottom of the **Right Column (`.shelf-col > .shelf-action-dock`)** so users never have to scroll to buy and text never overflows button bounds.
+   - `.legend-locked-box` MUST remain scrollable (`flex: 1; min-height: 0; overflow-y: auto;` wrapping `.legend-locked-inner`) so bottom pips & hints never clip.
+5. **Home Interactive Mimi Visit (`js/scenes-home.js`)**: Home's 4th HUD button is `[🎀 미미 부르기]` (`#home-btn-mimi`) — NOT Photo — summoning Designer Mimi directly into the live 2D room to walk alongside Dalsu, give a 4-step interactive interior tutorial via `#home-mimi-bar`, follow across unlocked rooms, cheer live during Right-Side Decorator edits, and link straight to her recommended theme in the Consultation Studio (`InteriorShopScene.enter({ tipIdx })`).
+6. **Fullscreen Escape Guarantee (`js/main.js`)**: Keep `isDomFullscreen()` strictly separate from `isStandaloneApp()`. NEVER check `(display-mode: fullscreen)` inside `isStandaloneApp()` (Android browsers match it while in DOM fullscreen and would falsely hide the Exit Fullscreen button!). `shouldShowFullscreenButton()` MUST remain `isDomFullscreen() || !isStandaloneApp()`.
+7. **Preserve Original Cave Entrance (`js/scenes-village.js`)**: Keep the iconic `으앙!` cave hill silhouette 100% unobstructed (never place arches/posts across the front of the cave mouth).
+8. **Dynamic Legend VIP Tab Order**: In both Shop (`js/scenes-village.js`) and Interior Shop (`js/scenes-home.js`), `[👑 레전드]` stays far-right BEFORE earning Legend Card and jumps to leftmost index `0` AFTER earning Legend Card.
+9. **Snow Sled Easy vs Normal/Hard (`js/scenes-worlds-extra.js`)**: Easy (`쉬움`) uses auto-launch snow ramps (hands-free kid-friendly); Normal/Hard uses yellow diamond jump signposts (no misleading auto-ramps).
 
-### E. Version Bump, Cache Busting & Release Checklist
-Whenever you ship a new version (`vX.Y`):
+### E. Version Bump, Cache Busting, Documentation Sync & Release Checklist
+Whenever you ship ANY change or new version (`vX.Y`):
 1. Update `APP_VERSION` in `js/data.js`.
 2. Update `?v=X.Y` query strings on `css/style.css` and ALL `<script>` tags in `index.html`.
 3. Update `CACHE_NAME = 'dalsu-adventure-vX.Y'` and all `?v=X.Y` entries in `sw.js` (including any newly added files!).
-4. Run a Node verification check (syntax of all JS + `sw.js`, valid `manifest.webmanifest`, 0 trademark/secret leaks, 100% vector icon coverage, headless boot/draw of all 17 scenes + 8 modals — see `docs/AI_HANDOFF.md` §9).
-5. Commit cleanly and push to `origin main` (GitHub Pages auto-publishes in ~30–60 seconds).
+4. **ALWAYS update the handoff documentation in the same commit**: update `docs/DEV_HISTORY.md`, `docs/AI_HANDOFF.md`, `README.md`, and `AGENTS.md` (whenever architecture, features, or invariants change) so any new AI session or engine always inherits 100% accurate live state!
+5. Run a Node verification check (syntax of all JS + `sw.js`, valid `manifest.webmanifest`, 0 trademark/secret leaks across code AND docs, 100% vector icon coverage, headless boot/draw of all 17 scenes + 8 modals — see `docs/AI_HANDOFF.md` §8).
+6. Commit cleanly and push to `origin main` (GitHub Pages auto-publishes in ~30–60 seconds).
 
 ## 4. Quick Local Development Commands
 ```bash

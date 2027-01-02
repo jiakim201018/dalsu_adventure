@@ -115,6 +115,7 @@ window.DalsuGame = window.DalsuGame || {};
     const pauseBtn = document.getElementById('btn-pause');
     const mapBtn = document.getElementById('btn-map');
     const homeBar = document.getElementById('home-hud-bar');
+    const mimiBar = document.getElementById('home-mimi-bar');
     const isMenuOnlyScene = sceneName === 'title' || sceneName === 'ending';
     const isHospitalMenuOpen = sceneName === 'hospital' && G.Scenes && G.Scenes.hospital && !G.Scenes.hospital.anim;
     const hideLeft = isMenuOnlyScene || isHospitalMenuOpen;
@@ -123,6 +124,7 @@ window.DalsuGame = window.DalsuGame || {};
     if (rightHud) rightHud.classList.toggle('hud-hidden', hideRight);
     if (pauseBtn) pauseBtn.classList.toggle('hidden', !isAdventureScene(sceneName));
     if (homeBar) homeBar.classList.toggle('hidden', sceneName !== 'home');
+    if (mimiBar && sceneName !== 'home') mimiBar.classList.add('hidden');
     if (mapBtn) {
       const showMap = sceneName === 'village' || sceneName === 'home';
       mapBtn.classList.toggle('hidden', !showMap);

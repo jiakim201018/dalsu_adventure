@@ -2929,16 +2929,18 @@ window.DalsuGame = window.DalsuGame || {};
               <button class="ui-close-btn" id="shop-close" type="button">나가기</button>
             </div>
             <div class="legend-locked-box">
-              <div class="legend-locked-icon">👑🔒</div>
-              <div class="legend-locked-title">비밀 레전드 VIP 키오스크</div>
-              <div class="legend-locked-desc">
-                보물섬 엔딩을 <strong>3번</strong> 클리어하고 <strong>🌈 무지개 카드 3장</strong>을 모아<br/>
-                하늘에서 내려오는 <strong>[👑 나만의 레전드 카드]</strong>를 꽂아야 열리는 초특급 VIP 키오스크예요!
+              <div class="legend-locked-inner">
+                <div class="legend-locked-icon">👑🔒</div>
+                <div class="legend-locked-title">비밀 레전드 VIP 키오스크</div>
+                <div class="legend-locked-desc">
+                  보물섬 엔딩을 <strong>3번</strong> 클리어하고 <strong>🌈 무지개 카드 3장</strong>을 모아<br/>
+                  하늘에서 내려오는 <strong>[👑 나만의 레전드 카드]</strong>를 꽂아야 열리는 초특급 VIP 키오스크예요!
+                </div>
+                <div class="legend-locked-pips">
+                  ${[1, 2, 3].map((n) => `<span class="legend-pip ${n <= rCards ? 'got' : ''}">${n <= rCards ? `🌈 카드 #${n} 획득!` : `🔒 비밀 카드 #${n}`}</span>`).join('')}
+                </div>
+                <div class="legend-locked-hint">✨ 레전드 카드가 열리면 전설의 망토·불사조 날개·다이아 왕관·황금 페가수스·비밀 케이크가 등장해요!</div>
               </div>
-              <div class="legend-locked-pips">
-                ${[1, 2, 3].map((n) => `<span class="legend-pip ${n <= rCards ? 'got' : ''}">${n <= rCards ? `🌈 카드 #${n} 획득!` : `🔒 비밀 카드 #${n}`}</span>`).join('')}
-              </div>
-              <div class="legend-locked-hint">✨ 레전드 카드가 열리면 전설의 망토·불사조 날개·다이아 왕관·황금 페가수스·비밀 케이크가 등장해요!</div>
             </div>
           </div>
         `;
@@ -3063,45 +3065,47 @@ window.DalsuGame = window.DalsuGame || {};
             <div class="preview-pane shop-preview">
               <div class="preview-stage-title">${tabId === 'gear' ? '⛰️ 동굴에서 써보기 ⛰️' : tabId === 'books' ? '⚡ 슈퍼 박사 변신 보기 ⚡' : tabId === 'pets' ? (this.petSubTab === 'dress' ? '🎀 우리 펫 꾸며보기 🎀' : '🐾 귀여운 반려 펫 친구 🐾') : tabId === 'gold_gacha' ? '🎰 황금 럭키 뽑기 🎰' : tabId === 'craft' ? '🔨 보물 공방 무료 제작 🔨' : tabId === 'legend' ? `👑 ${G.state.slotName || '달수'}님 VIP 전용 👑` : '✨ 달수 입어보기 ✨'}</div>
               <canvas id="shop-preview-canvas" class="preview-canvas-dalsu" width="260" height="210"></canvas>
-              <div class="preview-meta-col">
-                <div class="preview-detail-box">
-                  <div class="preview-item-title">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
-                  <div id="shop-preview-caption" class="preview-item-desc">
-                    ${this.reactionTimer > 0 && this.reactionText ? this.reactionText : (selItem ? selItem.desc : '')}
-                  </div>
-                </div>
-              </div>
-              <button id="shop-buy-btn" class="${actionBtnCls}" type="button">${actionBtnTxt}</button>
+              <div class="preview-name-pill">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
             </div>
 
-            <div class="shelf-scroll">
-              ${gemTrayHtml}
-              ${petSubHtml}
-              <div class="shelf-section">
-                <div class="shelf-section-head head-new">
-                  <span>${tabId === 'craft' ? '🔨 보물 제작 레시피 (뽑기에서 획득!)' : (tabId === 'pets' && this.petSubTab === 'dress') ? '🎀 새로 꾸며줄 펫 아이템' : '🛍️ 상점 진열대 (새 상품)'}</span>
-                  <span class="shelf-sub-count">${unowned.length}개</span>
-                </div>
-                ${unowned.length > 0 ? `
-                  <div class="shelf-grid">
-                    ${unowned.map((e) => this.renderTileHtml(e, tabId)).join('')}
+            <div class="shelf-col">
+              <div class="shelf-scroll">
+                ${gemTrayHtml}
+                ${petSubHtml}
+                <div class="shelf-section">
+                  <div class="shelf-section-head head-new">
+                    <span>${tabId === 'craft' ? '🔨 보물 제작 레시피 (뽑기에서 획득!)' : (tabId === 'pets' && this.petSubTab === 'dress') ? '🎀 새로 꾸며줄 펫 아이템' : '🛍️ 상점 진열대 (새 상품)'}</span>
+                    <span class="shelf-sub-count">${unowned.length}개</span>
                   </div>
-                ` : `
-                  <div class="shelf-all-done">🎉 이 코너의 상품을 모두 완성했어요! 최고예요! ✨</div>
-                `}
+                  ${unowned.length > 0 ? `
+                    <div class="shelf-grid">
+                      ${unowned.map((e) => this.renderTileHtml(e, tabId)).join('')}
+                    </div>
+                  ` : `
+                    <div class="shelf-all-done">🎉 이 코너의 상품을 모두 완성했어요! 최고예요! ✨</div>
+                  `}
+                </div>
+
+                ${owned.length > 0 ? `
+                  <div class="shelf-section">
+                    <div class="shelf-section-head head-owned">
+                      <span>${tabId === 'craft' ? '✅ 완성한 보물 아이템 (누르면 바로 착용!)' : '✅ 내가 가진 상품 (누르면 바로 착용!)'}</span>
+                      <span class="shelf-sub-count">${owned.length}개 보유</span>
+                    </div>
+                    <div class="shelf-grid">
+                      ${owned.map((e) => this.renderTileHtml(e, tabId)).join('')}
+                    </div>
+                  </div>
+                ` : ''}
               </div>
 
-              ${owned.length > 0 ? `
-                <div class="shelf-section">
-                  <div class="shelf-section-head head-owned">
-                    <span>${tabId === 'craft' ? '✅ 완성한 보물 아이템 (누르면 바로 착용!)' : '✅ 내가 가진 상품 (누르면 바로 착용!)'}</span>
-                    <span class="shelf-sub-count">${owned.length}개 보유</span>
-                  </div>
-                  <div class="shelf-grid">
-                    ${owned.map((e) => this.renderTileHtml(e, tabId)).join('')}
-                  </div>
+              <div class="shelf-action-dock">
+                <div class="dock-info">
+                  <div class="dock-title">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
+                  <div id="shop-preview-caption" class="dock-desc">${this.reactionTimer > 0 && this.reactionText ? this.reactionText : (selItem ? selItem.desc : '')}</div>
                 </div>
-              ` : ''}
+                <button id="shop-buy-btn" class="${actionBtnCls} dock-cta-btn" type="button">${actionBtnTxt}</button>
+              </div>
             </div>
           </div>
         </div>
@@ -3750,42 +3754,45 @@ window.DalsuGame = window.DalsuGame || {};
             <div class="preview-pane shop-preview">
               <div class="preview-stage-title">✨ 달수 거울 ✨</div>
               <canvas id="wardrobe-preview-canvas" class="preview-canvas-dalsu" width="260" height="210"></canvas>
-              <div class="preview-meta-col">
-                <div class="preview-detail-box">
-                  <div class="preview-item-title">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
-                  <div id="wardrobe-caption" class="preview-item-desc">${this.poses[this.poseIdx].line}</div>
+              <div class="preview-name-pill">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
+            </div>
+            <div class="shelf-col">
+              <div class="shelf-scroll">
+                <div class="shelf-section">
+                  <div class="shelf-section-head head-owned">
+                    <span>✨ 내가 보유한 아이템</span>
+                    <span class="shelf-sub-count">${items.length}개</span>
+                  </div>
+                  <div class="shelf-grid">
+                    ${items.map((item, i) => {
+                      let eq = false;
+                      if (tabId === 'outfits') eq = s.outfit === item.id;
+                      else if (tabId === 'wings') eq = s.wings === item.id;
+                      else if (tabId === 'accessories') eq = s.accessory === item.id;
+                      else if (tabId === 'pets') eq = (s.pet || 'none') === item.id;
+                      else if (tabId === 'pet_acc') eq = (s.petAccessory || 'none') === item.id;
+                      else if (item.id === 'weapon_none') eq = s.weapon === 'none';
+                      else if (item.id === 'toggle_smart') eq = s.showSmartGear;
+                      else eq = s.weapon === item.id;
+                      return `
+                        <button class="shelf-tile ${i === this.selIdx ? 'selected' : ''} ${eq ? 'state-equipped' : 'state-owned'}" data-nav-idx="${i}" type="button">
+                          <div class="tile-top-row">
+                            <span class="tile-tag ${eq ? 'tag-equipped' : 'tag-owned'}">${eq ? '★ 착용 중' : '✓ 보유'}</span>
+                          </div>
+                          <canvas class="tile-thumb" id="wardrobe-thumb-${i}" width="160" height="120"></canvas>
+                          <div class="tile-name">${item.name}</div>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
                 </div>
               </div>
-              <button id="btn-pose" class="shop-cta-btn cta-buy" type="button">📸 포즈 바꾸기</button>
-            </div>
-            <div class="shelf-scroll">
-              <div class="shelf-section">
-                <div class="shelf-section-head head-owned">
-                  <span>✨ 내가 보유한 아이템</span>
-                  <span class="shelf-sub-count">${items.length}개</span>
+              <div class="shelf-action-dock">
+                <div class="dock-info">
+                  <div class="dock-title">${selItem ? `${selItem.emoji} ${selItem.name}` : ''}</div>
+                  <div id="wardrobe-caption" class="dock-desc">${this.poses[this.poseIdx].line}</div>
                 </div>
-                <div class="shelf-grid">
-                  ${items.map((item, i) => {
-                    let eq = false;
-                    if (tabId === 'outfits') eq = s.outfit === item.id;
-                    else if (tabId === 'wings') eq = s.wings === item.id;
-                    else if (tabId === 'accessories') eq = s.accessory === item.id;
-                    else if (tabId === 'pets') eq = (s.pet || 'none') === item.id;
-                    else if (tabId === 'pet_acc') eq = (s.petAccessory || 'none') === item.id;
-                    else if (item.id === 'weapon_none') eq = s.weapon === 'none';
-                    else if (item.id === 'toggle_smart') eq = s.showSmartGear;
-                    else eq = s.weapon === item.id;
-                    return `
-                      <button class="shelf-tile ${i === this.selIdx ? 'selected' : ''} ${eq ? 'state-equipped' : 'state-owned'}" data-nav-idx="${i}" type="button">
-                        <div class="tile-top-row">
-                          <span class="tile-tag ${eq ? 'tag-equipped' : 'tag-owned'}">${eq ? '★ 착용 중' : '✓ 보유'}</span>
-                        </div>
-                        <canvas class="tile-thumb" id="wardrobe-thumb-${i}" width="160" height="120"></canvas>
-                        <div class="tile-name">${item.name}</div>
-                      </button>
-                    `;
-                  }).join('')}
-                </div>
+                <button id="btn-pose" class="shop-cta-btn cta-buy dock-cta-btn" type="button">✨ 포즈 바꾸기</button>
               </div>
             </div>
           </div>
